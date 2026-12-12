@@ -10,6 +10,18 @@ TYPESENSE_EMBED_MODEL='ts/e5-small'
 ```
 
 This will use typesense's integrated models to generate the embeddings and the vector search.
+The embedding is computed from the tags and summary of each book, so similar books are about the same things rather
+than by the same author (books with neither tags nor summary get no suggestions). It is also used to make the main
+search *hybrid* (keyword + semantic).
+
+Semantic matches are only included when they are close enough to the query. You can tune this with
+`TYPESENSE_EMBED_DISTANCE_THRESHOLD` (cosine distance, default `0.6`; lower is stricter):
+
+```
+TYPESENSE_EMBED_DISTANCE_THRESHOLD=0.5
+```
+
+After changing the embedding model, re-index your books with `bin/console biblioverse:typesense:populate`.
 
 You can use your own ollama or online provider as well for embedding generation:
 

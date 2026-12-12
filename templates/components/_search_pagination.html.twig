@@ -1,0 +1,25 @@
+{% set current = pagination.page ?? 1 %}
+{% set last = pagination.lastPage ?? 1 %}
+{% if last > 1 %}
+    {% set pages = [1, current - 2, current - 1, current, current + 1, current + 2, last]|filter(p => p >= 1 and p <= last)|reduce((carry, p) => p in carry ? carry : carry|merge([p]), [])|sort %}
+    <nav aria-label="{{ "generic.page"|trans }}" class="mt-4">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item {{ pagination.previousPage is null ? 'disabled' }}">
+                <button type="button" class="page-link" data-action="live#action click->search-state#scrollTop" data-live-action-param="goToPage" data-live-value-param="{{ current - 1 }}">{{ "generic.previous"|trans }}</button>
+            </li>
+            {% set previous = 0 %}
+            {% for p in pages %}
+                {% if p - previous > 1 %}
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                {% endif %}
+                <li class="page-item {{ p == current ? 'active' }}" {{ p == current ? 'aria-current="page"' }}>
+                    <button type="button" class="page-link" data-action="live#action click->search-state#scrollTop" data-live-action-param="goToPage" data-live-value-param="{{ p }}">{{ p }}</button>
+                </li>
+                {% set previous = p %}
+            {% endfor %}
+            <li class="page-item {{ pagination.nextPage is null ? 'disabled' }}">
+                <button type="button" class="page-link" data-action="live#action click->search-state#scrollTop" data-live-action-param="goToPage" data-live-value-param="{{ current + 1 }}">{{ "generic.next"|trans }}</button>
+            </li>
+        </ul>
+    </nav>
+{% endif %}

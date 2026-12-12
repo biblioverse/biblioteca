@@ -33,6 +33,11 @@ parameters:
     env(TYPESENSE_EMBED_KEY): ~
     TYPESENSE_EMBED_NUM_DIM: '%env(int:TYPESENSE_EMBED_NUM_DIM)%'
     env(TYPESENSE_EMBED_NUM_DIM): "384"
+    # Hybrid search: max cosine distance (0-2) for a semantic-only match to be included. Lower = stricter.
+    TYPESENSE_EMBED_DISTANCE_THRESHOLD: '%env(float:TYPESENSE_EMBED_DISTANCE_THRESHOLD)%'
+    env(TYPESENSE_EMBED_DISTANCE_THRESHOLD): "0.6"
+    # Update the authors/series search collections when books are saved
+    app.search_groups_auto_update: true
 
     WIKIPEDIA_API_TOKEN: '%env(WIKIPEDIA_API_TOKEN)%'
     env(WIKIPEDIA_API_TOKEN): null
@@ -164,6 +169,10 @@ when@dev:
         Symfony\Component\HttpKernel\Profiler\Profiler: '@profiler'
 
 when@test:
+    parameters:
+        # Like the books collection, tests re-index explicitly
+        app.search_groups_auto_update: false
+
     services:
         App\Tests\FileSystemManagerForTests:
             autowire: true
@@ -178,6 +187,10 @@ when@test:
         Psr\Clock\ClockInterface: '@App\Tests\TestClock'
 
         App\Tests\Mock\AbstractApiMock: ~
+
+        # The test env indexes into its own "books_test" collection (see biblioverse_typesense.php)
+        Biblioverse\TypesenseBundle\Search\SearchCollectionInterface $searchBooks: '@Biblioverse\TypesenseBundle\Search\SearchCollectionInterface $searchBooksTest'
+        Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface $mappingGeneratorBooks: '@Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface $mappingGeneratorBooksTest'
 
         App\Ai\Communicator\OllamaCommunicator:
             autoconfigure: true

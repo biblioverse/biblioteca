@@ -6,6 +6,9 @@
             <a href="{{ path('app_dashboard') }}">Biblioteca</a>
         </div>
 
+        <button class="Navbar__menu js-search-palette-open" type="button" aria-label="{{ 'search.open-palette'|trans }}">
+            <i class="bi bi-search"></i>
+        </button>
         <button class="Navbar__menu" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
             <i class="bi bi-list"></i>
         </button>
@@ -39,7 +42,7 @@
         </div>
 
         <main class="Layout__content">
-            {{ component('Search') }}
+            {% include themedTemplate('search/_palette.html.twig') %}
 
             <div id="js-main">
                 <h1 class="Title">{{ block('title') }}</h1>

@@ -5,6 +5,7 @@ namespace App\Menu;
 use App\Entity\Shelf;
 use App\Entity\User;
 use App\Repository\SuggestionRepository;
+use App\Service\Search\SearchCriteria;
 use Knp\Menu\FactoryInterface;
 use Knp\Menu\ItemInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -122,7 +123,12 @@ final class MenuBuilder
             foreach ($user->getShelves() as $shelf) {
                 /** @var Shelf $shelf */
                 if ($shelf->isDynamic()) {
-                    $shelves->addChild($shelf->getSlug(), ['label' => $shelf->getName(), 'route' => 'app_allbooks', 'routeParameters' => ['page' => 1, 'filterQuery' => $shelf->getQueryFilter(), 'orderQuery' => $shelf->getQueryOrder(), 'query' => $shelf->getQueryString()], ...$this->defaultAttr])
+                    // Open the search page when the shelf's filter can be shown as facets, the shelf page otherwise
+                    $filters = SearchCriteria::filtersFromFilterQuery($shelf->getQueryFilter() ?? '', $user->getId());
+                    $link = $filters === null
+                        ? ['route' => 'app_shelf', 'routeParameters' => ['slug' => $shelf->getSlug()]]
+                        : ['route' => 'app_allbooks', 'routeParameters' => (new SearchCriteria($shelf->getQueryString() ?? '', $filters, $shelf->getQueryOrder() ?? ''))->toUrlParameters()];
+                    $shelves->addChild($shelf->getSlug(), ['label' => $shelf->getName(), ...$link, ...$this->defaultAttr])
                         ->setExtra('icon', 'bookmark-fill')->setExtra('translation_domain', false);
                 } else {
                     $shelves->addChild($shelf->getSlug(), ['label' => $shelf->getName(), 'route' => 'app_shelf', 'routeParameters' => ['slug' => $shelf->getSlug()], ...$this->defaultAttr])

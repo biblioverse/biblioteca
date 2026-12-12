@@ -1,26 +1,15 @@
-
-{% set value = facet.field_name ~':=`'~ count.value ~'`'  %}
-{% set label = count.value %}
-
-{% set isIncluded = value in filterQuery %}
-<button type="button" class="facets__item {{ isIncluded?'facets__item--active':'' }}"
-        data-action="live#action click->search#focus"
-        data-live-action-param="addFilter"
-        data-live-value-param='{{ value }}'
+{# Facet value of the results page: `facet` (group) and `count` ({value, count, active}) #}
+<button type="button" class="facets__item {{ count.active ? 'facets__item--active' }}"
+        aria-pressed="{{ count.active ? 'true' : 'false' }}"
+        data-action="live#action"
+        data-live-action-param="toggleFilter"
+        data-live-field-param="{{ facet.field }}"
+        data-live-value-param="{{ count.value }}"
     >
-    <span>
-        {% if "enum." in label %}
-            {{ label|trans }}
-        {% else %}
-            {{ label }}
-        {% endif %}
-    </span>
-
-    {% if count.count is not null %}
-    <div>
-        <span class="badge rounded-pill bg-primary">
+    <span>{{ count.translate ? count.label|trans : count.label }}</span>
+    {% if count.count > 0 %}
+        <span class="badge rounded-pill {{ count.active ? 'text-bg-light' : 'text-bg-secondary' }}">
             {{ count.count }} <span class="visually-hidden">{{ "search.records"|trans }}</span>
         </span>
-    </div>
     {% endif %}
 </button>

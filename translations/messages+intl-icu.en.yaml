@@ -334,12 +334,54 @@ reading-list.finished: Finished
 reading-list.showall: Show full reading list
 reading-list.title: Reading list
 reading-list.to-read: Books to read
-search.advanced-filters: Advanced filters
 search.records: records
 search.save-to-shelf: Save to a dynamic shelf
 search.search-for: What do you want to read?
 search.sort-results: Sort results
-search.write-a-search-query-in-natural-language-and-let-ai-convert-it-to-filters: Write a query in natural language and let AI convert it for you
+search.bulk-actions: "Bulk actions on this page"
+search.clear-filters: "Clear all filters"
+search.facet.extension: "Format"
+search.filters: "Filters"
+search.for: "for"
+search.no-results: "No books match your search."
+search.order.relevance: "Best match"
+search.order.serie-index-asc: "Serie index ascending"
+search.order.serie-index-desc: "Serie index descending"
+search.order.updated-asc: "Least recently updated"
+search.order.updated-desc: "Recently updated"
+search.per-page: "Results per page"
+search.remove-filter: "Remove filter"
+search.show-hidden: "Show hidden books"
+search.show-more: "Show more"
+search.clear-search: "Clear search"
+search.facet.publisher: "Publisher"
+search.open-palette: "Search books"
+search.palette.books: "Books"
+search.palette.close: "Close"
+search.palette.label: "Search books"
+search.palette.load-more: "Load more results"
+search.palette.navigate: "Navigate"
+search.palette.open: "Open"
+search.palette.recent: "Recently opened"
+search.palette.see-all: "{count, plural, one {See the result} other {See all # results}}"
+search.palette.see-all-short: "All results"
+search.palette.start-typing: "Type to search by title, author, series, tag or summary"
+search.results-count: "{count, plural, one {# result} other {# results}}"
+search.facet.attention: "Needs attention"
+search.facet.status: "Reading status"
+search.flag.favorite: "Favorites"
+search.flag.missing-summary: "Missing summary"
+search.flag.missing-tags: "Missing tags"
+search.flag.not-verified: "Not verified"
+search.flag.read: "Read"
+search.flag.unread: "Unread"
+search.palette.add-filter: "Filter by it"
+search.palette.author: "Author"
+search.palette.serie: "Series"
+search.palette.book-count: "{count, plural, one {# book} other {# books}}"
+search.palette.read-count: "{count, plural, other {# read}}"
+search.palette.group.authors: "Authors"
+search.palette.group.series: "Series"
 shelf.actions: Actions
 shelf.edit-shelf: Edit shelf
 shelf.filters: __shelf.filters

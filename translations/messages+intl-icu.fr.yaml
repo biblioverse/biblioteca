@@ -318,12 +318,54 @@ reading-list.finished: Terminés
 reading-list.showall: 'Afficher toute la liste de lecture'
 reading-list.title: 'Liste de lecture'
 reading-list.to-read: 'Livres à lire'
-search.advanced-filters: 'Filtres avancés'
 search.records: enregistrements
 search.save-to-shelf: 'Enregistrer dans une étagère dynamique'
 search.search-for: 'Que voulez-vous lire?'
 search.sort-results: 'Ordonner les résultats'
-search.write-a-search-query-in-natural-language-and-let-ai-convert-it-to-filters: "entrez une question et laisser l'IA la convertir en filtres"
+search.bulk-actions: "Actions groupées sur cette page"
+search.clear-filters: "Effacer tous les filtres"
+search.facet.extension: "Format"
+search.filters: "Filtres"
+search.for: "pour"
+search.no-results: "Aucun livre ne correspond à votre recherche."
+search.order.relevance: "Pertinence"
+search.order.serie-index-asc: "Index dans la série croissant"
+search.order.serie-index-desc: "Index dans la série décroissant"
+search.order.updated-asc: "Modifiés il y a longtemps"
+search.order.updated-desc: "Modifiés récemment"
+search.per-page: "Résultats par page"
+search.remove-filter: "Retirer le filtre"
+search.show-hidden: "Afficher les livres masqués"
+search.show-more: "Afficher plus"
+search.clear-search: "Effacer la recherche"
+search.facet.publisher: "Éditeur"
+search.open-palette: "Rechercher des livres"
+search.palette.books: "Livres"
+search.palette.close: "Fermer"
+search.palette.label: "Rechercher des livres"
+search.palette.load-more: "Plus de résultats"
+search.palette.navigate: "Naviguer"
+search.palette.open: "Ouvrir"
+search.palette.recent: "Ouverts récemment"
+search.palette.see-all: "{count, plural, one {Voir le résultat} other {Voir les # résultats}}"
+search.palette.see-all-short: "Tous les résultats"
+search.palette.start-typing: "Tapez pour chercher par titre, auteur, série, tag ou résumé"
+search.results-count: "{count, plural, one {# résultat} other {# résultats}}"
+search.facet.attention: "À compléter"
+search.facet.status: "Statut de lecture"
+search.flag.favorite: "Favoris"
+search.flag.missing-summary: "Sans résumé"
+search.flag.missing-tags: "Sans tags"
+search.flag.not-verified: "Non vérifiés"
+search.flag.read: "Lus"
+search.flag.unread: "Non lus"
+search.palette.add-filter: "Filtrer"
+search.palette.author: "Auteur"
+search.palette.serie: "Série"
+search.palette.book-count: "{count, plural, one {# livre} other {# livres}}"
+search.palette.read-count: "{count, plural, one {# lu} other {# lus}}"
+search.palette.group.authors: "Auteurs"
+search.palette.group.series: "Séries"
 shelf.actions: Actions
 shelf.edit-shelf: "Modifier l'étagère"
 shelf.filters: Filtres
