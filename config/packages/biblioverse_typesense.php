@@ -13,7 +13,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ],
         'collections' => [
             'books' => [
-                'name' => 'books',
+                // Tests get their own collection, so running them never replaces the dev index
+                'name' => $containerConfigurator->env() === 'test' ? 'books_test' : 'books',
                 'entity' => Book::class,
                 'mapping' => [
                     'fields' => [
@@ -76,11 +77,13 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                         'tags_empty' => [
                             'name' => 'tags_empty',
                             'type' => 'bool',
+                            'facet' => true,
                             'entity_attribute' => 'isTagsEmpty',
                         ],
                         'summary_empty' => [
                             'name' => 'summary_empty',
                             'type' => 'bool',
+                            'facet' => true,
                             'entity_attribute' => 'isSummaryEmpty',
                         ],
                         'updated' => [
@@ -94,16 +97,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                             'optional' => true,
                             'entity_attribute' => 'ageCategoryLabel',
                         ],
-                        'book_path' => [
-                            'name' => 'book_path',
-                            'type' => 'string',
-                            'optional' => true,
-                            'entity_attribute' => 'bookPath',
-                        ],
                         'user.read' => [
                             'name' => 'read',
                             'optional' => true,
                             'type' => 'int32[]',
+                            'facet' => true,
                             'entity_attribute' => 'users.read',
                         ],
                         'user.hidden' => [
@@ -116,6 +114,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                             'name' => 'favorite',
                             'optional' => true,
                             'type' => 'int32[]',
+                            'facet' => true,
                             'entity_attribute' => 'users.favorite',
                         ],
                     ],
@@ -140,7 +139,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'mapped' => false,
             'numDim' => '%TYPESENSE_EMBED_NUM_DIM%',
             'embed' => [
-                'from' => ['extension', 'tags', 'summary'],
+                // Content only: names and volume titles ("T03") would make similar books "same author" or "same volume number"
+                'from' => ['tags', 'summary'],
                 'model_config' => [
                     'model_name' => '%TYPESENSE_EMBED_MODEL%',
                     'api_key' => '%TYPESENSE_EMBED_KEY%',

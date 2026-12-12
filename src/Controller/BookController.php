@@ -17,10 +17,8 @@ use App\Service\BookManager;
 use App\Service\BookProgressionService;
 use App\Service\EpubMetadataService;
 use App\Service\EreaderEmailService;
+use App\Service\Search\SimilarBooks;
 use App\Service\ThemeSelector;
-use Biblioverse\TypesenseBundle\Exception\SearchException;
-use Biblioverse\TypesenseBundle\Query\SearchQuery;
-use Biblioverse\TypesenseBundle\Search\SearchCollectionInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
@@ -43,7 +41,7 @@ class BookController extends AbstractController
         private readonly EpubMetadataService $epubMetadataService,
         private readonly EreaderEmailService $ereaderEmailService,
         private readonly BookRepository $bookRepository,
-        private readonly SearchCollectionInterface $searchBooks,
+        private readonly SimilarBooks $similarBooks,
         private readonly BookFileSystemManagerInterface $fileSystemManager,
         private readonly ShelfRepository $shelfRepository,
         private readonly EreaderEmailRepository $ereaderEmailRepository,
@@ -108,23 +106,7 @@ class BookController extends AbstractController
             }
         }
 
-        $filter = null;
-        if ($book->getSerie() !== null) {
-            $filter = 'serie:!'.$book->getSerie();
-        }
-
-        $querySimilar = new SearchQuery(
-            q: '*',
-            queryBy: 'title',
-            filterBy: $filter,
-            vectorQuery: 'embedding:([], id: '.$book->getId().')',
-            limit: 12
-        );
-        try {
-            $similar = $this->searchBooks->search($querySimilar);
-        } catch (SearchException) {
-            $similar = [];
-        }
+        $similar = $this->similarBooks->find($book, $user);
 
         $calculatedPath = $this->fileSystemManager->getCalculatedFilePath($book, false).$this->fileSystemManager->getCalculatedFileName($book);
         $needsRelocation = $this->fileSystemManager->getCalculatedFilePath($book, false) !== $book->getBookPath();

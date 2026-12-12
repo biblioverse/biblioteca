@@ -1,0 +1,197 @@
+{% set results = this.results %}
+{% set books = results.books %}
+{% set statusValues = constant('App\\Service\\Search\\SearchCriteria::FLAGS').status.values %}
+{% set statusGroup = results.facets|filter(f => f.field == 'status')|first %}
+{% set statusCounts = statusGroup ? statusGroup.counts : [] %}
+<div {{ attributes.defaults({
+    'data-controller': 'search-state',
+    'data-search-state-state-value': this.state|json_encode,
+}) }}>
+    <div class="input-group input-group-lg">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search"
+               class="form-control form-control-lg"
+               id="book-search-query"
+               autocomplete="off"
+               placeholder="{{ "search.search-for"|trans }}"
+               data-model="debounce(300)|query"
+        />
+        <span class="input-group-text">
+            <span class="spinner-border spinner-border-sm text-secondary" role="status" data-loading="show">
+                <span class="visually-hidden">Loading…</span>
+            </span>
+            <i class="bi bi-check2 text-success" data-loading="hide"></i>
+        </span>
+    </div>
+
+    {% if filters is not empty %}
+        <div class="search__chips mt-3">
+            {% for field, values in filters %}
+                {% for value in values %}
+                    {% set label = this.filterLabel(field, value) %}
+                    <span class="badge rounded-pill text-bg-primary search__chip">
+                        <span class="opacity-75">{{ label.field|trans }}:</span>
+                        {{ label.translate ? label.value|trans : label.value }}
+                        <button type="button" class="btn-close btn-close-white"
+                                aria-label="{{ "search.remove-filter"|trans }}"
+                                data-action="live#action"
+                                data-live-action-param="toggleFilter"
+                                data-live-field-param="{{ field }}"
+                                data-live-value-param="{{ value }}"></button>
+                    </span>
+                {% endfor %}
+            {% endfor %}
+            <button type="button" class="btn btn-link btn-sm" data-action="live#action" data-live-action-param="clearFilters">
+                {{ "search.clear-filters"|trans }}
+            </button>
+        </div>
+    {% endif %}
+
+    <div class="results mt-4">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <h5 class="mb-0 me-auto">
+                {{ "search.results-count"|trans({count: results.found}) }}
+                {% if this.textQuery %}<small class="text-muted">{{ "search.for"|trans }} “{{ query }}”</small>{% endif %}
+            </h5>
+
+            <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#search-facets" aria-expanded="false" aria-controls="search-facets">
+                <i class="bi bi-funnel"></i> {{ "search.filters"|trans }}
+            </button>
+
+            <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'search.facet.status'|trans }}">
+                {% for value, labelKey in statusValues %}
+                    {% set active = value in (filters.status ?? []) %}
+                    {% set statusCount = statusCounts|filter(c => c.value == value)|first %}
+                    {% set count = statusCount ? statusCount.count : null %}
+                    <button type="button" class="btn btn-outline-secondary {{ active ? 'active' }}" aria-pressed="{{ active ? 'true' : 'false' }}"
+                            data-action="live#action"
+                            data-live-action-param="toggleFilter"
+                            data-live-field-param="status"
+                            data-live-value-param="{{ value }}">
+                        {% if value == 'favorite' %}<i class="bi bi-star-fill"></i>{% elseif value == 'read' %}<i class="bi bi-check-circle"></i>{% else %}<i class="bi bi-circle"></i>{% endif %}
+                        {{ labelKey|trans }}{% if count is not null %} <span class="opacity-75">({{ count }})</span>{% endif %}
+                    </button>
+                {% endfor %}
+            </div>
+
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="search-show-hidden" data-model="showHidden">
+                <label class="form-check-label small" for="search-show-hidden">{{ "search.show-hidden"|trans }}</label>
+            </div>
+
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-arrow-down-up"></i>
+                    {{ (constant('App\\Service\\Search\\SearchCriteria::SORTS')[sort] ?? 'search.sort-results')|trans }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% for value, label in constant('App\\Service\\Search\\SearchCriteria::SORTS') %}
+                        <li>
+                            <button type="button" class="dropdown-item {{ sort == value ? 'active' }}"
+                                    data-action="live#action"
+                                    data-live-action-param="replaceSort"
+                                    data-live-value-param="{{ value }}"
+                            >{{ label|trans }}</button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="btn-group" role="group" aria-label="{{ "search.per-page"|trans }}">
+                {% for pageIncrement in constant('App\\Twig\\Components\\BookSearch::PER_PAGE_OPTIONS') %}
+                    <button type="button" class="btn btn-outline-primary {{ perPage == pageIncrement ? 'active' }}"
+                            data-action="live#action"
+                            data-live-action-param="replacePerPage"
+                            data-live-value-param="{{ pageIncrement }}"
+                    >{{ pageIncrement }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="row">
+            <aside class="col-lg-3 order-lg-2 collapse d-lg-block" id="search-facets">
+                {% for facet in results.facets|filter(f => f.field != 'status') %}
+                    <h6 class="text-uppercase text-muted small fw-bold mt-2">{{ facet.label|trans }}</h6>
+                    <div class="facets">
+                        {% for count in facet.counts|slice(0, 8) %}
+                            {% include themedTemplate('components/_facet.html.twig') %}
+                        {% endfor %}
+                        {% if facet.counts|length > 8 %}
+                            <details class="facets__more">
+                                <summary class="small text-primary">{{ "search.show-more"|trans }} ({{ facet.counts|length - 8 }})</summary>
+                                {% for count in facet.counts|slice(8) %}
+                                    {% include themedTemplate('components/_facet.html.twig') %}
+                                {% endfor %}
+                            </details>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </aside>
+
+            <div class="col-lg-9 order-lg-1">
+                {% for type, hits in results.groups %}
+                    <h6 class="text-uppercase text-muted small fw-bold">{{ ('search.palette.group.' ~ type)|trans }}</h6>
+                    <div class="search__groups mb-4">
+                        {% for hit in hits %}
+                            {% include themedTemplate('search/_group_card.html.twig') with {hit: hit} %}
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                {% if books|length == 0 %}
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-search fs-1"></i>
+                        <p class="mt-3 mb-1">{{ "search.no-results"|trans }}</p>
+                        {% if filters is not empty or query != '' %}
+                            <button type="button" class="btn btn-link" data-action="live#action" data-live-action-param="clearAll">
+                                {{ "search.clear-search"|trans }}
+                            </button>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="bookGrid">
+                        {% for book in books %}
+                            <div class="bookGrid__item">
+                                {% include themedTemplate('book/_teaser.html.twig') with {book: book} %}
+                                {% set bookHighlights = results.highlights[book.id] ?? {} %}
+                                {% set snippetField = ['summary', 'tags']|filter(f => bookHighlights[f] is defined)|first %}
+                                {% if snippetField %}
+                                    <p class="search__snippet small text-muted mt-1 mb-0">{{ bookHighlights[snippetField]|raw }}</p>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    {% include themedTemplate('components/_search_pagination.html.twig') with {pagination: results.pagination} %}
+                {% endif %}
+            </div>
+        </div>
+
+        {% if books|length > 0 %}
+            <details class="card mt-4">
+                <summary class="card-header">{{ "search.bulk-actions"|trans }}</summary>
+                <div class="card-body row g-3">
+                    <div class="col-md-4">
+                        <div class="input-group">
+                            <input type="text" class="form-control" data-model="shelfname" placeholder="Shelf" aria-label="Add to shelf">
+                            <button
+                                data-action="live#action"
+                                data-live-action-param="save"
+                                class="btn btn-outline-success"
+                                {{ shelfname == '' ? 'disabled' }}
+                            >
+                                <i class="bi bi-journal-check"></i> {{ "search.save-to-shelf"|trans }}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        {{ component('InlineEditMultiple', {books: books, field:'authors', fieldValue:[]}) }}
+                        {{ component('InlineEditMultiple', {books: books, field:'serie', fieldValue:[]}) }}
+                        {{ component('InlineEditMultiple', {books: books, field:'tags', fieldValue:[]}) }}
+                        {{ component('InlineEditMultiple', {books: books, field:'ageCategory', fieldValue:[]}) }}
+                    </div>
+                </div>
+            </details>
+        {% endif %}
+    </div>
+</div>

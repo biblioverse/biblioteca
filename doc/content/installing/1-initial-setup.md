@@ -41,7 +41,7 @@ services:
       - mariadb:/var/lib/mysql
 
   typesense:
-    image: typesense/typesense:29.0
+    image: typesense/typesense:30.2
     restart: on-failure
     ports:
       - 8983
