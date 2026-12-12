@@ -48,3 +48,21 @@ docker-compose exec biblioteca bin/console cache:clear
 ```
 
 {{% /steps %}}
+
+## Upgrading Typesense to v30
+
+Biblioteca now targets Typesense `30.2`. Change the image in your `docker-compose.yml`:
+
+```yaml
+  typesense:
+    image: typesense/typesense:30.2
+```
+
+Typesense reuses its existing data directory, so documents don't need to be re-imported for the upgrade itself.
+However, this version of Biblioteca changes the books index (embedding fields, new filters) and adds the authors and
+series indexes, so re-index once after upgrading:
+
+```bash
+docker compose up -d typesense
+docker compose exec biblioteca bin/console biblioverse:typesense:populate
+```
