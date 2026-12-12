@@ -25,6 +25,6 @@ cascade:
   >}}
   {{< hextra/feature-card
     title="Features"
-    subtitle="Efficient and fast search · Natural language search powered by AI · Tagging and summarization with OpenAI or Ollama LLMs · Easy to use interface · Mobile friendly · E-INK friendly · Synchronization with Kobo Devices · OPDS support · Easily Themeable · Dynamic Shelves · Focused on maintaining coherent metadata · Easy to deploy with Docker · Customizable file system structure"
+    subtitle="Efficient and fast search · Semantic search powered by embeddings · Tagging and summarization with OpenAI or Ollama LLMs · Easy to use interface · Mobile friendly · E-INK friendly · Synchronization with Kobo Devices · OPDS support · Easily Themeable · Dynamic Shelves · Focused on maintaining coherent metadata · Easy to deploy with Docker · Customizable file system structure"
   >}}
 {{< /hextra/feature-grid >}}

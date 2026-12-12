@@ -49,9 +49,6 @@ be about the location of the main story (example: Switzerland), the next one are
 Can you make a factual summary of the book {book} in around 150 words in language {language}.
 ```
 
-### For search
-The search model can be used to convert user searches in natural language to typesense filters.
-
 ## How to use
 ### Run it for one book
 On a book page, you can click on the "generate summary"  or "generate tags" buttons to show propositions and accept them or not.
@@ -74,10 +71,8 @@ If you want to use it on a specific book:
 docker compose exec biblioteca bin/console books:ai <tags|summary|both> -b <book-id>
 ```
 ### Search
-Enter a natural search query, for example: `Mangas by eiichiro oda` and click on the magic wand.
-This will convert your query in filters like `authors:=Eiichiro Oda && extension:=[cbr,cbz,pdf]`
-
-You can try with things like `Thrillers in italy` or `cook vegetarian meals` and it will try to find the best query
+Natural-language queries no longer go through the AI model: configure an embedding model instead
+(see [Similar books](../search-similar/)) and the search will also return books that are semantically close to the query.
 
 ## Add context
 There are currently 3 ways to add context for better results. They be enabled at the same time.
