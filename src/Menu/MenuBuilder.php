@@ -4,7 +4,6 @@ namespace App\Menu;
 
 use App\Entity\Shelf;
 use App\Entity\User;
-use App\Repository\SuggestionRepository;
 use App\Service\Search\SearchCriteria;
 use Knp\Menu\FactoryInterface;
 use Knp\Menu\ItemInterface;
@@ -24,7 +23,7 @@ final class MenuBuilder
     /**
      * Add any other dependency you need...
      */
-    public function __construct(private readonly FactoryInterface $factory, private readonly Security $security, private readonly SuggestionRepository $suggestionRepository, private readonly RequestStack $requestStack)
+    public function __construct(private readonly FactoryInterface $factory, private readonly Security $security, private readonly RequestStack $requestStack)
     {
     }
 
@@ -68,9 +67,69 @@ final class MenuBuilder
         if (!$user instanceof User) {
             return $menu;
         }
+
+        // Opens the search palette (see search-palette-controller.js)
+        $menu->addChild('menu.search', [
+            'uri' => '#',
+            'attributes' => ['class' => 'MenuItem'],
+            'linkAttributes' => ['class' => 'MenuLink MenuLink--search js-search-palette-open'],
+        ])->setExtra('icon', 'search')->setExtra('shortcut', true);
+
+        $this->addLibrary($menu, $user);
+        $this->addMyReading($menu, $user);
+
+        if ($this->security->isGranted('ROLE_ADMIN')) {
+            $librarian = $menu->addChild('librarian_divider', ['label' => 'menu.librarian'])
+                ->setExtra('header', true)
+                ->setExtra('icon', 'pencil-square');
+            $librarian->addChild('menu.addbooks', ['route' => 'app_book_consume', ...$this->defaultAttr])->setExtra('icon', 'cloud-arrow-up-fill');
+            $librarian->addChild('menu.notverified', ['route' => 'app_notverified', ...$this->defaultAttr])->setExtra('icon', 'patch-question-fill');
+
+            $admin = $menu->addChild('admin_divider', ['label' => 'menu.admin'])
+                ->setExtra('header', true)
+                ->setExtra('icon', 'gear-fill');
+            $admin->addChild('menu.useradmin', ['route' => 'app_user_index', ...$this->defaultAttr])->setExtra('icon', 'people-fill');
+            $admin->addChild('menu.kobodevices', ['route' => 'app_kobodevice_user_index', ...$this->defaultAttr])->setExtra('icon', 'tablet');
+            $admin->addChild('menu.instanceconfig', ['route' => 'app_instance_configuration_index', ...$this->defaultAttr])->setExtra('icon', 'sliders');
+        }
+
+        return $menu;
+    }
+
+    /**
+     * The current user's account: a button pinned to the bottom of the sidebar, opening these entries.
+     */
+    public function createUserMenu(): ItemInterface
+    {
+        $user = $this->security->getUser();
+        $menu = $this->factory->createItem('root', ['label' => $user instanceof User ? $user->getUsername() : '']);
+        if (!$user instanceof User) {
+            return $menu;
+        }
+
+        foreach ([
+            'profile' => ['profile.my-profile', 'person-fill'],
+            'kobo' => ['kobo.device.reader-settings', 'tablet'],
+            'ereader' => ['ereader_email.title', 'envelope-fill'],
+            'opds' => ['opds.access-settings', 'rss-fill'],
+            'mcp' => ['mcp.title', 'plug-fill'],
+        ] as $tab => [$label, $icon]) {
+            $menu->addChild('profile_'.$tab, [
+                'label' => $label,
+                'route' => 'app_user_profile',
+                'routeParameters' => $tab === 'profile' ? [] : ['tab' => $tab],
+            ])->setExtra('icon', $icon);
+        }
+        $menu->addChild('menu.logout', ['route' => 'app_logout'])->setExtra('icon', 'box-arrow-right')->setExtra('divider', true);
+
+        return $menu;
+    }
+
+    private function addLibrary(ItemInterface $menu, User $user): void
+    {
         $books = $menu->addChild('books_divider', ['label' => 'menu.books'])
             ->setExtra('header', true)
-            ->setExtra('icon', 'clipboard-data');
+            ->setExtra('icon', 'book-half');
 
         $books->addChild('menu.home', ['route' => 'app_dashboard', ...$this->defaultAttr])->setExtra('icon', 'house-fill');
         if ($user->isDisplayAllBooks()) {
@@ -82,7 +141,7 @@ final class MenuBuilder
             }
         }
         if ($user->isDisplaySeries()) {
-            $series = $books->addChild('menu.series', ['route' => 'app_groups', 'routeParameters' => ['type' => 'serie'], ...$this->defaultAttr])->setExtra('icon', 'list');
+            $series = $books->addChild('menu.series', ['route' => 'app_groups', 'routeParameters' => ['type' => 'serie'], ...$this->defaultAttr])->setExtra('icon', 'collection-fill');
 
             if ($this->isSerieRoute()) {
                 $params = $this->getRouteParams(['name']);
@@ -101,64 +160,40 @@ final class MenuBuilder
             $books->addChild('menu.tags', ['route' => 'app_groups', 'routeParameters' => ['type' => 'tags'], ...$this->defaultAttr])->setExtra('icon', 'tags-fill');
         }
         if ($user->isDisplayPublishers()) {
-            $books->addChild('menu.publishers', ['route' => 'app_groups', 'routeParameters' => ['type' => 'publisher'], ...$this->defaultAttr])->setExtra('icon', 'tags-fill');
+            $books->addChild('menu.publishers', ['route' => 'app_groups', 'routeParameters' => ['type' => 'publisher'], ...$this->defaultAttr])->setExtra('icon', 'building');
         }
+    }
 
-        $profile = $menu->addChild('profile_divider', ['label' => $user->getUsername()])
+    private function addMyReading(ItemInterface $menu, User $user): void
+    {
+        $reading = $menu->addChild('reading_divider', ['label' => 'menu.myreading'])
             ->setExtra('header', true)
-            ->setExtra('translation_domain', false)
-            ->setExtra('icon', 'person-circle');
-        $profile->addChild('menu.readinglist', ['route' => 'app_readinglist', ...$this->defaultAttr])->setExtra('icon', 'list-task');
+            ->setExtra('icon', 'bookmark-heart-fill')
+            // Managing shelves is an action on the section, not one more shelf
+            ->setExtra('action', ['route' => 'app_shelf_crud_index', 'icon' => 'pencil', 'label' => 'menu.editshelves']);
+
+        $reading->addChild('menu.readinglist', ['route' => 'app_readinglist', ...$this->defaultAttr])->setExtra('icon', 'list-task');
         if ($user->isDisplayTimeline()) {
-            $profile->addChild('menu.timeline', ['route' => 'app_timeline', ...$this->defaultAttr])->setExtra('icon', 'calendar2-week');
+            $reading->addChild('menu.timeline', ['route' => 'app_timeline', ...$this->defaultAttr])->setExtra('icon', 'calendar2-week');
         }
 
-        $profile->addChild('menu.profile', ['route' => 'app_user_profile', ...$this->defaultAttr])->setExtra('icon', 'person-circle');
-        $profile->addChild('menu.logout', ['route' => 'app_logout', ...$this->defaultAttr])->setExtra('icon', 'door-closed');
-
-        $shelves = $menu->addChild('shelves_divider', ['label' => 'menu.shelves'])
-            ->setExtra('header', true)
-            ->setExtra('icon', 'bookshelf');
-        if ($user->getShelves()->count() > 0) {
-            foreach ($user->getShelves() as $shelf) {
-                /** @var Shelf $shelf */
-                if ($shelf->isDynamic()) {
-                    // Open the search page when the shelf's filter can be shown as facets, the shelf page otherwise
-                    $filters = SearchCriteria::filtersFromFilterQuery($shelf->getQueryFilter() ?? '', $user->getId());
-                    $link = $filters === null
-                        ? ['route' => 'app_shelf', 'routeParameters' => ['slug' => $shelf->getSlug()]]
-                        : ['route' => 'app_allbooks', 'routeParameters' => (new SearchCriteria($shelf->getQueryString() ?? '', $filters, $shelf->getQueryOrder() ?? ''))->toUrlParameters()];
-                    $shelves->addChild($shelf->getSlug(), ['label' => $shelf->getName(), ...$link, ...$this->defaultAttr])
-                        ->setExtra('icon', 'bookmark-fill')->setExtra('translation_domain', false);
-                } else {
-                    $shelves->addChild($shelf->getSlug(), ['label' => $shelf->getName(), 'route' => 'app_shelf', 'routeParameters' => ['slug' => $shelf->getSlug()], ...$this->defaultAttr])
-                        ->setExtra('icon', 'bookshelf')->setExtra('translation_domain', false);
-                }
-            }
-        }
-        $shelves->addChild('menu.editshelves', ['route' => 'app_shelf_crud_index', ...$this->defaultAttr])->setExtra('icon', 'building-fill-gear');
-
-        if ($this->security->isGranted('ROLE_ADMIN')) {
-            $admin = $menu->addChild('admin_divider', ['label' => 'menu.admin'])
-                ->setExtra('header', true)
-                ->setExtra('icon', 'gear-fill');
-
-            $admin->addChild('menu.useradmin', ['route' => 'app_user_index', ...$this->defaultAttr])->setExtra('icon', 'gear-fill');
-            $admin->addChild('menu.addbooks', ['route' => 'app_book_consume', ...$this->defaultAttr])->setExtra('icon', 'bookmark-plus-fill');
-            $admin->addChild('menu.kobodevices', ['route' => 'app_kobodevice_user_index', ...$this->defaultAttr])->setExtra('icon', 'gear-fill');
-            $admin->addChild('menu.instanceconfig', ['route' => 'app_instance_configuration_index', ...$this->defaultAttr])->setExtra('icon', 'gear-fill');
-            $admin->addChild('menu.aimodels', ['route' => 'app_ai_model_index', ...$this->defaultAttr])->setExtra('icon', 'magic');
-            $admin->addChild('menu.notverified', ['route' => 'app_notverified', ...$this->defaultAttr])->setExtra('icon', 'question-circle-fill');
-
-            $suggestions = $this->suggestionRepository->findAll();
-
-            if (count($suggestions) > 0) {
-                $admin->addChild('menu.suggestions', ['route' => 'app_suggestion', ...$this->defaultAttr])->setExtra('icon', 'question-circle-fill')->setExtra('badge', count($suggestions));
+        foreach ($user->getShelves() as $shelf) {
+            /** @var Shelf $shelf */
+            if ($shelf->isDynamic()) {
+                // Open the search page when the shelf's filter can be shown as facets, the shelf page otherwise
+                $filters = SearchCriteria::filtersFromFilterQuery($shelf->getQueryFilter() ?? '', $user->getId());
+                $link = $filters === null
+                    ? ['route' => 'app_shelf', 'routeParameters' => ['slug' => $shelf->getSlug()]]
+                    : ['route' => 'app_allbooks', 'routeParameters' => (new SearchCriteria($shelf->getQueryString() ?? '', $filters, $shelf->getQueryOrder() ?? ''))->toUrlParameters()];
+                $reading->addChild($shelf->getSlug(), ['label' => $shelf->getName(), ...$link, ...$this->defaultAttr])
+                    ->setExtra('icon', 'funnel-fill')->setExtra('translation_domain', false);
             } else {
-                $admin->addChild('menu.suggestions', ['route' => 'app_suggestion', ...$this->defaultAttr])->setExtra('icon', 'question-circle-fill');
+                $reading->addChild($shelf->getSlug(), ['label' => $shelf->getName(), 'route' => 'app_shelf', 'routeParameters' => ['slug' => $shelf->getSlug()], ...$this->defaultAttr])
+                    ->setExtra('icon', 'bookshelf')->setExtra('translation_domain', false);
             }
         }
-
-        return $menu;
+        if ($user->getShelves()->count() === 0) {
+            $reading->addChild('menu.editshelves', ['route' => 'app_shelf_crud_index', ...$this->defaultAttr])->setExtra('icon', 'plus-lg');
+        }
     }
 }

@@ -18,6 +18,7 @@
         <div class="sidebar Layout__sidebar">
             <div class="offcanvas-md offcanvas-end" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
                 <div class="Offcanvas__body">
+                  <div class="Offcanvas__scroll">
 
                     <div class="Menu">
                         <div style="display: grid; grid-gap: var(--space--md); grid-template-columns: auto min-content;">
@@ -35,6 +36,10 @@
                     <ul class="list-unstyled">
                         {{ knp_menu_render('main',{'currentClass':'Menu--active','ancestorClass':'Menu--childActive'}) }}
                     </ul>
+
+                  </div>
+
+                    {{ include(themedTemplate('_user_menu.html.twig')) }}
 
                 </div>
 

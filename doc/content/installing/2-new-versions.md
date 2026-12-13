@@ -53,3 +53,10 @@ series indexes, so re-index once after upgrading:
 docker compose up -d typesense
 docker compose exec biblioteca bin/console biblioverse:typesense:populate
 ```
+
+## AI features replaced by MCP
+
+Biblioteca no longer calls AI models itself: the AI model settings, the "generate" buttons, the assistant chat and the
+`books:ai*` and `books:*-harmonize` commands are removed. Connect an AI client through [MCP](../../guides/administrator/mcp/)
+instead: it updates summaries, tags, authors and series directly. The Suggestions page is removed too; the database
+migration deletes the pending suggestions and the stored AI settings.

@@ -137,7 +137,7 @@
 
                         {% if is_granted('EDIT',book) %}
                         <div style="display: flex; gap: var(--space--md); align-items: center;">
-                            {{ component('Assistant', {book: book}) }}
+                            {{ component('BookEdit', {book: book}) }}
                             {{ component('InlineEditVerified',{'book':book}) }}
                         </div>
                         {% endif %}

@@ -4,20 +4,15 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Config\ConfigValue;
-use App\Entity\InstanceConfiguration;
-use App\Form\InstanceConfigurationType;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/configuration')]
 final class InstanceConfigurationController extends AbstractController
 {
-    public function __construct(private readonly ParameterBagInterface $parameterBagInterface, private readonly ConfigValue $configValue, private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly ParameterBagInterface $parameterBagInterface)
     {
     }
 
@@ -56,37 +51,9 @@ final class InstanceConfigurationController extends AbstractController
                 'description' => $value,
             ];
         }
-        $availableParamsForEdit = ['GENERIC_SYSTEM_PROMPT'];
-        $editableParams = [];
-        foreach ($availableParamsForEdit as $key) {
-            $editableParams[$key] = $this->configValue->resolve($key, true);
-        }
 
         return $this->render('instance_configuration/index.html.twig', [
             'documentedParams' => $documentedParams,
-            'editableParams' => $editableParams,
-        ]);
-    }
-
-    #[Route('/{name}/edit', name: 'app_instance_configuration_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, string $name): Response
-    {
-        $instanceConfiguration = $this->entityManager->getRepository(InstanceConfiguration::class)->findOneBy(['name' => $name]);
-        if (!$instanceConfiguration instanceof InstanceConfiguration) {
-            throw $this->createNotFoundException();
-        }
-        $form = $this->createForm(InstanceConfigurationType::class, $instanceConfiguration);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->entityManager->flush();
-
-            return $this->redirectToRoute('app_instance_configuration_index', [], Response::HTTP_SEE_OTHER);
-        }
-
-        return $this->render('instance_configuration/edit.html.twig', [
-            'instance_configuration' => $instanceConfiguration,
-            'form' => $form,
         ]);
     }
 }

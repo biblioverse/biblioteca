@@ -1,57 +1,3 @@
-ai.actions: 'Actions possibles'
-ai.ai-features: 'Fonctionnalités IA'
-ai.assistantmodel.form-placeholder: "Choisir un modèle pour l'assistant d'édition"
-ai.bookprompt.form-help: "Utilisez {book} pour les informations du livre. Ce prompt ne sera utilisé que si l'utilisateur n'a pas défini de prompt dans son profil."
-ai.configuration.form.ai_assistant_model: "Connecteur pour l'assistant d'édition"
-ai.configuration.form.ai_context_model: "Connecteur pour les recherches de contexte"
-ai.configuration.form.ai_search_model: 'Connecteur pour les requêtes de recherche'
-ai.configuration.form.ai_summarization_model: 'Connecteur pour les résumés'
-ai.configuration.form.ai_summary_prompt: 'Prompt pour les résumés'
-ai.configuration.form.ai_tag_model: 'Connecteur pour les catégories'
-ai.configuration.form.ai_tag_prompt: 'Prompt pour les catégories'
-ai.configuration.form.submit: Enregistrer
-ai.context: Contexte
-ai.create-new-model: 'Créer un nouveau connecteur IA'
-ai.edit-ai-model: 'Modifier connecteur IA'
-ai.edit-model-configuration: 'Modifier la configuration du connecteur'
-ai.edit-prompt: 'Modifier le prompt'
-ai.form.model: 'Nom du modèle'
-ai.form.systemprompt: 'Prompt système'
-ai.form.token: 'Token API'
-ai.form.type: "Fournisseur"
-ai.form.url: 'URL API'
-ai.form.useamazoncontext: 'Utiliser le contexte Amazon'
-ai.form.useepubcontext: 'Utiliser le contexte EPUB'
-ai.form.usewikipediacontext: 'Utiliser le contexte Wikipedia'
-ai.generate: Générer
-ai.id: Id
-ai.initial-summary-prompt: 'Prompt de résumé initial'
-ai.initial-tag-prompt: 'Prompt de catégorie initial'
-ai.model-information: 'Informations du connecteur'
-ai.model-type: 'Type de connecteur'
-ai.model: Connecteur
-ai.new-aimodel: 'Nouveau connecteur'
-ai.prompts-and-context: 'Prompts et contexte'
-ai.querying-for-context-and-building-a-response-please-wait: 'Construction du contexte et génération de la réponse, merci de patienter.'
-ai.responses-to-prompt-with-context: 'Réponses aux prompt avec contexte'
-ai.contextmodel.form-placeholder: "Choisir un modèle pour la recherche de contexte"
-ai.searchmodel.form-placeholder: 'Choisir un modèle pour la conversion des requêtes de recherche'
-ai.summary-prompt-with-context: 'Prompt de résumé avec contexte'
-ai.summary-prompt: 'Prompt de résumé'
-ai.contextmodel.form-help: "Sélectionnez un modèle capable de faire des recherches sur le web pour fournir du contexte, comme Perplexica ou Perplexity"
-ai.summaryprompt.form-help: "Vous pouvez utiliser {book} pour insérer le titre du livre ainsi que {language} pour insérer la langue du livre. Ce prompt ne sera utilisé que si l'utilisateur courant n'a pas rempli de prompt personnalisé dans son profil"
-ai.system-prompt: 'Prompt système'
-ai.tag-prompt-with-context: 'Prompt de catégorie avec contexte'
-ai.tag-prompt: 'Prompt de catégorie'
-ai.test-book: 'Livre de test'
-ai.test-model: 'Tester le connecteur'
-ai.token: "Clé d'identification"
-ai.type: 'Type de connecteur'
-ai.url: 'URL du connecteur'
-ai.usage-configuration: Configuration
-ai.use-amazon-context: 'Utiliser le contexte Amazon'
-ai.use-epub-context: 'Utiliser le contexte'
-ai.use-wikipedia-context: 'Utiliser le contexte Wikipedia'
 author.books: >-
   {books_count, plural,
       =0    {0 books}
@@ -91,21 +37,15 @@ book.delete-book: 'Supprimer le livre'
 book.download: Télécharger
 book.edition: "Edition"
 book.extract-cover-from-file: 'Extraire la couverture du fichier'
-book.form.accept-suggestion: "Accepter"
 book.form.agecategory: "Catégorie d'âge"
-book.form.ask-assistant: "Demander à l'assistant..."
 book.form.authorsstring: "Auteur(s)"
 book.form.close-without-saving: "Fermer sans enregistrer"
 book.form.delete: Supprimer
-book.form.generate-categories: "Générer des tags"
-book.form.generate-summary: "Générer un résumé"
-book.form.initial-system-prompt: "Instruction système initiales"
 book.form.language: "Langue"
 book.form.pagenumber: "Nombre de pages"
 book.form.publishdate: "Sorti le"
 book.form.publisher: "Editeur"
 book.form.save-book: "Enregistrer"
-book.form.send-message: "Envoyer"
 book.form.serie: "Série"
 book.form.serieindex: "N°"
 book.form.summary: "Résumé"
@@ -217,12 +157,7 @@ inlineeditinteraction.shelf.new: 'Create une étagère'
 inlineeditinteraction.title: Actions
 instance-configuration.current-value: 'Valeur actuelle'
 instance-configuration.description: Description
-instance-configuration.edit-configuration: 'Modifier la configuration'
-instance-configuration.edit: 'Modifier la valeur'
-instance-configuration.form.name: Nom
-instance-configuration.form.value: Valeur
 instance-configuration.parameter: Paramètre
-instance-configuration.this-value-can-be-set-from-dotenv-or-from-this-page: 'This value can be set from .env file or from this page'
 instance-configuration.title: Configuration
 interaction.form.favorite: 'Liste de lecture'
 interaction.form.finished: Fini
@@ -262,26 +197,27 @@ kobo.logs.show-kobo-logs: 'Afficher les logs Kobo'
 kobo.logs.title: 'Kobo Logs'
 login.login: Connexion
 menu.addbooks: 'Ajouter des livres'
-menu.admin: Administrateur
-menu.aimodels: 'Connecteurs AI'
+menu.admin: Administration
 menu.allbooks: 'Tous les livres'
 menu.authors: Auteurs
 menu.books: Bibliothèque
 menu.editshelves: 'Gérer les étagères'
-menu.home: 'Tableau de bord'
+menu.home: Accueil
 menu.instanceconfig: "Configuration de l'application"
 menu.kobodevices: 'Appareils Kobo'
+menu.librarian: Bibliothécaire
 menu.logout: Déconnexion
-menu.notverified: 'Non vérifiés'
+menu.myreading: Mes lectures
+menu.notverified: 'À vérifier'
 menu.profile: Profil
 menu.publishers: Editeurs
 menu.readinglist: 'Liste de lecture'
+menu.search: Rechercher
 menu.series: Séries
 menu.shelves: Etagères
-menu.suggestions: Suggestions
 menu.tags: Catégories
 menu.timeline: 'Historique de lectures'
-menu.useradmin: 'Gestion des utilisateurs'
+menu.useradmin: Utilisateurs
 notverified.all-books-have-been-verified: 'Tous les livres ont été vérifiés!'
 notverified.all-books: 'Vérifiez les données des livres'
 notverified.batch-edit-all-books-in-the-list: 'Editer tous les livres de la liste'
@@ -293,8 +229,6 @@ notverified.relocate-all-books: 'Repositionner tous les livres'
 opds.access-settings: 'Accès OPDS'
 opds.catalog: 'Catalogue OPDS'
 profile.customize: 'Personnaliser'
-profile.form.bookkeywordprompt: 'Prompt de génération de catégories'
-profile.form.booksummaryprompt: 'Prompt de génération de résumé'
 profile.form.displayallbooks: 'Afficher le lien "Tous les livres" dans le menu'
 profile.form.displayauthors: 'Afficher le lien "Auteurs" dans le menu'
 profile.form.displaypublishers: 'Afficher le lien "Editeurs" dans le menu'
@@ -418,3 +352,19 @@ ereader_email.create-new: "Ajouter un Email pour l'E-reader"
 ereader_email.no-records: "Aucun Email pour l'E-reader configuré."
 ereader_email.edit: "Modifier l'email pour l'E-reader"
 generic.back: "Retour"
+
+
+
+mcp.title: "MCP"
+mcp.intro: "Connectez un client IA (Claude, ChatGPT, un IDE…) à votre bibliothèque avec le Model Context Protocol : il peut chercher les livres, lire leurs sources et modifier leurs résumés, tags, auteurs et séries. Chaque jeton agit en votre nom."
+mcp.endpoint: "Adresse"
+mcp.token-created: "Votre nouveau jeton. Copiez-le maintenant : il ne sera plus affiché."
+mcp.claude-code: "Par exemple, avec Claude Code :"
+mcp.name: "Nom"
+mcp.name-placeholder: "par ex. Claude sur mon portable"
+mcp.created: "Créé le"
+mcp.last-used: "Dernière utilisation"
+mcp.revoke: "Révoquer"
+mcp.revoke-confirm: "Révoquer ce jeton ? Les clients qui l’utilisent perdront l’accès."
+mcp.no-token: "Aucun jeton."
+mcp.create: "Créer un jeton"
