@@ -47,7 +47,9 @@ class StateControllerTest extends KoboControllerTestCase
         $client = static::getClient();
         $client?->request('GET', '/kobo/'.KoboFixture::ACCESS_KEY.'/v1/library/'.$unknownUuid.'/state');
 
-        self::assertResponseStatusCodeSame(307);
+        // Answered through the proxy, not redirected
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($unknownUuid, self::getClient()?->getInternalResponse()->getContent() ?? '');
     }
 
     /**

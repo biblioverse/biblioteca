@@ -7,15 +7,20 @@ namespace App\Controller\Kobo;
 use App\Entity\KoboDevice;
 use App\Entity\User;
 use App\Form\KoboType;
+use App\Kobo\DeviceConfig\KoboConfigPatcher;
 use App\Repository\KoboDeviceRepository;
 use Devdot\Monolog\Parser;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/user/kobo')]
 class KoboDeviceController extends AbstractController
@@ -27,6 +32,8 @@ class KoboDeviceController extends AbstractController
         protected string $kernelEnvironment,
         private readonly KoboDeviceRepository $koboDeviceRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly KoboConfigPatcher $patcher,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -93,6 +100,41 @@ class KoboDeviceController extends AbstractController
         return $this->render('kobodevice_user/edit.html.twig', [
             'kobo' => $koboDevice,
             'form' => $form,
+        ]);
+    }
+
+    /**
+     * Takes the device's "Kobo eReader.conf" and returns it set up for Biblioteca (or back to the Kobo store).
+     */
+    #[Route('/{id}/config', name: 'app_kobodevice_user_config', methods: ['POST'])]
+    public function config(Request $request, KoboDevice $koboDevice): Response
+    {
+        if (!$this->isGranted('EDIT', $koboDevice)) {
+            throw $this->createAccessDeniedException('You don\'t have permission to edit this koboDevice');
+        }
+        $back = $this->redirectToRoute('app_kobodevice_user_edit', ['id' => $koboDevice->getId()]);
+        if (!$this->isCsrfTokenValid('kobo_config'.$koboDevice->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', $this->translator->trans('kobo.config.invalid-token'));
+
+            return $back;
+        }
+
+        $file = $request->files->get('config');
+        $content = $file instanceof UploadedFile && $file->isValid() && $file->getSize() < 1024 * 1024 ? (string) file_get_contents($file->getPathname()) : '';
+        if (!KoboConfigPatcher::looksLikeKoboConfig($content)) {
+            $this->addFlash('danger', $this->translator->trans('kobo.config.not-a-kobo-config'));
+
+            return $back;
+        }
+
+        $apiBase = $this->generateUrl('kobo_api_endpoint', ['accessKey' => $koboDevice->getAccessKey()], UrlGeneratorInterface::ABSOLUTE_URL);
+        $content = $request->request->get('target') === 'kobo'
+            ? $this->patcher->restoreKoboStore($content, $apiBase)
+            : $this->patcher->connectToBiblioteca($content, $apiBase, $this->generateUrl('app_dashboard', [], UrlGeneratorInterface::ABSOLUTE_URL));
+
+        return new Response($content, Response::HTTP_OK, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, 'Kobo eReader.conf'),
         ]);
     }
 
