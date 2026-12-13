@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Book;
 use App\Exception\BookExtractionException;
+use App\Metadata\Quality\TextCleaner;
 use App\Repository\BookRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Kiwilan\Ebook\Ebook;
@@ -53,7 +54,9 @@ class BookManager
             $book->addAuthor('unknown');
         }
 
-        $book->setSummary($extractedMetadata['description']);
+        // Publisher descriptions often come as HTML
+        $description = $extractedMetadata['description'];
+        $book->setSummary($description === null ? null : TextCleaner::clean($description));
         if (null !== $extractedMetadata['serie']) {
             $book->setSerie($extractedMetadata['serie']);
             $book->setSerieIndex($extractedMetadata['serie_index']);

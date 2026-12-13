@@ -19,6 +19,9 @@
   <li class="nav-item">
     <a class="nav-link  {{ tab=='opds'?'active' }}" href="{{ path('app_user_profile', {'tab':'opds'}) }}">{{'opds.access-settings'|trans}}</a>
   </li>
+  <li class="nav-item">
+    <a class="nav-link  {{ tab=='mcp'?'active' }}" href="{{ path('app_user_profile', {'tab':'mcp'}) }}">{{ 'mcp.title'|trans }}</a>
+  </li>
 </ul>
 
     <div class="row">
@@ -101,6 +104,8 @@
 
                     </div>
                 </div>
+            {% elseif tab == 'mcp' %}
+                {% include 'user/_mcp_tokens.html.twig' %}
             {%else%}
                 {{ form_start(form) }}
                 <div class="Card my-3">

@@ -1,57 +1,3 @@
-ai.actions: Possible actions
-ai.ai-features: Ai Features
-ai.assistantmodel.form-placeholder: "Select a model for the assistant or leave it empty to disable"
-ai.bookprompt.form-help: "Use {book} to insert the title of the book. This prompt will be used only if a prompt is not defined in the user profile."
-ai.configuration.form.ai_assistant_model: "Model for the assistant"
-ai.configuration.form.ai_context_model: "Model for context research"
-ai.configuration.form.ai_search_model: "Model for search hints"
-ai.configuration.form.ai_summarization_model: "Model for summaries"
-ai.configuration.form.ai_summary_prompt: "Prompt for summaries"
-ai.configuration.form.ai_tag_model: "Model for tags"
-ai.configuration.form.ai_tag_prompt: "Prompt for tags"
-ai.configuration.form.submit: "Save"
-ai.context: Context
-ai.create-new-model: Create new AI model
-ai.edit-ai-model: Edit AI model
-ai.edit-model-configuration: Edit model configuration
-ai.edit-prompt: Edit prompt
-ai.form.model: "Model name"
-ai.form.systemprompt: "AI system prompt"
-ai.form.token: "API token"
-ai.form.type: "Provider"
-ai.form.url: "API URL"
-ai.form.useamazoncontext: "Use Amazon context"
-ai.form.useepubcontext: "Use EPUB context"
-ai.form.usewikipediacontext: "Use Wikipedia context"
-ai.generate: Generate
-ai.id: Id
-ai.initial-summary-prompt: Initial summary prompt
-ai.initial-tag-prompt: Initial tag prompt
-ai.model-information: Model information
-ai.model-type: Model type
-ai.model: Model
-ai.new-aimodel: New model
-ai.prompts-and-context: Prompts and context
-ai.querying-for-context-and-building-a-response-please-wait: Querying for context and building a response... Please wait.
-ai.responses-to-prompt-with-context: Responses to prompt with context
-ai.contextmodel.form-placeholder: "Select a model for for providing context"
-ai.searchmodel.form-placeholder: "Select a model for search hints or leave it empty to disable"
-ai.summary-prompt-with-context: Summary prompt with context
-ai.summary-prompt: Summary prompt
-ai.contextmodel.form-help: "Select a model that is able to perform web research to provide context, like Perplexica or Perplexity"
-ai.summaryprompt.form-help: "Use {book} to insert the title of the book. Use {language} to insert the book's language. This prompt will be used only if a prompt is not defined in the user profile."
-ai.system-prompt: System prompt
-ai.tag-prompt-with-context: Tags prompt with context
-ai.tag-prompt: Tag prompt
-ai.test-book: Test book
-ai.test-model: Test model
-ai.token: Token
-ai.type: Model type
-ai.url: Model URL
-ai.usage-configuration: Usage configuration
-ai.use-amazon-context: Use amazon context
-ai.use-epub-context: Use EPUB Context
-ai.use-wikipedia-context: Use Wikipedia context
 author.books: >-
     {books_count, plural,
         =0    {0 books}
@@ -150,20 +96,14 @@ books.stat.hidden: >-
         other {# books hidden}
     }
 book.edition: "Edit"
-book.form.accept-suggestion: "Accept"
 book.form.agecategory: "Age Category"
-book.form.ask-assistant: "Ask your assistant"
 book.form.authorsstring: "Author(s)"
 book.form.close-without-saving: "Close without saving"
-book.form.generate-categories: "Generate categories"
-book.form.generate-summary: "Generate summary"
-book.form.initial-system-prompt: "Initial system prompt"
 book.form.language: "Language"
 book.form.pagenumber: "Number of pages"
 book.form.publishdate: "Published on"
 book.form.publisher: "Publisher"
 book.form.save-book: "Save Book"
-book.form.send-message: "Send query"
 book.form.serie: "Serie"
 book.form.serieindex: "Number"
 book.form.summary: "Summary"
@@ -232,12 +172,7 @@ inlineeditinteraction.shelf.new: Create new shelf
 inlineeditinteraction.title: Actions
 instance-configuration.current-value: Current value
 instance-configuration.description: Description
-instance-configuration.edit-configuration: Edit configuration
-instance-configuration.edit: Edit value
-instance-configuration.form.name: Name
-instance-configuration.form.value: Value
 instance-configuration.parameter: Parameter
-instance-configuration.this-value-can-be-set-from-dotenv-or-from-this-page: This value can be set from .env file or from this page
 instance-configuration.title: Configuration
 interaction.form.favorite: Reading list
 interaction.form.finished: Finished
@@ -278,26 +213,27 @@ kobo.logs.show-kobo-logs: Display Kobo sync logs
 kobo.logs.title: Kobo Logs
 login.login: Log in
 menu.addbooks: Add books
-menu.admin: Administrator
-menu.aimodels: AI Models
+menu.admin: Administration
 menu.allbooks: All books
 menu.authors: Authors
 menu.books: Library
-menu.editshelves: Edit shelves
-menu.home: Dashboard
+menu.editshelves: Manage shelves
+menu.home: Home
 menu.instanceconfig: Instance configuration
 menu.kobodevices: Kobo devices
+menu.librarian: Librarian
 menu.logout: Log out
-menu.notverified: Not verified
+menu.myreading: My reading
+menu.notverified: To verify
 menu.profile: Profile
 menu.publishers: Publishers
 menu.readinglist: Reading list
+menu.search: Search
 menu.series: Series
 menu.shelves: Shelves
-menu.suggestions: Suggestions
 menu.tags: Tags
 menu.timeline: Your timeline
-menu.useradmin: Users administration
+menu.useradmin: Users
 notverified.all-books-have-been-verified: All books have been verified!
 notverified.all-books: Check your books' metadata
 notverified.batch-edit-all-books-in-the-list: Batch edit all books in the list
@@ -309,8 +245,6 @@ notverified.relocate-all-books: Relocate all books
 opds.access-settings: OPDS access settings
 opds.catalog: OPDS catalog
 profile.customize: Customize
-profile.form.bookkeywordprompt: Prompt to generate tags
-profile.form.booksummaryprompt: Prompt to generate summary
 profile.form.displayallbooks: Display "All books" Link in menu
 profile.form.displayauthors: Display "Authors" link in menu
 profile.form.displaypublishers: Display "Publishers" link in menu
@@ -434,3 +368,19 @@ ereader_email.create-new: "Add an email for the e-reader"
 ereader_email.no-records: "No email for the e-reader configured."
 ereader_email.edit: "Edit email for the e-reader"
 generic.back: "Back"
+
+
+
+mcp.title: "MCP"
+mcp.intro: "Connect an AI client (Claude, ChatGPT, an IDE…) to your library through the Model Context Protocol: it can search the books, read their sources, and update their summaries, tags, authors and series. Each token acts as you."
+mcp.endpoint: "Endpoint"
+mcp.token-created: "Your new token. Copy it now: it is not shown again."
+mcp.claude-code: "For example, with Claude Code:"
+mcp.name: "Name"
+mcp.name-placeholder: "e.g. Claude on my laptop"
+mcp.created: "Created"
+mcp.last-used: "Last used"
+mcp.revoke: "Revoke"
+mcp.revoke-confirm: "Revoke this token? Clients using it will lose access."
+mcp.no-token: "No token yet."
+mcp.create: "Create a token"
