@@ -68,7 +68,7 @@ class LibraryController extends AbstractKoboController
 
         if ($forced) {
             $this->koboSyncLogger->debug('Force sync for Kobo {id}', ['id' => $koboDevice->getId()]);
-            $this->koboSyncedBookRepository->deleteAllSyncedBooks();
+            $this->koboSyncedBookRepository->deleteAllSyncedBooks($koboDevice);
             $koboDevice->setForceSync(false);
             $syncToken = new SyncTokenV1();
             $koboDevice->setLastSyncToken($syncToken);
