@@ -12,6 +12,9 @@
             <i class="bi bi-{{ item.extra('icon') }}"></i>
             {% endif %}
             <span>{{ block('label') }}
+            {% if item.extra('shortcut') %}
+                <kbd class="MenuLink__shortcut" data-search-palette-shortcut></kbd>
+            {% endif %}
             {% if item.extra('badge') %}
                 <span class="badge bg-primary">{{ item.extra('badge') }}</span>
             {% endif %}</span>
@@ -45,9 +48,15 @@
 
     {% if currentItem.parent is not null %}
         <div class="Menu">
-            <div class="MenuLink MenuLink--big">
+            {% set action = currentItem.extra('action') %}
+            <div class="MenuLink MenuLink--big{{ action ? ' MenuLink--withAction' }}">
                 <i class="bi bi-{{ currentItem.extra('icon') }}"></i>
                 {{ block('label') }}
+                {% if action %}
+                    <a class="MenuLink__action" href="{{ path(action.route) }}" title="{{ action.label|trans }}" aria-label="{{ action.label|trans }}">
+                        <i class="bi bi-{{ action.icon }}"></i>
+                    </a>
+                {% endif %}
             </div>
             <div class="Menu__content" id="{{ currentItem.name }}">
                 <ul class="list-unstyled">

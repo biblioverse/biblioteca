@@ -20,6 +20,14 @@ security:
           pattern: ^/media/cache/resolve
           security:
             false
+        mcp:
+          lazy: true
+          stateless: true
+          # Only the endpoint: /mcp-token/* is the token management of the web UI
+          pattern: ^/mcp$
+          access_token:
+            # "Authorization: Bearer <token>", tokens are created on the profile page
+            token_handler: App\Security\McpTokenHandler
         kobo:
           lazy: true
           stateless: true

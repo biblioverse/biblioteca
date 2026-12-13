@@ -121,12 +121,6 @@ class Book
     #[ORM\OneToMany(targetEntity: KoboSyncedBook::class, mappedBy: 'book', cascade: ['remove'], orphanRemoval: true)]
     private Collection $koboSyncedBooks;
 
-    /**
-     * @var Collection<int, Suggestion>
-     */
-    #[ORM\OneToMany(targetEntity: Suggestion::class, mappedBy: 'book', orphanRemoval: true)]
-    private Collection $suggestions;
-
     public function __construct()
     {
         $this->bookInteractions = new ArrayCollection();
@@ -134,7 +128,6 @@ class Book
         $this->uuid = $this->generateUuid();
         $this->koboSyncedBooks = new ArrayCollection();
         $this->bookmarkUsers = new ArrayCollection();
-        $this->suggestions = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -350,8 +343,9 @@ class Book
 
     public function addAuthor(string $author): static
     {
-        if (!in_array($author, $this->authors, true) && '' !== $author) {
-            $this->authors[] = ucwords(strtolower($author), self::UCWORDS_SEPARATORS);
+        $author = ucwords(strtolower(trim($author)), self::UCWORDS_SEPARATORS);
+        if ('' !== $author && !in_array($author, $this->authors, true)) {
+            $this->authors[] = $author;
         }
         $this->authors = array_values($this->authors);
 
@@ -483,7 +477,8 @@ class Book
 
     public function setTagsString(?string $tags): static
     {
-        $this->tags = explode(',', (string) $tags);
+        // An empty field means no tag, not one empty tag (which breaks search filters)
+        $this->tags = array_values(array_unique(array_filter(array_map(trim(...), explode(',', (string) $tags)), static fn (string $tag) => $tag !== '')));
 
         return $this;
     }
@@ -672,49 +667,6 @@ class Book
 
     public function isTagsEmpty(): bool
     {
-        return $this->tags === null || $this->tags === [];
-    }
-
-    public function getPromptString(): string
-    {
-        $title = $this->getTitle();
-
-        if (preg_match('/T\d+/', $title) > 0) {
-            $bookString = 'a book by '.implode(' and ', $this->getAuthors());
-        } else {
-            $bookString = '"'.$this->getTitle().'" by '.implode(' and ', $this->getAuthors());
-        }
-
-        if ($this->getSerie() !== null) {
-            $bookString .= ' number '.$this->getSerieIndex().' in the series "'.$this->getSerie().'"';
-        }
-
-        return $bookString;
-    }
-
-    /**
-     * @return Collection<int, Suggestion>
-     */
-    public function getSuggestions(): Collection
-    {
-        return $this->suggestions;
-    }
-
-    public function addSuggestion(Suggestion $suggestion): static
-    {
-        if (!$this->suggestions->contains($suggestion)) {
-            $this->suggestions->add($suggestion);
-            $suggestion->setBook($this);
-        }
-
-        return $this;
-    }
-
-    public function removeSuggestion(Suggestion $suggestion): static
-    {
-        // set the owning side to null (unless already changed)
-        $this->suggestions->removeElement($suggestion);
-
-        return $this;
+        return $this->tags === null || array_filter($this->tags, static fn (string $tag): bool => trim($tag) !== '') === [];
     }
 }
