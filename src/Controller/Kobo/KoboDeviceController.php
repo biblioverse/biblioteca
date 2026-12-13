@@ -33,12 +33,14 @@ class KoboDeviceController extends AbstractController
     #[Route('/', name: 'app_kobodevice_user_index', methods: ['GET'])]
     public function index(): Response
     {
-        if (!$this->getUser() instanceof UserInterface) {
+        $user = $this->getUser();
+        if (!$user instanceof UserInterface) {
             throw $this->createAccessDeniedException();
         }
 
+        // Access keys are credentials: only admins see the devices of others
         return $this->render('kobodevice_user/index.html.twig', [
-            'kobos' => $this->koboDeviceRepository->findAll(),
+            'kobos' => $this->isGranted('ROLE_ADMIN') ? $this->koboDeviceRepository->findAll() : $this->koboDeviceRepository->findBy(['user' => $user]),
         ]);
     }
 

@@ -14,4 +14,4 @@ In the profile settings, you can also:
 - Set up [e-reader email addresses](./send-to-ereader) for sending books via email
 - Manage [OPDS access](./opds)
 
-If you are an administrator, you can also configure your [AI settings](../../administrator/ai-features-configuration)
+In the MCP tab, you can create tokens to connect an AI client, see [MCP](../../administrator/mcp/).

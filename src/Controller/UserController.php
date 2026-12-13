@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Form\ProfileType;
 use App\Form\UserType;
+use App\Repository\McpTokenRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -20,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/user')]
 class UserController extends AbstractController
 {
-    public function __construct(private readonly UserPasswordHasherInterface $passwordHasher, private readonly UserRepository $userRepository, private readonly Security $security, private readonly RequestStack $requestStack, private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly UserPasswordHasherInterface $passwordHasher, private readonly UserRepository $userRepository, private readonly Security $security, private readonly RequestStack $requestStack, private readonly EntityManagerInterface $entityManager, private readonly McpTokenRepository $mcpTokenRepository)
     {
     }
 
@@ -77,6 +78,7 @@ class UserController extends AbstractController
             'opds_access' => $opds,
             'user' => $user,
             'tab' => $request->query->getString('tab', 'profile'),
+            'mcp_tokens' => $this->mcpTokenRepository->findByUser($user),
         ]);
     }
 

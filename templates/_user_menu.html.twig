@@ -1,0 +1,22 @@
+{# The account, pinned to the bottom of the sidebar: one button opening the profile pages and the logout. #}
+{% set userMenu = knp_menu_get('user') %}
+{% if userMenu.hasChildren %}
+<div class="UserMenu dropup">
+    <button class="UserMenu__toggle MenuLink" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
+        <i class="bi bi-person-circle"></i>
+        <span class="UserMenu__name">{{ userMenu.label }}</span>
+        <i class="bi bi-chevron-expand UserMenu__chevron"></i>
+    </button>
+    <ul class="dropdown-menu UserMenu__items">
+        {% for item in userMenu.children %}
+            {% if item.extra('divider') %}<li><hr class="dropdown-divider"></li>{% endif %}
+            <li>
+                <a class="dropdown-item" href="{{ item.uri }}">
+                    <i class="bi bi-{{ item.extra('icon') }}"></i>
+                    {{ item.label|trans }}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}

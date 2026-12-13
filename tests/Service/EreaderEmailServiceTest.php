@@ -42,24 +42,36 @@ class EreaderEmailServiceTest extends TestCase
 
     public function testGetMaxFileSize(): void
     {
+        // Nothing is sent
+        $this->mailer->expects(self::never())->method('send');
+
         $maxSize = $this->service->getMaxFileSize();
         self::assertEquals(25 * 1024 * 1024, $maxSize);
     }
 
     public function testValidateFileSizeWithValidFile(): void
     {
+        // Nothing is sent
+        $this->mailer->expects(self::never())->method('send');
+
         $result = $this->service->validateFileSize($this->tempFile);
         self::assertTrue($result);
     }
 
     public function testValidateFileSizeWithNonExistentFile(): void
     {
+        // Nothing is sent
+        $this->mailer->expects(self::never())->method('send');
+
         $result = $this->service->validateFileSize('/path/to/nonexistent/file.epub');
         self::assertFalse($result);
     }
 
     public function testValidateFileSizeWithLargeFile(): void
     {
+        // Nothing is sent
+        $this->mailer->expects(self::never())->method('send');
+
         // Create a file larger than 25MB
         $largeFile = sys_get_temp_dir().'/large_book_'.uniqid().'.epub';
         $largeContent = str_repeat('x', 26 * 1024 * 1024); // 26MB
@@ -90,6 +102,9 @@ class EreaderEmailServiceTest extends TestCase
 
     public function testSendBookWithFileSizeExceedingLimit(): void
     {
+        // Nothing is sent
+        $this->mailer->expects(self::never())->method('send');
+
         $book = $this->createBook();
         $ereaderEmail = $this->createEreaderEmail();
 
@@ -110,6 +125,9 @@ class EreaderEmailServiceTest extends TestCase
 
     public function testSendBookWithNonExistentFile(): void
     {
+        // Nothing is sent
+        $this->mailer->expects(self::never())->method('send');
+
         $book = $this->createBook();
         $ereaderEmail = $this->createEreaderEmail();
 

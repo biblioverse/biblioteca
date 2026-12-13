@@ -1,0 +1,50 @@
+{# MCP tab of the profile page: tokens of the MCP clients acting as this user #}
+{% set endpoint = url('_mcp_endpoint_default') %}
+<div class="Card my-3">
+    <div class="Card__title">
+        <h3 class="Heading">{{ 'mcp.title'|trans }}</h3>
+    </div>
+    <div class="Card__content">
+        <p>{{ 'mcp.intro'|trans }}</p>
+        <p>{{ 'mcp.endpoint'|trans }}: <code>{{ endpoint }}</code></p>
+
+        {% for plain in app.flashes('mcp_token_created') %}
+            <div class="alert alert-success">
+                <p class="mb-2">{{ 'mcp.token-created'|trans }}</p>
+                <input type="text" class="form-control font-monospace mb-3" readonly value="{{ plain }}" onclick="this.select()">
+                <p class="mb-1 small">{{ 'mcp.claude-code'|trans }}</p>
+                <pre class="small mb-0"><code>claude mcp add --transport http biblioteca {{ endpoint }} --header "Authorization: Bearer {{ plain }}"</code></pre>
+            </div>
+        {% endfor %}
+
+        <table class="table table-sm">
+            <tr>
+                <th>{{ 'mcp.name'|trans }}</th>
+                <th>{{ 'mcp.created'|trans }}</th>
+                <th>{{ 'mcp.last-used'|trans }}</th>
+                <th></th>
+            </tr>
+            {% for token in mcp_tokens %}
+                <tr>
+                    <td>{{ token.name }}</td>
+                    <td>{{ token.createdAt|date('Y-m-d H:i') }}</td>
+                    <td>{{ token.lastUsedAt ? token.lastUsedAt|date('Y-m-d H:i') : '-' }}</td>
+                    <td class="text-end">
+                        <form method="post" action="{{ path('app_mcp_token_delete', {id: token.id}) }}" onsubmit="return confirm('{{ 'mcp.revoke-confirm'|trans|e('js') }}');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('mcp_token_delete_' ~ token.id) }}">
+                            <button class="btn btn-sm btn-outline-danger">{{ 'mcp.revoke'|trans }}</button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="text-muted">{{ 'mcp.no-token'|trans }}</td></tr>
+            {% endfor %}
+        </table>
+
+        <form method="post" action="{{ path('app_mcp_token_new') }}" class="d-flex gap-2">
+            <input type="hidden" name="_token" value="{{ csrf_token('mcp_token_new') }}">
+            <input type="text" name="name" class="form-control" maxlength="100" placeholder="{{ 'mcp.name-placeholder'|trans }}" aria-label="{{ 'mcp.name'|trans }}">
+            <button class="btn btn-primary text-nowrap">{{ 'mcp.create'|trans }}</button>
+        </form>
+    </div>
+</div>

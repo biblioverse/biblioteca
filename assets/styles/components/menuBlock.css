@@ -48,3 +48,104 @@ a.MenuLink:hover i,
 .MenuLink--big i {
     font-size: 1.1em;
 }
+
+.MenuLink--withAction {
+    grid-template-columns: 1.5rem auto min-content;
+}
+
+.MenuLink__action {
+    color: var(--bs-secondary-color);
+    font-size: var(--font-size--sm);
+    padding: 0 var(--space--xs);
+    border-radius: var(--border-radius--sm);
+}
+
+.MenuLink__action:hover {
+    color: var(--color-main-01);
+    background-color: var(--color-main-02);
+}
+
+.MenuLink--search > span {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.MenuLink__shortcut {
+    font-size: 0.75em;
+    color: var(--bs-secondary-color);
+    background: none;
+    border: 1px solid var(--bs-border-color);
+}
+
+.MenuLink__shortcut:empty {
+    display: none;
+}
+
+/* The menu scrolls; the account stays pinned to the bottom of the viewport */
+.Offcanvas__body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden !important;
+}
+
+.Offcanvas__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.UserMenu {
+    flex: 0 0 auto;
+    position: relative;
+    padding: var(--space--sm);
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.UserMenu__toggle {
+    grid-template-columns: 1rem 1fr auto;
+    width: 100%;
+    margin-left: 0;
+    border: 0;
+    background: none;
+    text-align: start;
+}
+
+.UserMenu__toggle:hover,
+.UserMenu__toggle[aria-expanded="true"] {
+    background-color: var(--color-main-02);
+}
+
+.UserMenu__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.UserMenu__chevron {
+    color: var(--bs-secondary-color);
+}
+
+.UserMenu__items {
+    width: calc(100% - 2 * var(--space--sm));
+    font-size: var(--font-size--sm);
+}
+
+.UserMenu__items .dropdown-item {
+    display: flex;
+    gap: var(--space--sm);
+    align-items: center;
+}
+
+@media (min-width: 768px) {
+    .Layout__sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+    }
+
+    .Layout__sidebar .offcanvas-md {
+        height: 100%;
+    }
+}

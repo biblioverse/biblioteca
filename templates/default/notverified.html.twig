@@ -108,7 +108,7 @@
                     </td>
                     <td>
                         <div class="my-1">
-                            {{ component('Assistant', {book: book}) }}
+                            {{ component('BookEdit', {book: book}) }}
                         </div>
                         {{ component('InlineEditVerified',{'book':book}) }}
                         {% if not book.verified and is_granted('RELOCATE', book) %}

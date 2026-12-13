@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Mcp\Tool;
+
+use App\Entity\Book;
+use App\Mcp\BookView;
+use App\Metadata\LanguagePolicy;
+use App\Metadata\Quality\SummaryInspector;
+use App\Metadata\Quality\SummaryIssue;
+use Doctrine\ORM\EntityManagerInterface;
+use Mcp\Capability\Attribute\McpTool;
+use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\ToolAnnotations;
+
+class ListBooksNeedingWorkTool
+{
+    private const int BATCH_SIZE = 500;
+
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly BookView $bookView,
+        private readonly LanguagePolicy $languagePolicy,
+    ) {
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[McpTool(
+        name: 'list_books_needing_work',
+        description: 'Books whose summary is missing or has problems (chat preamble, refusal like "I could not find this book", wrong language), or that have no tags. Page through with "afterId".',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function __invoke(
+        #[Schema(enum: ['missing_summary', 'problematic_summary', 'missing_tags'])]
+        string $problem,
+        #[Schema(minimum: 1, maximum: 100)]
+        int $limit = 20,
+        #[Schema(description: 'Continue after this book id (the "next_after_id" of the previous call)')]
+        int $afterId = 0,
+    ): array {
+        $limit = max(1, min(100, $limit));
+        $books = [];
+        $lastId = max(0, $afterId);
+
+        do {
+            /** @var list<Book> $batch */
+            $batch = $this->entityManager->getRepository(Book::class)->createQueryBuilder('b')
+                ->where('b.id > :lastId')->setParameter('lastId', $lastId)
+                ->orderBy('b.id')->setMaxResults(self::BATCH_SIZE)
+                ->getQuery()->getResult();
+            foreach ($batch as $book) {
+                $lastId = (int) $book->getId();
+                $reasons = $this->reasons($book, $problem);
+                if ($reasons !== []) {
+                    $books[] = $this->bookView->brief($book) + ['problems' => $reasons];
+                    if (count($books) >= $limit) {
+                        break 2;
+                    }
+                }
+            }
+            $this->entityManager->clear();
+        } while (count($batch) === self::BATCH_SIZE);
+
+        return ['books' => $books, 'next_after_id' => count($books) >= $limit ? $lastId : null];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function reasons(Book $book, string $problem): array
+    {
+        return match ($problem) {
+            'missing_summary' => $book->isSummaryEmpty() ? ['empty'] : [],
+            'missing_tags' => $book->isTagsEmpty() ? ['no tags'] : [],
+            default => $book->isSummaryEmpty() ? [] : array_values(array_map(
+                static fn (SummaryIssue $i) => $i->value,
+                array_filter(SummaryInspector::inspect($book->getSummary(), $this->languagePolicy->forBook($book)), static fn (SummaryIssue $i) => $i->needsRegeneration()),
+            )),
+        };
+    }
+}
