@@ -27,10 +27,13 @@ class GenericControllerTest extends KoboControllerTestCase
 
     public function testBenefitsWithProxy(): void
     {
+        // Answered through the proxy: firmware 6 stops its sync when redirected to the store
         $this->enableRemoteSync();
+        $this->getKoboStoreProxy()->setClient($this->getMockClient('{"Benefits":{"FromStore":true}}'));
 
         $client = self::getClient();
         $client?->request('GET', '/kobo/'.KoboFixture::ACCESS_KEY.'/v1/user/loyalty/benefits');
-        self::assertResponseStatusCodeSame(307);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('FromStore', self::getClient()?->getInternalResponse()->getContent() ?? '');
     }
 }

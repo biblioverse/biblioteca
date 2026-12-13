@@ -6,6 +6,7 @@ namespace App\Controller\Kobo\Api\V1;
 
 use App\Controller\Kobo\AbstractKoboController;
 use App\Entity\KoboDevice;
+use App\Kobo\DeviceConfig\KoboConfigPatcher;
 use App\Kobo\Proxy\KoboProxyConfiguration;
 use App\Kobo\Proxy\KoboStoreProxy;
 use GuzzleHttp\Exception\GuzzleException;
@@ -49,13 +50,10 @@ class InitializationController extends AbstractKoboController
 
         $base = rtrim($base, '/');
 
-        // Image host: https://<domain>
-        $jsonData['Resources']['image_host'] = rtrim($this->generateUrl('app_dashboard', [], UrlGeneratorInterface::ABSOLUTE_URL), '/');
-        $jsonData['Resources']['image_url_template'] = $base.'/image/{ImageId}/{width}/{height}/{Quality}/isGreyscale/image.jpg';
-        $jsonData['Resources']['image_url_quality_template'] = $base.'/{ImageId}/{width}/{height}/false/image.jpg';
-
-        // Original value is "https://readingservices.kobo.com" event if the name is "host", it's an url.
-        $jsonData['Resources']['reading_services_host'] = rtrim($this->generateUrl('app_dashboard', [], UrlGeneratorInterface::ABSOLUTE_URL), '/');
+        // Images and reading services ("reading_services_host" is a URL despite its name) come from this server
+        $values = KoboConfigPatcher::bibliotecaValues($base, $this->generateUrl('app_dashboard', [], UrlGeneratorInterface::ABSOLUTE_URL));
+        unset($values['api_endpoint']);
+        $jsonData['Resources'] = $values + $jsonData['Resources'];
 
         foreach ($jsonData['Resources'] as &$url) {
             if (!is_string($url)) {
