@@ -18,11 +18,14 @@
             {{ component('InlineEditMultiple', {books: books, field:'tags', fieldValue:[]}) }}
             {{ component('InlineEditMultiple', {books: books, field:'ageCategory', fieldValue:[]}) }}
     
-            {% if books|length>0 and is_granted('RELOCATE', books|first) %}
-            <a href="{{ path('app_notverified', {'action':'relocate'}) }}" class="btn btn-sm btn-outline-danger">{{ "notverified.relocate-all-books"|trans }}</a>
-            {% endif %}
-            <a href="{{ path('app_notverified', {'action':'extract'}) }}" class="btn btn-sm btn-outline-danger">{{ "notverified.extract-all-covers"|trans }}</a>
-            <a href="{{ path('app_notverified', {'action':'validate'}) }}" class="btn btn-sm btn-outline-danger">{{ "notverified.mark-all-as-validated"|trans }}</a>
+            <form method="post" action="{{ path('app_notverified') }}" class="d-inline">
+                <input type="hidden" name="_token" value="{{ csrf_token('notverified_action') }}">
+                {% if books|length>0 and is_granted('RELOCATE', books|first) %}
+                <button type="submit" name="action" value="relocate" class="btn btn-sm btn-outline-danger">{{ "notverified.relocate-all-books"|trans }}</button>
+                {% endif %}
+                <button type="submit" name="action" value="extract" class="btn btn-sm btn-outline-danger">{{ "notverified.extract-all-covers"|trans }}</button>
+                <button type="submit" name="action" value="validate" class="btn btn-sm btn-outline-danger">{{ "notverified.mark-all-as-validated"|trans }}</button>
+            </form>
         </div>
     </div>
 

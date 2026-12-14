@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class DefaultController extends AbstractController
 {
@@ -123,6 +124,7 @@ class DefaultController extends AbstractController
     }
 
     #[Route('/not-verified', name: 'app_notverified')]
+    #[IsGranted('ROLE_ADMIN')]
     public function notverified(Request $request): Response
     {
         // Check if sort parameters are provided in the request
@@ -146,8 +148,11 @@ class DefaultController extends AbstractController
 
         $books = $this->bookRepository->findBy(['verified' => false], $orderBy, 100);
 
-        $action = $request->query->getString('action', $request->request->getString('action'));
+        $action = $request->isMethod('POST') ? $request->request->getString('action') : '';
         if ($action !== '') {
+            if (!$this->isCsrfTokenValid('notverified_action', $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException('Invalid CSRF token');
+            }
             switch ($action) {
                 case 'relocate':
                     if ($this->isGranted('RELOCATE')) {

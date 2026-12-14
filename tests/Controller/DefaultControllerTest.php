@@ -224,13 +224,35 @@ class DefaultControllerTest extends WebTestCase
         }
         $em->flush();
 
-        // Test validate action
+        // Actions are POSTed from the page form, with its CSRF token
+        $crawler = $client->request(Request::METHOD_GET, '/not-verified');
+        self::assertCount(1, $crawler->filter('button[name="action"][value="validate"]'));
+        $token = $crawler->filter('input[name="_token"]')->attr('value');
+
+        // Without a valid token nothing happens
+        $client->request(Request::METHOD_POST, '/not-verified', ['action' => 'validate', '_token' => 'invalid']);
+        self::assertResponseStatusCodeSame(403);
+
+        // GET no longer triggers actions
         $client->request(Request::METHOD_GET, '/not-verified', ['action' => 'validate']);
+        self::assertResponseIsSuccessful();
+        $ids = array_map(static fn ($book) => $book->getId(), $books);
+        $em->clear();
+        foreach ($ids as $id) {
+            self::assertFalse($bookRepository->find($id)?->isVerified());
+        }
+
+        // Test validate action
+        $client->request(Request::METHOD_POST, '/not-verified', ['action' => 'validate', '_token' => $token]);
         self::assertResponseRedirects('/not-verified');
         $client->followRedirect();
+        $em->clear();
+        foreach ($ids as $id) {
+            self::assertTrue($bookRepository->find($id)?->isVerified());
+        }
 
-        // Test extract covers action
-        $client->request(Request::METHOD_GET, '/not-verified', ['action' => 'extract']);
+        // Test extract covers action (no unverified book left: nothing is written)
+        $client->request(Request::METHOD_POST, '/not-verified', ['action' => 'extract', '_token' => $token]);
         self::assertResponseRedirects('/not-verified');
         $client->followRedirect();
     }

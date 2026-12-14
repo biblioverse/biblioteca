@@ -16,7 +16,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[AsCommand(
     name: 'books:relocate',
-    description: 'Add a short description for your command',
+    description: 'Move book files to the path built from the naming formats (dry run unless --force)',
 )]
 class BooksRelocateCommand extends Command
 {

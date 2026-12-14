@@ -27,7 +27,10 @@
                 <td>
                     <div class="input-group input-group-sm">
                         <a href="{{ path('app_shelf_crud_edit', {'id': shelf.id}) }}" class="btn btn-primary btn-sm">{{ "generic.edit"|trans }}</a>
-                        <a href="{{ path('app_shelf_crud_delete', {'id': shelf.id}) }}" class="btn btn-danger btn-sm" onclick="return confirm('{{ "generic.are-you-sure"|trans }}?')">{{ "generic.delete"|trans }}</a>
+                        <form method="post" action="{{ path('app_shelf_crud_delete', {'id': shelf.id}) }}" class="d-inline" onsubmit="return confirm('{{ "generic.are-you-sure"|trans }}?')">
+                            <input type="hidden" name="_token" value="{{ csrf_token('shelf_delete_' ~ shelf.id) }}">
+                            <button type="submit" class="btn btn-danger btn-sm">{{ "generic.delete"|trans }}</button>
+                        </form>
                     </div>
                 </td>
             </tr>

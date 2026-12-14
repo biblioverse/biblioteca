@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Biblioteca is a Symfony 7.1 web application for managing large ebook libraries. It runs inside Docker (MariaDB + Typesense + Apache/PHP 8.3). Nearly all local commands are meant to be run inside the `biblioteca` container — the `justfile` wraps `docker compose run` so that e.g. `just phpunit` executes `composer run test-phpunit` inside the container.
+Biblioteca is a Symfony 8 web application for managing large ebook libraries. It runs inside Docker (MariaDB + Typesense + Apache/PHP 8.5). Nearly all local commands are meant to be run inside the `biblioteca` container — the `justfile` wraps `docker compose run` so that e.g. `just phpunit` executes `composer run test-phpunit` inside the container.
 
 ## Commands
 
@@ -32,7 +32,7 @@ Before running tests the database must be initialized via `composer test-init` (
 
 ### Request boundaries / firewalls
 
-Three distinct authentication contexts are wired in `config/packages/security.yaml`:
+Three distinct authentication contexts (plus the token-based `mcp` firewall, see below) are wired in `config/packages/security.yaml`:
 
 - `main` — session/form login for the web UI (`App\Entity\User`, `username` property).
 - `kobo` — stateless, path `^/kobo`, uses `App\Security\KoboAccessTokenAuthenticator` + `KoboTokenHandler`. Kobo devices authenticate via an access token extracted from the URL.
@@ -44,15 +44,9 @@ When adding endpoints, place them under the right prefix: Kobo controllers live 
 
 The `src/Kobo/` tree is a fairly self-contained subsystem: `Proxy/` relays requests to the real Kobo cloud (toggled by `KOBO_PROXY_ENABLED` / `KOBO_PROXY_USE_EVERYWHERE` env vars), `Request/`/`Response/`/`Serializer/` model the Kobo API contracts, `SyncToken/` and `UpstreamSyncMerger` handle sync state, `Kepubify/` wraps the external `kepubify` binary (path from `KEPUBIFY_BIN`), and `ImageProcessor/` handles cover transforms. `KoboProxyListener` is registered as a high-priority kernel.request listener — it can short-circuit the normal router for proxied Kobo endpoints.
 
-### AI subsystem
+### MCP server (AI integration)
 
-`src/Ai/` is built around three swappable abstractions:
-
-- **Communicators** (`src/Ai/Communicator/`) — one class per backend (`OllamaCommunicator`, `OpenAiCommunicator`, `GeminiCommunicator`, `PerplexicaCommunicator`). They all implement `AiCommunicatorInterface` and are auto-tagged `app.ai_communicator`. `CommunicatorDefiner` picks the right one based on the stored `AiModel` entity's `type` (FQCN of the communicator class). In the `test` env the HTTP clients on Ollama and OpenAI communicators are overridden with `App\Tests\Mock\AbstractApiMock` (see `when@test` block in `config/services.yaml`) — do not hit the real APIs from tests.
-- **Prompts** (`src/Ai/Prompt/`) — `PromptFactory::getPrompt()` instantiates a `BookPromptInterface` (e.g. `SummaryPrompt`, `TagPrompt`, `SearchHintPrompt`) for a book, resolving the language from the book → user → `'en'` fallback.
-- **Context** (`src/Ai/Context/`) — `ContextBuildingInterface` implementations assemble retrieval context (e.g. Perplexica).
-
-AI-driven batch operations are exposed as console commands (`BooksAiCommand`, `BooksAiOrganizeCommand`, `BooksTagsHarmonizeCommand`, `BooksSeriesHarmonizeCommand`, `BooksAuthorsHarmonizeCommand`).
+There is no built-in LLM client anymore: the app exposes an MCP server (`symfony/mcp-bundle`, config in `config/packages/mcp.yaml`, endpoint `/mcp`) and external AI clients do the work. Tools live in `src/Mcp/Tool/` (search, get book, update metadata/summary/tags, merge authors/series/tags…), prompts in `src/Mcp/Prompt/`. The `mcp` firewall authenticates `/mcp` with a bearer token (`McpTokenHandler`); users manage tokens from the web UI (`McpTokenController`). `src/Metadata/` holds helpers used to judge/clean metadata (language detection, summary quality).
 
 ### Filesystem and book layout
 
@@ -79,7 +73,7 @@ Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. 
 
 ## Conventions
 
-- PHP ≥ 8.3, PHPStan level 9 — expect strict types and fully-typed iterables (the only relaxed rules are `missingType.generics` and the generic `no value type specified in iterable type array` warning).
+- PHP ≥ 8.5, PHPStan level 9 — expect strict types and fully-typed iterables (the only relaxed rules are `missingType.generics` and the generic `no value type specified in iterable type array` warning).
 - Code style: `@Symfony` preset via php-cs-fixer (`.php-cs-fixer.dist.php`) — run `just phpcs` before committing non-trivial changes. Rector is also enforced (`rector.php`).
 - New services are autowired/autoconfigured from `src/`; `src/Entity/`, `src/DependencyInjection/`, and `Kernel.php` are excluded.
 - Tests that need a deterministic clock should use `App\Tests\TestClock` (public in test env).

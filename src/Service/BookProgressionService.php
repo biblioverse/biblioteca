@@ -16,6 +16,7 @@ class BookProgressionService
         private readonly BookFileSystemManagerInterface $fileSystemManager,
         private readonly LoggerInterface $logger,
         private readonly EntityManagerInterface $em,
+        private readonly SeriesReadingListService $seriesReadingListService,
     ) {
     }
 
@@ -74,6 +75,9 @@ class BookProgressionService
         }
         $interaction->setReadPages((int) $readPages);
         if ($progress >= 1.0) {
+            if ($interaction->getReadStatus() !== ReadStatus::Finished) {
+                $this->seriesReadingListService->queueNextInSerie($book, $user);
+            }
             $interaction->setReadStatus(ReadStatus::Finished);
         } else {
             $interaction->setReadStatus(ReadStatus::Started);

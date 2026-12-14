@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Book;
 use App\Entity\KoboDevice;
 use App\Entity\User;
+use App\Enum\AgeCategory;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
 use App\Kobo\SyncToken\SyncTokenInterface;
@@ -689,6 +690,36 @@ class BookRepository extends ServiceEntityRepository
         }
 
         return $dynamicBooksIds;
+    }
+
+    /**
+     * Books of the series after the given index, that the user may see, with their interactions.
+     *
+     * @return Book[]
+     */
+    public function findNextInSerie(string $serie, float $serieIndex, User $user): array
+    {
+        $qb = $this->createQueryBuilder('book')
+            ->select('book')
+            ->leftJoin('book.bookInteractions', 'bookInteractions')
+            ->addSelect('bookInteractions')
+            ->where('book.serie = :serie')
+            ->andWhere('book.serieIndex > :serieIndex')
+            ->setParameter('serie', $serie)
+            ->setParameter('serieIndex', $serieIndex)
+            ->orderBy('book.serieIndex', 'ASC')
+            ->addOrderBy('book.id', 'ASC');
+
+        // Same rule as BookVoter::VIEW
+        if ($user->getMaxAgeCategory() instanceof AgeCategory) {
+            $qb->andWhere('COALESCE(book.ageCategory, 0) <= :maxAgeCategory')
+                ->setParameter('maxAgeCategory', $user->getMaxAgeCategory()->value);
+        }
+
+        /** @var Book[] $result */
+        $result = $qb->getQuery()->getResult();
+
+        return $result;
     }
 
     public function deleteByTitle(string $title): int
