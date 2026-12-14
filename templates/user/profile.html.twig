@@ -97,7 +97,10 @@
                         {% if opds_access is not null %}
                             <strong>{{ opds_access.token }}</strong><br>
                             <small>{{ 'opds.catalog'|trans }}: {{ url('opds_start',{'accessKey':opds_access.token}) }}</small>
-                            <br><a href="{{ path('app_opds_access_delete', {'id': opds_access.id}) }}" class="btn btn-sm btn-danger">Remove token</a>
+                            <form method="post" action="{{ path('app_opds_access_delete', {'id': opds_access.id}) }}" class="mt-1">
+                                <input type="hidden" name="_token" value="{{ csrf_token('opds_access_delete_' ~ opds_access.id) }}">
+                                <button type="submit" class="btn btn-sm btn-danger">Remove token</button>
+                            </form>
                         {% else %}
                             <a href="{{ path('app_opds_access_new') }}" class="btn btn-success">{{ "generic.create"|trans }}</a>
                         {% endif %}

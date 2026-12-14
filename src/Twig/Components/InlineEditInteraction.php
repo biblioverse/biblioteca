@@ -10,6 +10,7 @@ use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
 use App\Form\InlineInteractionType;
 use App\Service\BookArchiver;
+use App\Service\SeriesReadingListService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -50,6 +51,7 @@ class InlineEditInteraction extends AbstractController
         private FormFactoryInterface $formFactory,
         private Security $security,
         private BookArchiver $bookArchiver,
+        private SeriesReadingListService $seriesReadingListService,
     ) {
     }
 
@@ -105,6 +107,9 @@ class InlineEditInteraction extends AbstractController
         $interaction = $this->getOrCreateInteraction();
 
         $readStatus = ReadStatus::tryFrom($value);
+        if ($readStatus === ReadStatus::Finished && $interaction->getReadStatus() !== ReadStatus::Finished) {
+            $this->seriesReadingListService->queueNextInSerie($this->book, $this->getCurrentUser());
+        }
         match ($readStatus) {
             null => $interaction->setReadStatus(ReadStatus::NotStarted),
             default => $interaction->setReadStatus($readStatus),
