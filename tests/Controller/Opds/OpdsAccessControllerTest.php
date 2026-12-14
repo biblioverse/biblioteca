@@ -76,7 +76,7 @@ class OpdsAccessControllerTest extends AbstractOpdsTestController
 
         self::assertSelectorExists('.Card__content > strong', 'Check that no key is present');
 
-        $client->clickLink('Remove token');
+        $client->submitForm('Remove token');
 
         $client->followRedirect();
         self::assertResponseIsSuccessful();

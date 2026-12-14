@@ -18,6 +18,7 @@ use App\Service\BookProgressionService;
 use App\Service\EpubMetadataService;
 use App\Service\EreaderEmailService;
 use App\Service\Search\SimilarBooks;
+use App\Service\SeriesReadingListService;
 use App\Service\ThemeSelector;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
@@ -37,6 +38,7 @@ class BookController extends AbstractController
 {
     public function __construct(
         private readonly BookProgressionService $bookProgressionService,
+        private readonly SeriesReadingListService $seriesReadingListService,
         private readonly BookManager $bookManager,
         private readonly EpubMetadataService $epubMetadataService,
         private readonly EreaderEmailService $ereaderEmailService,
@@ -213,11 +215,13 @@ class BookController extends AbstractController
 
         if ($interaction->getReadStatus() !== ReadStatus::Finished && $page === $book->getPageNumber()) {
             $interaction->setReadStatus(ReadStatus::Finished);
-
-            // TODO Add next unread in serie to reading list?
+            $nextBook = $this->seriesReadingListService->queueNextInSerie($book, $user);
 
             $interaction->setFinishedDate(new \DateTimeImmutable());
             $this->addFlash('success', 'Book finished! Congratulations!');
+            if ($nextBook instanceof Book) {
+                $this->addFlash('info', sprintf('"%s" was added to your reading list.', $nextBook->getTitle()));
+            }
             $this->manager->flush();
 
             return $this->redirectToRoute('app_book', [

@@ -8,6 +8,7 @@ use App\Entity\OpdsAccess;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -34,9 +35,14 @@ final class OpdsAccessController extends AbstractController
         return $this->redirectToRoute('app_user_profile', [], Response::HTTP_SEE_OTHER);
     }
 
-    #[Route('/{id}', name: 'app_opds_access_delete')]
-    public function delete(OpdsAccess $opdsAccess): Response
+    #[Route('/{id}', name: 'app_opds_access_delete', methods: ['POST'])]
+    public function delete(Request $request, OpdsAccess $opdsAccess): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User || $opdsAccess->getUser()?->getId() !== $user->getId()
+            || !$this->isCsrfTokenValid('opds_access_delete_'.$opdsAccess->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
         $this->entityManager->remove($opdsAccess);
         $this->entityManager->flush();
 
