@@ -6,10 +6,12 @@
 
     {% component BootstrapModal with {id: 'book-edit-'~book.id} %}
         {% block modal_full_content %}
+            {# display: contents keeps header/body/footer direct flex children of .modal-content, so the scrollable dialog keeps the footer visible #}
             {{ form_start(form,{attr: {
                 'data-action': 'live#action:prevent',
                 'data-live-action-param': 'save',
                 autocomplete: "off",
+                style: 'display: contents',
             }}) }}
 
             {{ parent() }}
@@ -82,7 +84,7 @@
 
         {% endblock %}
         {% block modal_footer %}
-            <span class="text-muted small">{{ 'book.book-path'|trans }}: <code>{{ book.bookPath }}{{ book.bookFilename }}</code></span>
+            <span class="text-muted small text-break flex-grow-1" style="min-width: 0">{{ 'book.book-path'|trans }}: <code>{{ book.bookPath }}{{ book.bookFilename }}</code></span>
             <div class="btn-group">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ "book.form.close-without-saving"|trans }}</button>
                 <button type="submit" class="btn btn-success">{{ "book.form.save-book"|trans }}</button>
