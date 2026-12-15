@@ -77,6 +77,7 @@ final class MenuBuilder
                 ->setExtra('icon', 'pencil-square');
             $librarian->addChild('menu.addbooks', ['route' => 'app_book_consume', ...$this->defaultAttr])->setExtra('icon', 'cloud-arrow-up-fill');
             $librarian->addChild('menu.notverified', ['route' => 'app_notverified', ...$this->defaultAttr])->setExtra('icon', 'patch-question-fill');
+            $librarian->addChild('menu.author-cleanup', ['route' => 'app_author_cleanup', ...$this->defaultAttr])->setExtra('icon', 'person-gear');
 
             $admin = $menu->addChild('admin_divider', ['label' => 'menu.admin'])
                 ->setExtra('header', true)

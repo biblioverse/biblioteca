@@ -1,3 +1,23 @@
+author-cleanup.aliases: 'Orthographes mémorisées'
+author-cleanup.aliases-hint: 'Les livres ajoutés plus tard avec l’une de ces orthographes reçoivent le nom conservé.'
+author-cleanup.forget: 'Oublier cette orthographe'
+author-cleanup.intro: '{count} noms d’auteurs. Fusionner des noms donne l’orthographe conservée à tous les livres et mémorise les autres pour les livres ajoutés plus tard.'
+author-cleanup.invalid: 'Choisissez les noms à fusionner et l’orthographe à garder.'
+author-cleanup.keep: 'Orthographe à garder'
+author-cleanup.merge: 'Fusionner'
+author-cleanup.merged: "{count, plural, =0 {Aucun livre modifié} one {# livre désormais de {into}} other {# livres désormais de {into}}}"
+author-cleanup.not-same: 'Pas la même personne'
+author-cleanup.other-spelling: 'Ou une autre orthographe…'
+author-cleanup.problems.filename: 'Nom de fichier ou numéro'
+author-cleanup.problems.placeholder: 'Pas un vrai nom'
+author-cleanup.problems.role: 'Traducteur, illustrateur…'
+author-cleanup.problems.several: 'Plusieurs personnes'
+author-cleanup.problems.title: 'Noms à vérifier'
+author-cleanup.same: 'Même nom, orthographes différentes'
+author-cleanup.same-hint: 'Identiques sans tenir compte de la casse, des accents, de la ponctuation, des initiales et de l’ordre des noms.'
+author-cleanup.similar: 'Noms proches'
+author-cleanup.similar-hint: 'Orthographes proches (fautes de frappe, translittérations) : vérifiez les livres avant de fusionner.'
+author-cleanup.title: 'Nettoyage des auteurs'
 author.books: >-
   {books_count, plural,
       =0    {0 books}
@@ -237,6 +257,7 @@ login.login: Connexion
 menu.addbooks: 'Ajouter des livres'
 menu.admin: Administration
 menu.allbooks: 'Tous les livres'
+menu.author-cleanup: 'Nettoyage des auteurs'
 menu.authors: Auteurs
 menu.books: Bibliothèque
 menu.editshelves: 'Gérer les étagères'

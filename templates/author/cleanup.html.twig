@@ -1,0 +1,91 @@
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ 'author-cleanup.title'|trans }}{% endblock %}
+
+{% block body %}
+    {% set problemLabels = {
+        placeholder: 'author-cleanup.problems.placeholder'|trans,
+        filename: 'author-cleanup.problems.filename'|trans,
+        several: 'author-cleanup.problems.several'|trans,
+        role: 'author-cleanup.problems.role'|trans,
+    } %}
+    <p class="max-w-3xl text-sm text-muted-foreground">{{ 'author-cleanup.intro'|trans({count: authorCount}) }}</p>
+
+    <section class="flex flex-col gap-4" id="same">
+        {{ include('ui/_section.html.twig', {title: 'author-cleanup.same'|trans ~ ' · ' ~ found.same|length}) }}
+        <p class="-mt-2 text-sm text-muted-foreground">{{ 'author-cleanup.same-hint'|trans }}</p>
+        {% if found.same is empty %}
+            <p class="text-sm text-muted-foreground">—</p>
+        {% else %}
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {% for group in found.same %}{{ include('author/_cleanup_group.html.twig', {group: group}) }}{% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="flex flex-col gap-4" id="similar">
+        {{ include('ui/_section.html.twig', {title: 'author-cleanup.similar'|trans ~ ' · ' ~ found.similar|length}) }}
+        <p class="-mt-2 text-sm text-muted-foreground">{{ 'author-cleanup.similar-hint'|trans }}</p>
+        {% if found.similar is empty %}
+            <p class="text-sm text-muted-foreground">—</p>
+        {% else %}
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {% for group in found.similar %}{{ include('author/_cleanup_group.html.twig', {group: group}) }}{% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="flex flex-col gap-4" id="problems">
+        {{ include('ui/_section.html.twig', {title: 'author-cleanup.problems.title'|trans ~ ' · ' ~ found.problems|length}) }}
+        {% if found.problems is empty %}
+            <p class="text-sm text-muted-foreground">—</p>
+        {% else %}
+            <div class="overflow-x-auto rounded-xl border bg-card">
+                <table class="w-full text-sm">
+                    <tbody class="divide-y">
+                        {% for problem in found.problems %}
+                            <tr data-author-problem="{{ problem.problem }}">
+                                <td class="px-4 py-2.5">
+                                    <div class="flex flex-wrap items-center gap-x-2">
+                                        <a href="{{ path('app_author_detail', {name: problem.name}) }}" class="font-medium hover:underline">{{ problem.name }}</a>
+                                        {{ component('InlineEditGroup', {field: 'authors', existingValue: problem.name, fieldValue: problem.name}) }}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2.5"><twig:Badge variant="secondary">{{ problemLabels[problem.problem] }}</twig:Badge></td>
+                                <td class="px-4 py-2.5 text-end whitespace-nowrap text-muted-foreground">{{ 'dashboard.activity.books'|trans({count: problem.books}) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="flex flex-col gap-4" id="aliases">
+        {{ include('ui/_section.html.twig', {title: 'author-cleanup.aliases'|trans ~ ' · ' ~ aliases|length}) }}
+        <p class="-mt-2 text-sm text-muted-foreground">{{ 'author-cleanup.aliases-hint'|trans }}</p>
+        {% if aliases is not empty %}
+            <div class="overflow-x-auto rounded-xl border bg-card">
+                <table class="w-full text-sm">
+                    <tbody class="divide-y">
+                        {% for alias in aliases %}
+                            <tr data-author-alias="{{ alias.alias }}">
+                                <td class="w-2/5 px-4 py-2 text-muted-foreground line-through decoration-muted-foreground/40">{{ alias.alias }}</td>
+                                <td class="w-8 px-0 py-2 text-muted-foreground"><twig:ux:icon name="lucide:arrow-right" class="size-4" /></td>
+                                <td class="px-4 py-2 font-medium">{{ alias.canonical }}</td>
+                                <td class="px-4 py-2 text-end">
+                                    <form method="post" action="{{ path('app_author_cleanup_alias_delete', {id: alias.id}) }}" data-controller="confirm" data-confirm-message-value="{{ 'generic.are-you-sure'|trans }}" data-action="submit->confirm#ask">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('author_alias' ~ alias.id) }}">
+                                        <twig:Button type="submit" variant="ghost" size="icon-sm" title="{{ 'author-cleanup.forget'|trans }}" aria-label="{{ 'author-cleanup.forget'|trans }}">
+                                            <twig:ux:icon name="lucide:x" />
+                                        </twig:Button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}
