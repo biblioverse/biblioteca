@@ -43,6 +43,22 @@ book.cover.uploaded: 'Cover updated'
 book.delete-book: Delete book
 book.download: Download
 book.extract-cover-from-file: Extract cover from file
+book.file-metadata.applied: 'The book has the values of its file'
+book.file-metadata.apply: 'Use the selected values'
+book.file-metadata.compare: 'Compare with the file'
+book.file-metadata.current: 'Book'
+book.file-metadata.field: 'Field'
+book.file-metadata.fields.authors: 'Authors'
+book.file-metadata.fields.language: 'Language'
+book.file-metadata.fields.publisher: 'Publisher'
+book.file-metadata.fields.serie: 'Series'
+book.file-metadata.fields.serieIndex: 'Volume'
+book.file-metadata.fields.summary: 'Summary'
+book.file-metadata.fields.title: 'Title'
+book.file-metadata.file: 'File'
+book.file-metadata.same: 'The file has nothing more than the book.'
+book.file-metadata.title: 'Metadata of the file'
+book.file-metadata.unreadable: 'The metadata of this file could not be read.'
 book.form.delete: Delete
 book.image-path: Image path
 book.index: Serie Index
