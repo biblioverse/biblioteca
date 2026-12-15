@@ -8,10 +8,10 @@
 {% set meta = book.authors|join(', ') ~ (book.serie ? ' · ' ~ book.serie ~ (book.serieIndex >= 1 ? ' #' ~ book.serieIndex : '') : '') %}
 {% set snippetField = ['summary', 'tags', 'serie']|filter(f => highlights[f] is defined)|first %}
 <a href="{{ url }}" class="search-palette__result" role="option"
-   data-recent-title="{{ book.title }}" data-recent-url="{{ url }}" data-recent-cover="{{ cover }}" data-recent-meta="{{ meta }}">
+   data-recent-title="{{ book.displayTitle }}" data-recent-url="{{ url }}" data-recent-cover="{{ cover }}" data-recent-meta="{{ meta }}">
     <img class="search-palette__cover" src="{{ cover }}" alt="" loading="lazy">
     <span class="search-palette__result-body">
-        <span class="search-palette__result-title">{{ highlights.title is defined ? highlights.title|raw : book.title }}</span>
+        <span class="search-palette__result-title">{{ highlights.title is defined and not book.hasVolumeOnlyTitle ? highlights.title|raw : book.displayTitle }}</span>
         <span class="search-palette__result-meta">{{ highlights.authors is defined ? highlights.authors|raw : book.authors|join(', ') }}{% if book.serie %} · {{ book.serie }}{% if book.serieIndex >= 1 %} #{{ book.serieIndex }}{% endif %}{% endif %}</span>
         {% if snippetField and snippetField != 'serie' %}
             <span class="search-palette__result-snippet">{{ highlights[snippetField]|raw }}</span>
@@ -22,7 +22,7 @@
         <div class="search-palette__preview-header">
             <img class="search-palette__preview-cover" src="{{ cover }}" alt="">
             <div>
-                <div class="search-palette__preview-title">{{ book.title }}</div>
+                <div class="search-palette__preview-title">{{ book.displayTitle }}</div>
                 <div class="search-palette__preview-meta">{{ book.authors|join(', ') }}</div>
                 {% if book.serie %}
                     <div class="search-palette__preview-meta"><twig:ux:icon name="lucide:layers" class="inline size-3.5 align-[-2px]" /> {{ book.serie }}{% if book.serieIndex >= 1 %} #{{ book.serieIndex }}{% endif %}</div>

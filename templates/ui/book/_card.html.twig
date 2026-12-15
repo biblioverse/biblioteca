@@ -15,7 +15,7 @@
 <div data-book-card class="group/book flex min-w-0 flex-col gap-2 {{ ignored ? 'opacity-40' : (read and markRead ? 'opacity-70' : '') }}">
     <div class="relative">
         <a href="{{ href }}" class="block overflow-hidden rounded-md bg-muted shadow-sm ring-1 ring-foreground/5 transition duration-200 group-hover/book:-translate-y-0.5 group-hover/book:shadow-md">
-            <img src="{{ cover }}" alt="{{ book.title }}" loading="lazy" class="aspect-[2/3] w-full object-cover">
+            <img src="{{ cover }}" alt="{{ book.displayTitle }}" loading="lazy" class="aspect-[2/3] w-full object-cover">
         </a>
         {% if read and markRead %}
             <span class="absolute end-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-background/90 text-primary shadow-sm" title="{{ 'enum.readstatus.finished'|trans }}">
@@ -37,8 +37,8 @@
 
     {% if withDetail %}
         <div class="flex min-w-0 flex-col gap-0.5 text-sm">
-            <a href="{{ href }}" class="line-clamp-2 font-medium leading-snug hover:underline">{{ book.title }}</a>
-            {% if book.serie %}
+            <a href="{{ href }}" class="line-clamp-2 font-medium leading-snug hover:underline">{{ book.displayTitle }}</a>
+            {% if book.serie and not book.hasVolumeOnlyTitle %}
                 <a href="{{ filter_book_url({serie: book.serie}) }}" class="truncate text-xs text-muted-foreground hover:text-foreground">
                     {{ book.serie }}{% if book.serieIndex >= 1 %} · #{{ book.serieIndex }}{% endif %}
                 </a>

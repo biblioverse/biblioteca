@@ -120,8 +120,8 @@ class SearchHelperTest extends KernelTestCase
         $helper->prepareQuery('dragons')->execute();
 
         self::assertCount(2, $queries);
-        self::assertSame('title,authors,serie,tags,summary,embedding', $queries[0]['query_by']);
-        self::assertSame('title,authors,serie,tags,summary', $queries[1]['query_by']);
+        self::assertSame('title,display_title,authors,serie,tags,summary,embedding', $queries[0]['query_by']);
+        self::assertSame('title,display_title,authors,serie,tags,summary', $queries[1]['query_by']);
         self::assertArrayNotHasKey('vector_query', $queries[1]);
         self::assertSame([], $helper->getBooks());
 

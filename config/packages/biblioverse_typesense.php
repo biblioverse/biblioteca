@@ -26,6 +26,12 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                             'name' => 'title',
                             'type' => 'string',
                         ],
+                        // "Astérix #5" for a volume-only title ("T05"): finds it when searching "asterix 5"
+                        'display_title' => [
+                            'entity_attribute' => 'displayTitle',
+                            'name' => 'display_title',
+                            'type' => 'string',
+                        ],
                         'sortable_id' => [
                             'entity_attribute' => 'id',
                             'name' => 'sortable_id',
