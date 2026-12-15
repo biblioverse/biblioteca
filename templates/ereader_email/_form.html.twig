@@ -1,5 +1,1 @@
-{{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn btn-primary">{{ button_label|default('generic.save'|trans|default('Save')) }}</button>
-{{ form_end(form) }}
-
+{{ include('ui/_form_card.html.twig', {back: path('app_user_profile', {tab: 'ereader'})}) }}

@@ -1,157 +1,50 @@
-{% extends 'base.html.twig' %}
+{% extends 'ui/base.html.twig' %}
 
-{% block title %} {{ 'menu.series'|trans }} <i class="bi bi-chevron-right mx-2"></i> {{ serie }}{% endblock %}
+{% block title %}{{ serie }}{% endblock %}
 
 {% block body %}
+    {% set coverBook = firstUnreadBook ?? (books|first|first) %}
+    {% set subtitle %}
+        {% for author in authors %}<a href="{{ filter_book_url({authors: [author]}) }}" class="hover:text-foreground">{{ author }}</a>{{ not loop.last ? '<span aria-hidden="true">·</span>' }}{% endfor %}
+    {% endset %}
+    {{ include('ui/_group_hero.html.twig', {
+        image: coverBook and coverBook.imageFilename is not null ? asset('covers/' ~ coverBook.imagePath ~ coverBook.imageFilename)|imagine_filter('big') : asset('images/blank.jpg')|imagine_filter('big'),
+        coverHref: coverBook ? path('app_book', {book: coverBook.id, slug: coverBook.slug}) : null,
+        eyebrow: 'menu.series'|trans,
+        title: serie,
+        subtitle: subtitle,
+        total: books|reduce((carry, group) => carry + group|length, 0),
+    }) }}
 
-    <div class="hero">
-        {% if firstUnreadBook is not null %}
-            {% set image = asset('covers/'~firstUnreadBook.imagePath~firstUnreadBook.imageFilename)|imagine_filter('big') %}
-        {% else %}
-            {% set image = asset('images/blank.jpg')|imagine_filter('big') %}
-        {% endif %}
-
-        <div class="hero__background" style="--hero-background-image: url('{{ image }}')"></div>
-        <div class="hero__image">
-           <a href="{{ path('app_book', {'book':firstUnreadBook.id, 'slug':firstUnreadBook.slug}) }}">
-            <img class="w-100" src="{{ image }}" alt="{{ firstUnreadBook.title }}"/>
-            </a>
-        </div>
-        <div class="hero__title">
-            <h1>{{ serie }}</h1>
-            <div class="hero__subtitle">
-            {% for author in authors %}
-                <a href="{{ filter_book_url({'authors':[author]}) }}" class="text-decoration-none text-secondary">
-                    <i class="bi bi-person-fill"></i>&nbsp;{{ author }}
-                </a>
-            {% endfor %}
-            </div>
-        </div>
-        <div class="hero__stats">
-            <div>
-                <i class="bi bi-play-circle-fill"></i> 
-                {{ 'books.stat.progress'|trans({"%count%": inProgressBooks }) }}
-            </div>
-            <div>
-                <i class="bi bi-check-circle-fill"></i>
-                {{ 'books.stat.read'|trans({"%count%": readBooks }) }}
-            </div>
-            <div>
-                <i class="bi bi-eye-slash-fill"></i>
-                {{ 'books.stat.hidden'|trans({"%count%": hiddenBooks }) }}
-            </div>
-        </div>
-        <div class="hero__progress">
-            <div class="heroProgress">
-                {% set items = readBooks+hiddenBooks %}
-                {% set total = max(books|length, 1) %}
-                {% set width = ((items/total) *100) %}
-                <div class="heroProgress__text">
-                {{ 'books.reading.progress'|trans({"%read%": items, "%total%": total }) }}
-                </div>
-                <div class="heroProgress__bar">
-                    <div class="heroProgress__bar__progress" style="width: {{ width }}%">
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="BooksWithDetails">
-        <div class="BooksWithDetails__content">
-            <div class="Card">
-            {% if serieMax>=1 %}
-            <div class="Card__title">
-                <h3 class="Heading Heading--lg">{{ 'books.in-serie'|trans }}</h3>
-            </div>
-            <div class="Card__content">
-                <table class="Table">
-                    <tbody>
-                    {% for index in 1..serieMax %}
-                        {% if books[index] is defined %}
-                            {% for book in books[index] %}
-                                {% include themedTemplate('book/_book-row.html.twig') with { book: book } %}
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div class="flex min-w-0 flex-col gap-6">
+            {% if serieMax >= 1 %}
+                <twig:Card>
+                    <twig:Card:Header><twig:Card:Title>{{ 'books.in-serie'|trans }}</twig:Card:Title></twig:Card:Header>
+                    <twig:Card:Content>
+                        <ol class="divide-y">
+                            {% for index in 1..serieMax %}
+                                {% for book in books[index] ?? [null] %}
+                                    {{ include('ui/book/_row.html.twig', {book: book, index: index}) }}
+                                {% endfor %}
                             {% endfor %}
-                        {% else %}
-                            {% include themedTemplate('book/_book-row-empty.html.twig') with { serie: serie, index: index } %}
-                        {% endif %}
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                        </ol>
+                    </twig:Card:Content>
+                </twig:Card>
             {% endif %}
             {% if books['?'] is defined %}
-            <div class="Card__title">
-                <h5 class="Heading">{{ 'books.other-books'|trans }}</h5>
-            </div>
-            <div class="Card__content">
-                <table class="Table">
-                <tbody>
-                    {% for book in books['?'] %}
-                        {% include themedTemplate('book/_book-row.html.twig') with { book: book, index: "?" } %}
-                    {% endfor %}
-                </tbody>
-                </table>
-            </div>
+                <twig:Card>
+                    <twig:Card:Header><twig:Card:Title>{{ 'books.other-books'|trans }}</twig:Card:Title></twig:Card:Header>
+                    <twig:Card:Content>
+                        <ul class="divide-y">
+                            {% for book in books['?'] %}
+                                {{ include('ui/book/_row.html.twig', {book: book, index: '?'}) }}
+                            {% endfor %}
+                        </ul>
+                    </twig:Card:Content>
+                </twig:Card>
             {% endif %}
-
-            </div>
         </div>
-
-        {% set showTags=(tags|length > 0) and app.user.isDisplayTags %}
-        {% set showAgeCategories=(ageCategories|length > 0) %}
-        {% set showPublishers=(publishers|length > 0) and app.user.isDisplayPublishers %}
-        {% if showTags or showAgeCategories or showPublishers  %}
-        <div class="BooksWithDetails__info">
-            <div class="Card">
-                <div class="Card__content">
-                {% if showTags  %}
-                <div class="BookDetails__item">
-                    <h4 class="Heading BookDetails__item__title">{{ 'author.tags'|trans }}</h4>
-                    <ul class="BookDetails__item__content">
-                    {% for tag, books in tags %}
-                        <li>
-                            <a href="{{ filter_book_url({'tags':[tag]}) }}" class="text-decoration-none text-secondary">
-                                <i class="bi bi-tag-fill"></i>&nbsp;{{ tag }}
-                            </a>
-                        </li>
-                    {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
-
-                {% if showAgeCategories  %}
-                <div class="BookDetails__item">
-                    <h4 class="Heading BookDetails__item__title">{{ 'book.age-category'|trans }}</h4>
-                    <ul class="BookDetails__item__content">
-                    {% for ageCategory, books in ageCategories %}
-                        <li>
-                            <a href="{{ filter_book_url({'age':ageCategory}) }}" class="text-decoration-none text-secondary">
-                                {{ ageCategory|trans }}
-                            </a>
-                        </li>
-                    {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
-
-                {% if showPublishers  %}
-                <div class="BookDetails__item">
-                    <h4 class="Heading BookDetails__item__title">{{ 'book.publisher'|trans }}</h4>
-                    <ul class="BookDetails__item__content">
-                    {% for publisher, books in publishers %}
-                        <li>
-                            <a href="{{ filter_book_url({'publisher':publisher}) }}" class="text-decoration-none text-secondary">
-                                {{ publisher }}
-                            </a>
-                        </li>
-                    {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
-                </div>
-            </div>
-        </div>
-        {% endif %}
+        <div>{{ include('ui/_group_facets.html.twig') }}</div>
     </div>
 {% endblock %}

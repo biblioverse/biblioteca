@@ -68,13 +68,6 @@ final class MenuBuilder
             return $menu;
         }
 
-        // Opens the search palette (see search-palette-controller.js)
-        $menu->addChild('menu.search', [
-            'uri' => '#',
-            'attributes' => ['class' => 'MenuItem'],
-            'linkAttributes' => ['class' => 'MenuLink MenuLink--search js-search-palette-open'],
-        ])->setExtra('icon', 'search')->setExtra('shortcut', true);
-
         $this->addLibrary($menu, $user);
         $this->addMyReading($menu, $user);
 

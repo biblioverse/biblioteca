@@ -1,0 +1,24 @@
+{#
+ # Page without the app shell (login, errors, reader). Blocks: title, stylesheets, javascripts, content.
+ #}
+{%- set theme = app.user ? app.user.theme : null -%}
+<!doctype html>
+<html lang="{{ app.locale }}" class="{{ theme == 'dark' ? 'dark' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text></svg>">
+    <title>{{ block('title')|striptags|trim }} - Biblioteca</title>
+    {% if theme != 'dark' %}
+        {# "default" theme: follow the system #}
+        <script>
+            if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
+        </script>
+    {% endif %}
+    {% block stylesheets %}{{ encore_entry_link_tags('ui') }}{% endblock %}
+</head>
+<body class="min-h-svh {% block body_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+    {% block javascripts %}{{ encore_entry_script_tags('ui') }}{% endblock %}
+</body>
+</html>

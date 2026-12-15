@@ -25,7 +25,7 @@
                 <div class="search-palette__preview-title">{{ book.title }}</div>
                 <div class="search-palette__preview-meta">{{ book.authors|join(', ') }}</div>
                 {% if book.serie %}
-                    <div class="search-palette__preview-meta"><i class="bi bi-list-ol"></i> {{ book.serie }}{% if book.serieIndex >= 1 %} #{{ book.serieIndex }}{% endif %}</div>
+                    <div class="search-palette__preview-meta"><twig:ux:icon name="lucide:layers" class="inline size-3.5 align-[-2px]" /> {{ book.serie }}{% if book.serieIndex >= 1 %} #{{ book.serieIndex }}{% endif %}</div>
                 {% endif %}
             </div>
         </div>

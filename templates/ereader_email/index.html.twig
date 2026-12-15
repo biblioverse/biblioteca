@@ -1,41 +1,31 @@
-{% extends 'base.html.twig' %}
+{% extends 'ui/base.html.twig' %}
 
-{% block title %}{{ "ereader_email.title"|trans|default("E-reader Emails") }}{% endblock %}
+{% block title %}{{ "ereader_email.title"|trans }}{% endblock %}
 
 {% block body %}
-    <table class="table table-bordered table-striped table-hover">
-        <thead>
-            <tr>
-                <th>{{ "ereader_email.name"|trans|default("Name") }}</th>
-                <th>{{ "ereader_email.email"|trans|default("Email") }}</th>
-                <th>{{ "generic.actions"|trans|default("Actions") }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for ereader_email in ereader_emails %}
-            <tr>
-                <td>{{ ereader_email.name }}</td>
-                <td>{{ ereader_email.email }}</td>
-                <td>
-                    <div class="btn-group btn-group-sm">
-                        <a href="{{ path('app_ereader_email_edit', {'id': ereader_email.id}) }}" class="btn btn-sm btn-primary">{{ "generic.edit"|trans|default("Edit") }}</a>
-                        <form method="post" action="{{ path('app_ereader_email_delete', {'id': ereader_email.id}) }}" onsubmit="return confirm('{{ "generic.confirm-delete"|trans|default("Are you sure you want to delete this item?") }}');" style="display: inline;">
-                            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ ereader_email.id) }}">
-                            <button type="submit" class="btn btn-sm btn-danger">{{ "generic.delete"|trans|default("Delete") }}</button>
-                        </form>
-                    </div>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="3">{{ "ereader_email.no-records"|trans|default("No e-reader email addresses configured.") }}</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    <div class="btn-group align-items-end">
-        <a href="{{ path('app_ereader_email_new') }}" class="btn btn-primary">{{ "ereader_email.create-new"|trans|default("Add E-reader Email") }}</a>
-    </div>
+    <twig:Card class="w-full max-w-3xl">
+        <twig:Card:Content class="flex flex-col gap-4">
+            {% if ereader_emails is not empty %}
+                <ul class="divide-y rounded-lg border">
+                    {% for ereader_email in ereader_emails %}
+                        <li class="flex items-center gap-3 px-4 py-3">
+                            <twig:ux:icon name="lucide:mail" class="size-4 shrink-0 text-muted-foreground" />
+                            <div class="flex min-w-0 flex-1 flex-col">
+                                <span class="truncate text-sm font-medium">{{ ereader_email.name }}</span>
+                                <span class="truncate text-xs text-muted-foreground">{{ ereader_email.email }}</span>
+                            </div>
+                            <twig:Button as="a" variant="ghost" size="icon-sm" href="{{ path('app_ereader_email_edit', {id: ereader_email.id}) }}" aria-label="{{ "generic.edit"|trans }}"><twig:ux:icon name="lucide:pencil" /></twig:Button>
+                            <form method="post" action="{{ path('app_ereader_email_delete', {id: ereader_email.id}) }}" onsubmit="return confirm('{{ "generic.confirm-delete"|trans|e('js') }}');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ ereader_email.id) }}">
+                                <twig:Button type="submit" variant="ghost" size="icon-sm" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="{{ "generic.delete"|trans }}"><twig:ux:icon name="lucide:trash-2" /></twig:Button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-sm text-muted-foreground">{{ "ereader_email.no-records"|trans }}</p>
+            {% endif %}
+            <twig:Button as="a" variant="outline" class="w-fit" href="{{ path('app_ereader_email_new') }}"><twig:ux:icon name="lucide:plus" />{{ "ereader_email.create-new"|trans }}</twig:Button>
+        </twig:Card:Content>
+    </twig:Card>
 {% endblock %}
-
