@@ -3,6 +3,7 @@
 namespace App\Mcp;
 
 use App\Entity\Book;
+use App\Metadata\Thema\ThemaScheme;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -10,7 +11,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 class BookView
 {
-    public function __construct(private readonly UrlGeneratorInterface $urlGenerator)
+    public function __construct(private readonly UrlGeneratorInterface $urlGenerator, private readonly ThemaScheme $themaScheme)
     {
     }
 
@@ -44,6 +45,15 @@ class BookView
             'pages' => $book->getPageNumber(),
             'verified' => $book->isVerified(),
             'summary' => $book->getSummary(),
+            'thema' => $this->thema($book),
         ];
+    }
+
+    /**
+     * @return list<array{code: string, heading: string}>
+     */
+    public function thema(Book $book): array
+    {
+        return array_map(fn (string $code): array => ['code' => $code, 'heading' => $this->themaScheme->label($code)], $book->getThema());
     }
 }
