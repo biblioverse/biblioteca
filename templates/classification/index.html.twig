@@ -1,0 +1,55 @@
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ 'classification.title'|trans }}{% endblock %}
+
+{% block actions %}
+    {% if imported %}
+        <twig:Button as="a" variant="outline" size="sm" href="{{ path('app_classification', all ? {} : {all: 1}) }}" data-classification-toggle>
+            <twig:ux:icon name="lucide:{{ all ? 'eye-off' : 'eye' }}" />{{ (all ? 'classification.show-used' : 'classification.show-all')|trans }}
+        </twig:Button>
+    {% endif %}
+{% endblock %}
+
+{% block body %}
+    {% if not imported %}
+        <twig:Alert data-thema-not-imported>
+            <twig:ux:icon name="lucide:info" />
+            <twig:Alert:Title>{{ 'thema.not-imported'|trans }}</twig:Alert:Title>
+            {% if is_granted('ROLE_ADMIN') %}
+                <twig:Alert:Description><a href="{{ path('app_thema') }}" class="underline">{{ 'menu.thema'|trans }}</a></twig:Alert:Description>
+            {% endif %}
+        </twig:Alert>
+    {% else %}
+        <div data-controller="classification-filter" class="flex flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="max-w-3xl text-sm text-muted-foreground">{{ 'classification.intro'|trans({classified: (books - unclassified)|format_number, books: books|format_number}) }}</p>
+                <input type="search" placeholder="{{ 'classification.filter'|trans }}" data-action="classification-filter#filter" data-classification-filter-target="input"
+                       class="h-8 w-64 rounded-md border bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+            </div>
+
+            {% if subjects is empty and qualifiers is empty %}
+                <p class="text-sm text-muted-foreground" data-classification-empty>{{ 'classification.empty'|trans }}</p>
+            {% endif %}
+
+            <div class="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                {% if subjects is not empty %}
+                    <section class="flex flex-col gap-2" data-classification-subjects>
+                        {{ include('ui/_section.html.twig', {title: 'classification.subjects'|trans}) }}
+                        <div class="rounded-xl border bg-card p-2">
+                            {{ include('classification/_tree.html.twig', {nodes: subjects, level: 0, open: false}) }}
+                        </div>
+                    </section>
+                {% endif %}
+                {% if qualifiers is not empty %}
+                    <section class="flex flex-col gap-2" data-classification-qualifiers>
+                        {{ include('ui/_section.html.twig', {title: 'classification.qualifiers'|trans}) }}
+                        <div class="rounded-xl border bg-card p-2">
+                            {{ include('classification/_tree.html.twig', {nodes: qualifiers, level: 0, open: false}) }}
+                        </div>
+                    </section>
+                {% endif %}
+            </div>
+            <p class="text-xs text-muted-foreground">{{ 'thema.credit'|trans({version: constant('App\\Metadata\\Thema\\ThemaImporter::VERSION')}) }}</p>
+        </div>
+    {% endif %}
+{% endblock %}

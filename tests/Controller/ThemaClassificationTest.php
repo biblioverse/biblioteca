@@ -106,6 +106,25 @@ class ThemaClassificationTest extends WebTestCase
         self::assertSame(['options' => [['value' => 'ZFP', 'text' => 'Test fiction › Test crime › Test police procedural (ZFP)'], ['value' => '9D', 'text' => 'Test Europe (9D)']]], $options);
     }
 
+    public function testTheClassificationPageShowsTheCodesInUse(): void
+    {
+        $book = $this->em()->find(Book::class, 1);
+        self::assertInstanceOf(Book::class, $book);
+        $book->setThema(['ZFP', '9D']);
+        $this->em()->flush();
+        static::getContainer()->get(ThemaScheme::class)->reset();
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/classification');
+        self::assertResponseIsSuccessful();
+        $subjects = $crawler->filter('[data-classification-subjects]');
+        self::assertSame('1', $subjects->filter('[data-code="ZFP"] > div span.tabular-nums')->text());
+        self::assertSame('/all?filters%5Bthema%5D%5B0%5D=ZF', $subjects->filter('[data-code="ZF"] a')->first()->attr('href'));
+        self::assertCount(1, $crawler->filter('[data-classification-qualifiers] [data-code="9D"]'));
+        // Codes without books only appear on demand
+        self::assertCount(0, $crawler->filter('[data-code="F"]'));
+        self::assertGreaterThan(0, $this->client->request(Request::METHOD_GET, '/classification?all=1')->filter('[data-code="ZF"]')->count());
+    }
+
     private function em(): EntityManagerInterface
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
