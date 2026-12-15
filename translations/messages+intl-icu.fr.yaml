@@ -74,6 +74,7 @@ book.rating: Notation
 book.read-in-browser: 'Lire dans le navigateur'
 book.read-state: 'Etat de lecture'
 book.readinglist-state: 'Liste de lecture'
+book.calculated-path: 'Chemin calculé'
 book.relocate: Relocation
 book.search-google-images: 'Chercher une couverture sur Google Images'
 book.serie: série

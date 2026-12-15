@@ -105,13 +105,11 @@
                         </div>
                         {% if needsRelocation %}
                             <div>
-                                <div class="text-xs text-destructive">Calculated path</div>
+                                <div class="text-xs text-destructive">{{ 'book.calculated-path'|trans }}</div>
                                 <code class="break-all rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">{{ calculatedPath }}</code>
                             </div>
                             {% if is_granted('RELOCATE', book) %}
-                                <twig:Button as="a" variant="destructive" size="sm" class="w-fit" href="{{ path('app_book_relocate', {id: book.id}) }}">
-                                    <twig:ux:icon name="lucide:folder-sync" />Relocate
-                                </twig:Button>
+                                {{ include('book/_relocate_form.html.twig', {book: book}) }}
                             {% endif %}
                         {% endif %}
                     </twig:Card:Content>
