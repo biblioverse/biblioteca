@@ -52,28 +52,6 @@ class BookRepository extends ServiceEntityRepository
         return $qb;
     }
 
-    public function getReadBooks(?string $year, string $type): QueryBuilder
-    {
-        $qb = $this->createQueryBuilder('book')
-            ->select('book')
-            ->leftJoin('book.bookInteractions', 'bookInteraction', 'WITH', 'bookInteraction.user=:user')
-            ->where('bookInteraction.readStatus = :readStatus')
-            ->setParameter('readStatus', ReadStatus::Finished)
-            ->orderBy('bookInteraction.finishedDate', 'DESC')
-            ->setParameter('user', $this->security->getUser());
-
-        if ($year === null) {
-            $qb->andWhere('bookInteraction.finishedDate is null');
-        } else {
-            $qb->andWhere('YEAR(bookInteraction.finishedDate) = :year')
-                ->setParameter('year', $year);
-        }
-        $qb->andWhere('book.extension in(:type)')
-            ->setParameter('type', self::extensionsFromType($type));
-
-        return $qb;
-    }
-
     public static function extensionToType(string $extension): string
     {
         return match (strtolower($extension)) {
@@ -119,25 +97,6 @@ class BookRepository extends ServiceEntityRepository
         }
 
         return $types;
-    }
-
-    public function getReadYears(): array
-    {
-        $qb = $this->createQueryBuilder('book')
-            ->select('YEAR(bookInteraction.finishedDate) as year')
-            ->distinct(true)
-            ->leftJoin('book.bookInteractions', 'bookInteraction', 'WITH', 'bookInteraction.user=:user')
-            ->where('bookInteraction.readStatus = :read_status')
-            ->setParameter('read_status', ReadStatus::Finished)
-            ->orderBy('bookInteraction.finishedDate', 'DESC')
-            ->setParameter('user', $this->security->getUser());
-
-        $results = $qb->getQuery()->getResult();
-        if (!is_array($results)) {
-            return [];
-        }
-
-        return array_column($results, 'year');
     }
 
     public function countBooks(bool $group = false): array

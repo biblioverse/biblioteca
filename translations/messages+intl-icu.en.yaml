@@ -352,8 +352,19 @@ shelf.order: Order
 shelf.parameters: Parameters
 shelf.query: Query
 shelf.shelves: Shelves
-timeline.timeline-for: Timeline for
+timeline.empty: 'No finished books yet'
+timeline.empty-hint: 'Books you mark as finished appear here, by month.'
+timeline.loading: 'Loading…'
+timeline.more: 'Show more'
+timeline.newer: 'Back to the most recent books'
+timeline.no-date: 'No date'
 timeline.title: "Timeline"
+timeline.type: 'Type'
+timeline.types.all: 'All'
+timeline.types.book: 'Books'
+timeline.types.comic: 'Comics'
+timeline.types.pdf: PDF
+timeline.years: 'Years'
 upload.form.file: File
 upload.form.submit: Upload
 user.edit-user: Edit user
