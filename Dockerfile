@@ -4,6 +4,10 @@ FROM ghcr.io/biblioverse/biblioteca-docker:3.1.1 AS base
 WORKDIR /var/www/html
 
 USER root
+# Comic archives are often larger than the base image's 100M: override at run time with these variables
+ENV PHP_UPLOAD_MAX_FILESIZE=1G \
+    PHP_POST_MAX_SIZE=1G
+RUN printf '\nupload_max_filesize = ${PHP_UPLOAD_MAX_FILESIZE}\npost_max_size = ${PHP_POST_MAX_SIZE}\n; A too large upload makes PHP print a startup warning, which breaks the response (headers already sent)\ndisplay_startup_errors = Off\n' >> /usr/local/etc/php/conf.d/biblioteca.ini
 RUN mkdir -p /tmp && chown -R www-data:www-data /tmp && chmod -R 777 /tmp
 RUN mkdir -p /var/run/ && chown -R www-data:www-data /var/run && chmod -R 777 /var/run
 RUN mkdir -p /home/.composer && chown -R www-data:www-data /home/.composer
