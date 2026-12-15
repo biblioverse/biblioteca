@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Book;
+use App\Entity\ThemaTagMapping;
 use App\Metadata\Thema\ThemaImporter;
 use App\Metadata\Thema\ThemaScheme;
 use App\Metadata\Thema\ThemaTagMappings;
@@ -63,8 +64,8 @@ class ThemaController extends AbstractController
                 'books' => $tags[$tag],
                 'codes' => array_map(fn (string $code): array => ['value' => $code, 'text' => ThemaAutocompleteController::text($this->scheme, $code, $locale)], $codes),
                 'removeTag' => $mapping?->isRemoveTag() ?? false,
-                'pending' => $mapping === null ? 0 : $pending[$mapping->getTagKey()] ?? 0,
-                'suggestions' => $mapping === null ? array_map(fn (string $code): array => ['value' => $code, 'text' => ThemaAutocompleteController::text($this->scheme, $code, $locale), 'label' => $this->scheme->label($code, $locale)], $this->scheme->search($tag, $locale, 3)) : [],
+                'pending' => $mapping instanceof ThemaTagMapping ? $pending[$mapping->getTagKey()] ?? 0 : 0,
+                'suggestions' => $mapping instanceof ThemaTagMapping ? [] : array_map(fn (string $code): array => ['value' => $code, 'text' => ThemaAutocompleteController::text($this->scheme, $code, $locale), 'label' => $this->scheme->label($code, $locale)], $this->scheme->search($tag, $locale, 3)),
             ];
         }
 
