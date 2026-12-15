@@ -12,6 +12,7 @@ use App\Repository\EreaderEmailRepository;
 use App\Repository\ShelfRepository;
 use App\Security\Voter\BookVoter;
 use App\Security\Voter\RelocationVoter;
+use App\Service\BookFiles\UploadLimits;
 use App\Service\BookFileSystemManagerInterface;
 use App\Service\BookManager;
 use App\Service\BookProgressionService;
@@ -32,6 +33,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/books')]
 class BookController extends AbstractController
@@ -51,6 +53,7 @@ class BookController extends AbstractController
         private readonly ThemeSelector $themeSelector,
         private readonly EntityManagerInterface $manager,
         private readonly EntityManagerInterface $entityManager,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -319,12 +322,26 @@ class BookController extends AbstractController
             ])
             ->getForm()
         ;
+        $limits = UploadLimits::fromIni();
+        // Over post_max_size, PHP drops the whole request body: the form arrives empty
+        if ($request->isMethod(Request::METHOD_POST) && $request->request->all() === [] && $request->files->all() === [] && $request->server->getInt('CONTENT_LENGTH') > 0) {
+            $this->addFlash('danger', $this->translator->trans('upload.too-large', ['limit' => $limits->postMaxSize]));
+
+            return $this->redirectToRoute('app_book_upload_consume');
+        }
+
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var array<int, UploadedFile> $files */
             $files = (array) $form->get('file')->getData();
-            if (count($files) > 0) {
-                $this->fileSystemManager->uploadFilesToConsumeDirectory($files);
+            if ($files !== []) {
+                try {
+                    $this->fileSystemManager->uploadFilesToConsumeDirectory($files);
+                } catch (\InvalidArgumentException $e) {
+                    $this->addFlash('danger', $e->getMessage());
+
+                    return $this->redirectToRoute('app_book_upload_consume');
+                }
 
                 return $this->redirectToRoute('app_book_consume');
             }
@@ -332,6 +349,7 @@ class BookController extends AbstractController
 
         return $this->render('book/upload.html.twig', [
             'form' => $form->createView(),
+            'limits' => $limits,
         ]);
     }
 

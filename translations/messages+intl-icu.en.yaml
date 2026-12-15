@@ -440,6 +440,8 @@ timeline.types.pdf: PDF
 timeline.years: 'Years'
 upload.form.file: File
 upload.form.submit: Upload
+upload.limits: 'up to {file} per file, {total} in all'
+upload.too-large: 'The files are larger than the upload limit ({limit}): upload fewer or smaller files, or raise PHP_POST_MAX_SIZE and PHP_UPLOAD_MAX_FILESIZE.'
 user.edit-user: Edit user
 user.form.language.english: English
 user.form.language.french: Français
