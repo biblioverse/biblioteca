@@ -108,7 +108,8 @@ class BookController extends AbstractController
         $similar = $this->similarBooks->find($book, $user);
 
         $calculatedPath = $this->fileSystemManager->getCalculatedFilePath($book, false).$this->fileSystemManager->getCalculatedFileName($book);
-        $needsRelocation = $this->fileSystemManager->getCalculatedFilePath($book, false) !== $book->getBookPath();
+        // Same rule as the relocation page: the folder or the file name differs from the naming format
+        $needsRelocation = trim($calculatedPath, '/') !== trim($book->getBookPath().$book->getBookFilename(), '/');
 
         $interaction = $book->getLastInteraction($user);
 
