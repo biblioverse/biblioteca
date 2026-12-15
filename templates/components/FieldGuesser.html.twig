@@ -1,16 +1,16 @@
 {# Suggestions read from the file name: accept them in one click #}
 <span {{ attributes.defaults(stimulus_controller('inline-edit')|merge({class: 'flex flex-wrap gap-1.5'})) }}>
     {% if this.guessAuthor != '' %}
-        <twig:Button variant="outline" size="xs" class="text-primary" data-action="live#action" data-live-action-param="prevent|accept">
+        <twig:Button variant="outline" size="xs" class="text-primary" data-action="live#action:prevent" data-live-action-param="accept">
             <twig:ux:icon name="lucide:wand-sparkles" />
             {{ 'book.author'|trans }}: {{ this.guessAuthor }} · {{ 'book.serie'|trans }}: {{ this.guessSerie }} · {{ 'book.index'|trans }}: {{ this.guessIndex }}
         </twig:Button>
     {% endif %}
     {% if this.guessIndex != '' and this.guessIndex != book.serieIndex %}
-        <twig:Button variant="outline" size="xs" class="text-primary" data-action="live#action" data-live-action-param="prevent|acceptIndex">
+        <twig:Button variant="outline" size="xs" class="text-primary" data-action="live#action:prevent" data-live-action-param="acceptIndex">
             <twig:ux:icon name="lucide:wand-sparkles" />{{ 'book.index'|trans }}: {{ this.guessIndex }}
         </twig:Button>
-        <twig:Button variant="outline" size="xs" class="text-primary" data-action="live#action" data-live-action-param="prevent|acceptIndexAndRename">
+        <twig:Button variant="outline" size="xs" class="text-primary" data-action="live#action:prevent" data-live-action-param="acceptIndexAndRename">
             <twig:ux:icon name="lucide:wand-sparkles" />{{ 'book.index'|trans }}: {{ this.guessIndex }} {{ "book.and-rename"|trans }}
         </twig:Button>
     {% endif %}
