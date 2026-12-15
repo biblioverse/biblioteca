@@ -82,7 +82,7 @@
                                 {% endif %}
                             </td>
                             <td class="flex min-w-0 flex-col gap-1 px-4 py-3">
-                                <a class="font-medium hover:underline" href="{{ path('app_book', {book: book.id, slug: book.slug}) }}">{{ book.title }}</a>
+                                <a class="font-medium hover:underline" href="{{ path('app_book', {book: book.id, slug: book.slug}) }}">{{ book.displayTitle }}</a>
                                 <span class="text-muted-foreground">
                                     {% for author in book.authors %}<a href="{{ filter_book_url({authors: author}) }}" class="hover:text-foreground">{{ author }}</a>{{ not loop.last ? ', ' }}{% endfor %}
                                     {% if book.serie is not null %} · {{ book.serie }} #{{ book.serieIndex }}{% endif %}

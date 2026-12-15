@@ -140,6 +140,33 @@ class Book
         return $this->title;
     }
 
+    /**
+     * Whether the title is only the volume number ("T05", "Tome 5", "Vol. 5", "#5", "05"), meaningless without the series.
+     */
+    public function hasVolumeOnlyTitle(): bool
+    {
+        return preg_match('/^\s*(?:t|tome|vol\.?|volume|book|livre|band|n[°o]\.?|#)?\s*\d{1,3}(?:[.,]\d+)?\s*$/iu', $this->title) === 1;
+    }
+
+    /**
+     * The title to show: "Series #5" instead of a volume-only title, the title otherwise.
+     */
+    public function getDisplayTitle(): string
+    {
+        if ($this->serie === null || trim($this->serie) === '' || !$this->hasVolumeOnlyTitle()) {
+            return $this->title;
+        }
+
+        if ($this->serieIndex !== null) {
+            $volume = rtrim(rtrim(number_format($this->serieIndex, 2, '.', ''), '0'), '.');
+        } else {
+            preg_match('/\d+(?:[.,]\d+)?/', $this->title, $matches);
+            $volume = ltrim(str_replace(',', '.', $matches[0] ?? ''), '0');
+        }
+
+        return trim($this->serie).($volume === '' ? '' : ' #'.$volume);
+    }
+
     public function setTitle(string $title): self
     {
         $this->title = trim($title);
