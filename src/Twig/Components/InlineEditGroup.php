@@ -3,6 +3,7 @@
 namespace App\Twig\Components;
 
 use App\Entity\Book;
+use App\Metadata\Authors\AuthorAliases;
 use App\Repository\BookRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,7 +35,7 @@ class InlineEditGroup extends AbstractController
 
     public ?string $flashMessage = null;
 
-    public function __construct(private readonly BookRepository $bookRepository, private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly EntityManagerInterface $entityManager, private readonly AuthorAliases $authorAliases)
     {
     }
 
@@ -83,6 +84,10 @@ class InlineEditGroup extends AbstractController
                 default:
                     throw new \RuntimeException('Field not implemented for group edition');
             }
+        }
+        // A renamed author keeps their new name on the books added later with the former one
+        if ($this->field === 'authors' && trim($this->fieldValue) !== '') {
+            $this->authorAliases->remember([$this->existingValue], $this->fieldValue);
         }
         $this->entityManager->flush();
         $this->dispatchBrowserEvent('manager:flush');

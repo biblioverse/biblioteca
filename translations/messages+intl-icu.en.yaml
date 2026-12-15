@@ -1,3 +1,23 @@
+author-cleanup.aliases: 'Remembered spellings'
+author-cleanup.aliases-hint: 'Books added later with one of these spellings get the kept name.'
+author-cleanup.forget: 'Forget this spelling'
+author-cleanup.intro: '{count} author names. Merging names gives every book the kept spelling, and remembers the others for the books added later.'
+author-cleanup.invalid: 'Choose the names to merge and the spelling to keep.'
+author-cleanup.keep: 'Spelling to keep'
+author-cleanup.merge: 'Merge'
+author-cleanup.merged: "{count, plural, =0 {No book changed} one {# book now by {into}} other {# books now by {into}}}"
+author-cleanup.not-same: 'Not the same person'
+author-cleanup.other-spelling: 'Or another spelling…'
+author-cleanup.problems.filename: 'File name or number'
+author-cleanup.problems.placeholder: 'No real name'
+author-cleanup.problems.role: 'Translator, illustrator…'
+author-cleanup.problems.several: 'Several people'
+author-cleanup.problems.title: 'Names to check'
+author-cleanup.same: 'Same name, different spellings'
+author-cleanup.same-hint: 'Identical once case, accents, punctuation, initials and the order of the names are ignored.'
+author-cleanup.similar: 'Similar names'
+author-cleanup.similar-hint: 'Close spellings (typos, transliterations): check the books before merging.'
+author-cleanup.title: 'Authors cleanup'
 author.books: >-
     {books_count, plural,
         =0    {0 books}
@@ -253,6 +273,7 @@ login.login: Log in
 menu.addbooks: Add books
 menu.admin: Administration
 menu.allbooks: All books
+menu.author-cleanup: 'Authors cleanup'
 menu.authors: Authors
 menu.books: Library
 menu.editshelves: Manage shelves
