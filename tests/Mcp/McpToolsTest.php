@@ -7,12 +7,15 @@ use App\Entity\AuthorAlias;
 use App\Entity\Book;
 use App\Entity\ThemaCode;
 use App\Entity\User;
+use App\Mcp\Tool\ClassifyBooksTool;
 use App\Mcp\Tool\FindThemaCodesTool;
 use App\Mcp\Tool\GetBookTool;
+use App\Mcp\Tool\GetThemaOutlineTool;
 use App\Mcp\Tool\ListAuthorsTool;
 use App\Mcp\Tool\ListBooksNeedingWorkTool;
 use App\Mcp\Tool\ListSeriesTool;
 use App\Mcp\Tool\ListTagsTool;
+use App\Mcp\Tool\ListUnclassifiedBooksTool;
 use App\Mcp\Tool\MergeAuthorsTool;
 use App\Mcp\Tool\MergeSeriesTool;
 use App\Mcp\Tool\MergeTagsTool;
@@ -181,6 +184,31 @@ class McpToolsTest extends KernelTestCase
             } catch (ToolCallException $e) {
                 self::assertStringContainsString('NOPE', $e->getMessage());
             }
+            $outline = ($this->service(GetThemaOutlineTool::class))();
+            self::assertIsString($outline['outline']);
+            self::assertStringContainsString("Z Test fiction\n  ZF Test crime", $outline['outline']);
+            $branch = ($this->service(GetThemaOutlineTool::class))('z', 1);
+            self::assertSame('ZF Test crime', $branch['outline']);
+
+            $this->odyssey()->setThema([]);
+            $em->flush();
+            $unclassified = ($this->service(ListUnclassifiedBooksTool::class))(limit: 50, includeVerified: true);
+            self::assertIsArray($unclassified['books']);
+            self::assertContains($id, array_column($unclassified['books'], 'id'));
+            $classified = ($this->service(ClassifyBooksTool::class))([
+                ['book_id' => $id, 'codes' => ['9d', 'zf']],
+                ['book_id' => $id, 'codes' => ['9D']],
+                ['book_id' => 999999, 'codes' => ['ZF']],
+            ]);
+            self::assertSame([['book_id' => $id, 'title' => 'The Odyssey', 'codes' => ['ZF', '9D']]], $classified['classified']);
+            self::assertIsArray($classified['refused']);
+            self::assertSame([$id, 999999], array_column($classified['refused'], 'book_id'));
+            $em->clear();
+            self::assertSame(['ZF', '9D'], $this->odyssey()->getThema());
+            $unclassified = ($this->service(ListUnclassifiedBooksTool::class))(limit: 50, includeVerified: true);
+            self::assertIsArray($unclassified['books']);
+            self::assertNotContains($id, array_column($unclassified['books'], 'id'));
+
             $this->expectException(ToolCallException::class);
             ($this->service(SetThemaTool::class))($id, ['9D']);
         } finally {
