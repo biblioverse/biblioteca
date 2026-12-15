@@ -19,6 +19,14 @@ final class ThemaScheme implements ResetInterface
     /** @var array<int|string, Code>|null by code (PHP makes numeric codes integer keys) */
     private ?array $codes = null;
 
+    /** @var array<int|string, array{en: string, fr: string}> labels folded for search (lower case, no accents) */
+    private array $folded = [];
+
+    /** @var array<string, list<string>> codes by parent ('' for the top level), in code order */
+    private array $children = [];
+
+    private ?\Transliterator $transliterator = null;
+
     public function __construct(private readonly EntityManagerInterface $entityManager)
     {
     }
@@ -73,15 +81,9 @@ final class ThemaScheme implements ResetInterface
      */
     public function children(?string $code): array
     {
-        $children = [];
-        foreach ($this->codes() as $entry) {
-            if ($entry['parent'] === $code) {
-                $children[] = $entry['code'];
-            }
-        }
-        sort($children, SORT_STRING);
+        $this->codes();
 
-        return $children;
+        return $this->children[$code ?? ''] ?? [];
     }
 
     /**
@@ -102,8 +104,9 @@ final class ThemaScheme implements ResetInterface
             if (!$qualifiers && ctype_digit($value[0])) {
                 continue;
             }
-            $own = $this->fold($this->label($value, $locale));
-            $label = $own.' '.$this->fold(str_starts_with($locale, 'fr') ? $entry['en'] : $entry['fr']);
+            $folded = $this->folded[$value];
+            $own = str_starts_with($locale, 'fr') ? $folded['fr'] : $folded['en'];
+            $label = $folded['en'].' '.$folded['fr'];
             $code = strtolower($value);
             $score = 0;
             foreach ($words as $word) {
@@ -129,6 +132,8 @@ final class ThemaScheme implements ResetInterface
     public function reset(): void
     {
         $this->codes = null;
+        $this->folded = [];
+        $this->children = [];
     }
 
     /**
@@ -146,6 +151,11 @@ final class ThemaScheme implements ResetInterface
                 ->getArrayResult();
             foreach ($rows as $row) {
                 $this->codes[$row['code']] = ['code' => $row['code'], 'parent' => $row['parent'], 'en' => $row['labelEn'], 'fr' => $row['labelFr'], 'notes' => $row['notesEn']];
+                $this->folded[$row['code']] = ['en' => $this->fold($row['labelEn']), 'fr' => $this->fold($row['labelFr'])];
+                $this->children[$row['parent'] ?? ''][] = $row['code'];
+            }
+            foreach ($this->children as &$list) {
+                sort($list, SORT_STRING);
             }
         }
 
@@ -154,6 +164,9 @@ final class ThemaScheme implements ResetInterface
 
     private function fold(string $text): string
     {
-        return (string) transliterator_transliterate('Any-Latin; Latin-ASCII; Lower()', $text);
+        // One transliterator for all the labels: creating it is what costs
+        $this->transliterator ??= \Transliterator::create('Any-Latin; Latin-ASCII; Lower()');
+
+        return $this->transliterator instanceof \Transliterator ? (string) $this->transliterator->transliterate($text) : mb_strtolower($text);
     }
 }
