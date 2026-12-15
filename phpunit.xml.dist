@@ -32,7 +32,8 @@
         </testsuite>
     </testsuites>
 
-    <source>
+    <!-- phpunit-baseline.xml: known deprecations of dependencies (kiwilan/php-ebook 3.0.09 on PHP 8.5) -->
+    <source baseline="phpunit-baseline.xml">
         <include>
             <directory suffix=".php">src</directory>
         </include>
