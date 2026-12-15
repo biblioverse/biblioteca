@@ -13,6 +13,7 @@
 
 @source "../../templates";
 @source "../controllers";
+@source "../ReadEbook.vue";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -191,8 +192,6 @@
 .ts-wrapper.focus .ts-control, .ts-wrapper .ts-control:focus { box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }
 
 /* EPUB reader (assets/ReadEbook.vue) */
-.vue-book-reader { width: 100%; }
-.vue-book-reader .flex button { display: block; }
 
 @layer base {
     * {
