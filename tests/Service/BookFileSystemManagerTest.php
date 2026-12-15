@@ -168,37 +168,6 @@ class BookFileSystemManagerTest extends KernelTestCase
         self::assertTrue($manager->coverExist($book));
     }
 
-    public function testReaderPagesOfAComicArchive(): void
-    {
-        $manager = $this->manager();
-        $book = $this->placedBook('cbz', $this->comic(['b/2.jpg' => 'jpg', 'a/1.png' => 'png', 'c/d/3.jpg' => 'jpg', 'readme.txt' => null]));
-
-        $files = $manager->extractFilesToRead($book);
-
-        self::assertSame([
-            '/tmp/reader/'.UserFixture::USER_USERNAME.'/moby-dick-42-000.png',
-            '/tmp/reader/'.UserFixture::USER_USERNAME.'/moby-dick-42-001.jpg',
-            '/tmp/reader/'.UserFixture::USER_USERNAME.'/moby-dick-42-002.jpg',
-        ], $files);
-        foreach ($files as $file) {
-            self::assertFileExists($this->dir.$file);
-        }
-
-        // Asked again, the pages are already there
-        self::assertSame($files, $manager->extractFilesToRead($book));
-    }
-
-    public function testReaderPagesOfAPdf(): void
-    {
-        $manager = $this->manager();
-        $book = $this->placedBook('pdf', $this->pdf(3));
-
-        $files = $manager->extractFilesToRead($book);
-
-        self::assertCount(3, $files);
-        self::assertStringEndsWith('moby-dick-42-002.jpg', $files[2]);
-    }
-
     private function manager(): BookFileSystemManager
     {
         $security = static::getContainer()->get(Security::class);
