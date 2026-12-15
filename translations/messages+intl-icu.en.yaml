@@ -154,6 +154,14 @@ book.form.summary: "Summary"
 book.form.tagsstring: "Tags"
 book.form.title: "Title"
 book.form.verified: "Verified"
+classification.empty: 'No book is classified yet.'
+classification.filter: 'Filter the categories'
+classification.intro: '{classified} of {books} books are classified with Thema, the book trade classification. Open a branch to see its sub-categories, click a name to see its books.'
+classification.qualifiers: 'Places, languages, periods and audiences'
+classification.show-all: 'Show every category'
+classification.show-used: 'Only the categories in use'
+classification.subjects: 'Subjects'
+classification.title: 'Classification'
 dashboard.activity.books: "{count, plural, =0 {no books} one {# book} other {# books}}"
 dashboard.activity.description: 'Books finished over the last 12 months'
 dashboard.activity.title: 'Reading activity'
@@ -294,7 +302,8 @@ menu.series: Series
 menu.series-cleanup: 'Series cleanup'
 menu.shelves: Shelves
 menu.tags: Tags
-menu.thema: 'Classification'
+menu.classification: 'Classification'
+menu.thema: 'Tags and Thema'
 menu.timeline: Your timeline
 menu.useradmin: Users
 notverified.all-books-have-been-verified: All books have been verified!
@@ -490,7 +499,7 @@ thema.not-imported-help: 'Biblioteca downloads them from EDItEUR (Thema {version
 thema.remove-tag: 'Remove the tag from the books'
 thema.suggestions: 'Suggestions:'
 thema.tags: 'Tags'
-thema.title: 'Classification'
+thema.title: 'Map tags to Thema'
 timeline.empty: 'No finished books yet'
 timeline.empty-hint: 'Books you mark as finished appear here, by month.'
 timeline.loading: 'Loading…'

@@ -72,6 +72,11 @@ class SearchHelper
     private const array RECENT_FACET_FIELDS = ['thema'];
 
     /**
+     * Filters of SearchCriteria::FACETS without a facet in the sidebar: tags are still filtered on (links, shelves) but the Thema tree replaces their list.
+     */
+    private const array UNLISTED_FACET_FIELDS = ['tags'];
+
+    /**
      * Search as built in the UI: facet filters are converted to a Typesense filter here.
      *
      * @param ?int $userId the current user, for the reading status filters
@@ -120,7 +125,7 @@ class SearchHelper
             perPage: $perPage,
             excludeFields: 'embedding',
             // Fields added after the index was built (flags, thema) are left out until the next populate
-            facetBy: implode(',', [...array_diff(array_keys(SearchCriteria::FACETS), $this->flagFacetsEnabled ? [] : self::RECENT_FACET_FIELDS), ...($this->flagFacetsEnabled ? self::FLAG_FACET_FIELDS : [])]),
+            facetBy: implode(',', [...array_diff(array_keys(SearchCriteria::FACETS), self::UNLISTED_FACET_FIELDS, $this->flagFacetsEnabled ? [] : self::RECENT_FACET_FIELDS), ...($this->flagFacetsEnabled ? self::FLAG_FACET_FIELDS : [])]),
             highlightEndTag: self::HIGHLIGHT_END,
             highlightFields: implode(',', array_keys(self::QUERY_FIELDS)),
             highlightStartTag: self::HIGHLIGHT_START,
@@ -333,7 +338,7 @@ class SearchHelper
         }
 
         $groups = [];
-        foreach (array_keys(SearchCriteria::FACETS) as $field) {
+        foreach (array_diff(array_keys(SearchCriteria::FACETS), self::UNLISTED_FACET_FIELDS) as $field) {
             if ($field === 'thema') {
                 $this->addThemaGroup($groups, $criteria, $byField['thema'] ?? []);
                 continue;
