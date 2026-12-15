@@ -17,6 +17,24 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 class BookControllerEreaderTest extends WebTestCase
 {
+    /**
+     * The tests create e-reader emails (and another user): remove them so that other tests start from the fixtures.
+     */
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        foreach ($em->getRepository(EreaderEmail::class)->findAll() as $ereaderEmail) {
+            $em->remove($ereaderEmail);
+        }
+        $otherUser = $em->getRepository(User::class)->findOneBy(['username' => 'other@example.com']);
+        if ($otherUser instanceof User) {
+            $em->remove($otherUser);
+        }
+        $em->flush();
+        parent::tearDown();
+    }
+
     public function testBookPageShowsEreaderButtons(): void
     {
         $client = static::createClient();

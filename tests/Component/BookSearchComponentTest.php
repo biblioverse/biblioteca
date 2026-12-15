@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Repository\ShelfRepository;
 use App\Repository\UserRepository;
 use App\Twig\Components\BookSearch;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
@@ -116,7 +117,14 @@ class BookSearchComponentTest extends KernelTestCase
 
         $shelf = static::getContainer()->get(ShelfRepository::class)->findOneBy(['name' => 'test-dynamic-homer']);
         self::assertInstanceOf(Shelf::class, $shelf);
-        self::assertTrue($shelf->isDynamic());
-        self::assertSame('authors:=[`Homer`]', $shelf->getQueryFilter());
+        try {
+            self::assertTrue($shelf->isDynamic());
+            self::assertSame('authors:=[`Homer`]', $shelf->getQueryFilter());
+        } finally {
+            $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+            self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+            $entityManager->remove($shelf);
+            $entityManager->flush();
+        }
     }
 }
