@@ -471,7 +471,9 @@ shelf.shelves: Shelves
 thema.applied: 'Applied to every book'
 thema.apply: "{count, plural, one {Apply to # book} other {Apply to # books}}"
 thema.classified: 'Classified books'
+thema.codes: 'Thema codes'
 thema.codes-for: 'Thema codes for {tag}'
+thema.codes-placeholder: 'Search a code by name (crime, manga, France…) or pick a suggestion'
 thema.credit: 'Thema {version} © EDItEUR, the international subject classification of the book trade.'
 thema.facet: 'Classification'
 thema.field: 'Classification (Thema)'
