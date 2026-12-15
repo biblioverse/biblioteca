@@ -80,6 +80,7 @@ final class MenuBuilder
             $librarian->addChild('menu.author-cleanup', ['route' => 'app_author_cleanup', ...$this->defaultAttr])->setExtra('icon', 'person-gear');
             $series = $librarian->addChild('menu.series-cleanup', ['route' => 'app_series_cleanup', ...$this->defaultAttr])->setExtra('icon', 'collection-gear');
             $series->addChild('series-editor', ['route' => 'app_series_editor'])->setDisplay(false);
+            $librarian->addChild('menu.relocation', ['route' => 'app_relocation', ...$this->defaultAttr])->setExtra('icon', 'folder-sync');
 
             $admin = $menu->addChild('admin_divider', ['label' => 'menu.admin'])
                 ->setExtra('header', true)

@@ -272,6 +272,7 @@ menu.notverified: 'À vérifier'
 menu.profile: Profil
 menu.publishers: Editeurs
 menu.readinglist: 'Liste de lecture'
+menu.relocation: 'Déplacement'
 menu.search: Rechercher
 menu.series: Séries
 menu.series-cleanup: 'Nettoyage des séries'
@@ -341,6 +342,19 @@ reading-list.finished: Terminés
 reading-list.showall: 'Afficher toute la liste de lecture'
 reading-list.title: 'Liste de lecture'
 reading-list.to-read: 'Livres à lire'
+relocation.all-in-place: 'Tous les fichiers sont là où le format de nommage les place.'
+relocation.current: 'Actuel'
+relocation.disabled: 'Le déplacement des fichiers est désactivé : définissez ALLOW_BOOK_RELOCATION=true pour l’autoriser.'
+relocation.expected: 'attendu'
+relocation.misplaced: 'Livres à déplacer'
+relocation.missing: 'Fichiers manquants'
+relocation.missing-hint: 'Ces livres n’ont pas de fichier à leur emplacement : la commande books:cleanup peut les supprimer.'
+relocation.move-all: "{count, plural, one {Déplacer # livre} other {Déplacer les # livres}}"
+relocation.move-selected: 'Déplacer la sélection'
+relocation.moved: "{count, plural, one {# livre déplacé} other {# livres déplacés}}"
+relocation.rescan: 'Analyser à nouveau'
+relocation.summary: '{books} livres analysés à {time} : {misplaced} pas là où le format de nommage les place, {missing} sans fichier.'
+relocation.title: 'Déplacement'
 search.records: enregistrements
 search.save-to-shelf: 'Enregistrer dans une étagère dynamique'
 search.search-for: 'Que voulez-vous lire?'

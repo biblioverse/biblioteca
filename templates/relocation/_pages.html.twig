@@ -1,0 +1,13 @@
+{# Previous/next links of a list: count, current, parameter (query parameter), fragment #}
+{% set last = (count / perPage)|round(0, 'ceil') %}
+{% if last > 1 %}
+    <nav class="flex items-center justify-between text-sm" aria-label="{{ 'reader.page'|trans }}">
+        {% if current > 1 %}
+            <a href="{{ path('app_relocation', app.request.query.all|merge({(parameter): current - 1})) }}#{{ fragment }}" class="inline-flex items-center gap-1 hover:underline"><twig:ux:icon name="lucide:chevron-left" class="size-4" />{{ 'reader.previous'|trans }}</a>
+        {% else %}<span></span>{% endif %}
+        <span class="text-muted-foreground tabular-nums">{{ current }} / {{ last }}</span>
+        {% if current < last %}
+            <a href="{{ path('app_relocation', app.request.query.all|merge({(parameter): current + 1})) }}#{{ fragment }}" class="inline-flex items-center gap-1 hover:underline">{{ 'reader.next'|trans }}<twig:ux:icon name="lucide:chevron-right" class="size-4" /></a>
+        {% else %}<span></span>{% endif %}
+    </nav>
+{% endif %}

@@ -288,6 +288,7 @@ menu.notverified: To verify
 menu.profile: Profile
 menu.publishers: Publishers
 menu.readinglist: Reading list
+menu.relocation: 'Relocation'
 menu.search: Search
 menu.series: Series
 menu.series-cleanup: 'Series cleanup'
@@ -357,6 +358,19 @@ reading-list.finished: Finished
 reading-list.showall: Show full reading list
 reading-list.title: Reading list
 reading-list.to-read: Books to read
+relocation.all-in-place: 'Every book file is where the naming format puts it.'
+relocation.current: 'Current'
+relocation.disabled: 'Moving files is disabled: set ALLOW_BOOK_RELOCATION=true to allow it.'
+relocation.expected: 'expected'
+relocation.misplaced: 'Books to move'
+relocation.missing: 'Missing files'
+relocation.missing-hint: 'These books have no file at their path: they can be removed with the books:cleanup command.'
+relocation.move-all: "{count, plural, one {Move # book} other {Move all # books}}"
+relocation.move-selected: 'Move selected'
+relocation.moved: "{count, plural, one {# book moved} other {# books moved}}"
+relocation.rescan: 'Scan again'
+relocation.summary: '{books} books scanned at {time}: {misplaced} not where the naming format puts them, {missing} without file.'
+relocation.title: 'Relocation'
 search.records: records
 search.save-to-shelf: Save to a dynamic shelf
 search.search-for: What do you want to read?
