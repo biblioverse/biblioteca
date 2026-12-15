@@ -278,6 +278,7 @@ menu.series: Séries
 menu.series-cleanup: 'Nettoyage des séries'
 menu.shelves: Etagères
 menu.tags: Catégories
+menu.thema: 'Classification'
 menu.timeline: 'Historique de lectures'
 menu.useradmin: Utilisateurs
 notverified.all-books-have-been-verified: 'Tous les livres ont été vérifiés!'
@@ -451,9 +452,27 @@ shelf.order: Ordre
 shelf.parameters: Paramètres
 shelf.query: Requête
 shelf.shelves: Etagères
+thema.applied: 'Appliqué à tous les livres'
+thema.apply: "{count, plural, one {Appliquer à # livre} other {Appliquer à # livres}}"
+thema.classified: 'Livres classés'
+thema.codes-for: 'Codes Thema pour {tag}'
+thema.credit: 'Thema {version} © EDItEUR, la classification thématique internationale du commerce du livre.'
 thema.facet: 'Classification'
 thema.field: 'Classification (Thema)'
 thema.field-help: 'D’abord les sujets (le premier est le sujet principal), puis les qualificatifs de lieu, d’époque ou de public. Recherche par nom ou par code.'
+thema.find-tag: 'Chercher une étiquette'
+thema.import: 'Importer Thema'
+thema.import-failed: 'Les codes Thema n’ont pas pu être importés.'
+thema.imported: '{count} codes Thema importés'
+thema.intro: 'Thema est la classification thématique du commerce du livre : des sujets hiérarchiques (Fiction › Policier › Procédure policière) et des qualificatifs de lieu, d’époque et de public. Associez vos étiquettes à des codes Thema pour classer les livres qui les portent.'
+thema.map-tags: 'Étiquettes à associer'
+thema.map-tags-hint: 'Choisissez les codes d’une étiquette et enregistrez : les livres ajoutés ou étiquetés plus tard les reçoivent aussi. Appliquez-les aux livres qui ont déjà l’étiquette.'
+thema.not-imported: 'Les codes Thema ne sont pas encore importés'
+thema.not-imported-help: 'Biblioteca les télécharge depuis EDItEUR (Thema {version}, anglais et français). C’est aussi possible avec la commande thema:import.'
+thema.remove-tag: 'Retirer l’étiquette des livres'
+thema.suggestions: 'Suggestions :'
+thema.tags: 'Étiquettes'
+thema.title: 'Classification'
 timeline.empty: 'Aucun livre terminé pour le moment'
 timeline.empty-hint: 'Les livres marqués comme terminés apparaissent ici, par mois.'
 timeline.loading: 'Chargement…'

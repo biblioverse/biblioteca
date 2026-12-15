@@ -13,6 +13,9 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class ThemaScheme implements ResetInterface
 {
+    /** Bonus of a branch in search results, by first character of the code */
+    private const array PREFERRED_BRANCHES = ['F' => 8, 'X' => 8, '1' => 6, '5' => 4];
+
     /** @var array<int|string, Code>|null by code (PHP makes numeric codes integer keys) */
     private ?array $codes = null;
 
@@ -99,18 +102,21 @@ final class ThemaScheme implements ResetInterface
             if (!$qualifiers && ctype_digit($value[0])) {
                 continue;
             }
-            $label = $this->fold($this->label($value, $locale).' '.(str_starts_with($locale, 'fr') ? $entry['en'] : $entry['fr']));
+            $own = $this->fold($this->label($value, $locale));
+            $label = $own.' '.$this->fold(str_starts_with($locale, 'fr') ? $entry['en'] : $entry['fr']);
             $code = strtolower($value);
             $score = 0;
             foreach ($words as $word) {
                 if ($code === $word) {
                     $score += 100;
                 } elseif (str_contains($label, $word)) {
-                    $score += 10 + (preg_match('/\b'.preg_quote($word, '/').'/u', $label) === 1 ? 5 : 0);
+                    $score += 10 + (preg_match('/\b'.preg_quote($word, '/').'/u', $label) === 1 ? 5 : 0) + (str_starts_with($own, $word) ? 5 : 0);
                 } else {
                     continue 2;
                 }
             }
+            // Libraries are mostly fiction and comics; a place is more often meant than a language
+            $score += self::PREFERRED_BRANCHES[$value[0]] ?? 0;
             // General codes (short) before narrow ones
             $results[$value] = $score - strlen($value);
         }

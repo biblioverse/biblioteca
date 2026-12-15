@@ -294,6 +294,7 @@ menu.series: Series
 menu.series-cleanup: 'Series cleanup'
 menu.shelves: Shelves
 menu.tags: Tags
+menu.thema: 'Classification'
 menu.timeline: Your timeline
 menu.useradmin: Users
 notverified.all-books-have-been-verified: All books have been verified!
@@ -467,9 +468,27 @@ shelf.order: Order
 shelf.parameters: Parameters
 shelf.query: Query
 shelf.shelves: Shelves
+thema.applied: 'Applied to every book'
+thema.apply: "{count, plural, one {Apply to # book} other {Apply to # books}}"
+thema.classified: 'Classified books'
+thema.codes-for: 'Thema codes for {tag}'
+thema.credit: 'Thema {version} © EDItEUR, the international subject classification of the book trade.'
 thema.facet: 'Classification'
 thema.field: 'Classification (Thema)'
 thema.field-help: 'Subjects first (the first one is the main subject), then place, period or audience qualifiers. Search by name or code.'
+thema.find-tag: 'Find a tag'
+thema.import: 'Import Thema'
+thema.import-failed: 'The Thema codes could not be imported.'
+thema.imported: '{count} Thema codes imported'
+thema.intro: 'Thema is the subject classification of the book trade: hierarchical subjects (Fiction › Crime › Police procedural) and qualifiers for place, period and audience. Map your tags to Thema codes to classify the books that have them.'
+thema.map-tags: 'Tags to map'
+thema.map-tags-hint: 'Choose the codes of a tag and save: books added or tagged later get them too. Apply them to the books that already have the tag.'
+thema.not-imported: 'The Thema codes are not imported yet'
+thema.not-imported-help: 'Biblioteca downloads them from EDItEUR (Thema {version}, English and French). This can also be done with the thema:import command.'
+thema.remove-tag: 'Remove the tag from the books'
+thema.suggestions: 'Suggestions:'
+thema.tags: 'Tags'
+thema.title: 'Classification'
 timeline.empty: 'No finished books yet'
 timeline.empty-hint: 'Books you mark as finished appear here, by month.'
 timeline.loading: 'Loading…'
