@@ -451,6 +451,9 @@ shelf.order: Ordre
 shelf.parameters: Paramètres
 shelf.query: Requête
 shelf.shelves: Etagères
+thema.facet: 'Classification'
+thema.field: 'Classification (Thema)'
+thema.field-help: 'D’abord les sujets (le premier est le sujet principal), puis les qualificatifs de lieu, d’époque ou de public. Recherche par nom ou par code.'
 timeline.empty: 'Aucun livre terminé pour le moment'
 timeline.empty-hint: 'Les livres marqués comme terminés apparaissent ici, par mois.'
 timeline.loading: 'Chargement…'

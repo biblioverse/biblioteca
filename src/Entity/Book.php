@@ -511,6 +511,16 @@ class Book
         return $this;
     }
 
+    public function getThemaString(): string
+    {
+        return implode(',', $this->getThema());
+    }
+
+    public function setThemaString(?string $codes): static
+    {
+        return $this->setThema(explode(',', (string) $codes));
+    }
+
     public function getTagsString(): ?string
     {
         return implode(',', $this->tags ?? []);

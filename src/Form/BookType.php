@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Controller\ThemaAutocompleteController;
 use App\Entity\Book;
 use App\Enum\AgeCategory;
+use App\Metadata\Thema\ThemaScheme;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -17,10 +19,11 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Intl\Locales;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\RouterInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class BookType extends AbstractType
 {
-    public function __construct(private readonly RouterInterface $router)
+    public function __construct(private readonly RouterInterface $router, private readonly ThemaScheme $themaScheme, private readonly TranslatorInterface $translator)
     {
     }
 
@@ -67,6 +70,13 @@ class BookType extends AbstractType
                 'autocomplete' => true,
                 'autocomplete_url' => $this->router->generate('app_autocomplete_group', ['type' => 'tags']),
             ])
+            ->add('themaString', TextType::class, [
+                'required' => false,
+                'autocomplete' => true,
+                'autocomplete_url' => $this->router->generate('app_autocomplete_thema'),
+                // The codes of the book are shown with their labels
+                'tom_select_options' => $this->themaOptions($options['data'] ?? null),
+            ])
             ->add('verified', CheckboxType::class, [
                 'required' => false,
             ])
@@ -75,6 +85,16 @@ class BookType extends AbstractType
                 'required' => false,
             ])
         ;
+    }
+
+    /**
+     * @return array{options: list<array{value: string, text: string}>}
+     */
+    private function themaOptions(mixed $book): array
+    {
+        $codes = $book instanceof Book ? $book->getThema() : [];
+
+        return ['options' => array_map(fn (string $code): array => ['value' => $code, 'text' => ThemaAutocompleteController::text($this->themaScheme, $code, $this->translator->getLocale())], $codes)];
     }
 
     /**
