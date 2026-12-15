@@ -1,0 +1,62 @@
+{# Librarians: compare the book with the metadata of its file (EPUB, ComicInfo.xml…) and take the chosen values #}
+{% set rows = this.rows %}
+<div {{ attributes.defaults(stimulus_controller('inline-edit')) }}>
+    <twig:Button variant="outline" command="show-modal" commandfor="dialog-file-metadata-{{ book.id }}"
+                 data-action="live#action" data-live-action-param="compare" data-file-metadata-compare>
+        <twig:ux:icon name="lucide:file-search" />{{ 'book.file-metadata.compare'|trans }}
+    </twig:Button>
+
+    <twig:Dialog id="file-metadata-{{ book.id }}">
+            <twig:Dialog:Content class="sm:max-w-2xl">
+                <twig:Dialog:Header>
+                    <twig:Dialog:Title>{{ 'book.file-metadata.title'|trans }}</twig:Dialog:Title>
+                    <twig:Dialog:Description>{{ book.bookFilename }}</twig:Dialog:Description>
+                </twig:Dialog:Header>
+
+                {% if not compared %}
+                    <p class="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                        <span class="size-4 animate-spin rounded-full border-2 border-current border-e-transparent"></span>{{ 'timeline.loading'|trans }}
+                    </p>
+                {% elseif error %}
+                    <twig:Alert variant="destructive" data-file-metadata-error>
+                        <twig:Alert:Description>
+                            <p>{{ 'book.file-metadata.unreadable'|trans }}</p>
+                            <p class="mt-1 text-xs opacity-70">{{ error }}</p>
+                        </twig:Alert:Description>
+                    </twig:Alert>
+                {% elseif rows is empty %}
+                    <p class="text-sm text-muted-foreground" data-file-metadata-same>{{ 'book.file-metadata.same'|trans }}</p>
+                {% else %}
+                    <div class="max-h-[60svh] overflow-auto rounded-lg border">
+                        <table class="w-full text-sm">
+                            <thead class="border-b bg-muted/50 text-xs text-muted-foreground">
+                                <tr>
+                                    <th class="w-8 px-3 py-2"></th>
+                                    <th class="px-3 py-2 text-start font-medium">{{ 'book.file-metadata.field'|trans }}</th>
+                                    <th class="px-3 py-2 text-start font-medium">{{ 'book.file-metadata.current'|trans }}</th>
+                                    <th class="px-3 py-2 text-start font-medium">{{ 'book.file-metadata.file'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y">
+                                {% for field, row in rows %}
+                                    <tr class="align-top" data-file-metadata-field="{{ field }}">
+                                        <td class="px-3 py-2">
+                                            <input type="checkbox" class="size-4 accent-primary" data-model="selected[]" value="{{ field }}" id="file-metadata-{{ book.id }}-{{ field }}" {{ field in selected ? 'checked' }}>
+                                        </td>
+                                        <td class="px-3 py-2 font-medium whitespace-nowrap"><label for="file-metadata-{{ book.id }}-{{ field }}">{{ ('book.file-metadata.fields.' ~ field)|trans }}</label></td>
+                                        <td class="px-3 py-2 text-muted-foreground"><span class="line-clamp-4">{{ row.current ?: '—' }}</span></td>
+                                        <td class="px-3 py-2"><span class="line-clamp-4">{{ row.file }}</span></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <twig:Button data-action="live#action" data-live-action-param="apply" :disabled="selected is empty">
+                            <twig:ux:icon name="lucide:check" />{{ 'book.file-metadata.apply'|trans }}
+                        </twig:Button>
+                    </div>
+                {% endif %}
+            </twig:Dialog:Content>
+    </twig:Dialog>
+</div>
