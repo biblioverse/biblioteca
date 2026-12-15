@@ -52,6 +52,13 @@ There is no built-in LLM client anymore: the app exposes an MCP server (`symfony
 
 `App\Service\BookFileSystemManagerInterface` (impl: `BookFileSystemManager`) owns the on-disk layout — path templates come from `BOOK_FOLDER_NAMING_FORMAT` and `BOOK_FILE_NAMING_FORMAT` env vars (placeholders like `{author}`, `{serie}`, `{title}`). In the `test` env this is aliased to `App\Tests\FileSystemManagerForTests`, which points at `tests/Resources/` — tests that touch book files go through this, never the real public dir. Any code that reads/writes book files should depend on the interface, not the concrete class. Extracting images (covers, reader pages) is done by `App\Service\BookFiles\BookImageExtractor` over `ComicArchive` (RAR through `unrar`, ZIP/7z through 7-Zip); `tests/Service/BookFileSystemManagerTest.php` exercises the layout on a temporary directory with generated EPUB/CBZ/PDF files.
 
+### Authors, series, titles
+
+- Authors are strings on `Book`. Merges (cleanup page `/librarian/authors`, MCP `merge_authors`, renames on the groups page) record `AuthorAlias` rows; `BookAuthorAliasListener` replaces those spellings on every book saved. Name matching (`Metadata/Authors/AuthorNames`) ignores case, accents, punctuation, initials and name order.
+- Series: `Metadata/Series/SeriesHealth` (missing/duplicate numbers, unnumbered books, volume-only titles); librarian pages `/librarian/series` and `/librarian/series/edit?name=`. Books with a null or 0 index are "unnumbered" and come after the volumes.
+- `Book::getDisplayTitle()` shows "Series #5" for titles that are only a volume number ("T05"): use it wherever a title is shown (web, Kobo, OPDS); it is indexed as `display_title`.
+- Read book files through `BookFiles\SafeEbook`, never `Kiwilan\Ebook\Ebook` directly: php-ebook deletes empty files it opens. `Metadata\FileMetadataComparison` compares a book with its file's metadata (EPUB, ComicInfo.xml).
+
 ### Search
 
 Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. Index population: `bin/console biblioverse:typesense:populate`. Wrapper services live in `src/Service/Search/`. Embedding config is controlled by `TYPESENSE_EMBED_*` env vars.
