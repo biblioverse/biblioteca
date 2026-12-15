@@ -1,0 +1,34 @@
+{# A book of a series as a list row: book (null for a missing one), index #}
+{% set interaction = book ? book.lastInteraction(app.user) : null %}
+{% set read = interaction is not null and interaction.readStatus.value == enum('App\\Enum\\ReadStatus').Finished.value %}
+<li class="flex items-center gap-4 py-3">
+    <span class="w-8 shrink-0 text-end text-sm tabular-nums text-muted-foreground">{{ index }}</span>
+    {% if book %}
+        {% set cover = book.imageFilename is not null
+            ? asset('covers/' ~ book.imagePath ~ book.imageFilename)|imagine_filter('thumb')
+            : asset('images/blank.jpg')|imagine_filter('thumb') %}
+        <a href="{{ path('app_book', {slug: book.slug, book: book.id}) }}" class="relative w-12 shrink-0">
+            <img src="{{ cover }}" alt="" loading="lazy" class="aspect-[2/3] w-full rounded object-cover shadow-sm ring-1 ring-foreground/10 {{ read ? 'opacity-60' }}">
+            {% if read %}
+                <span class="absolute -end-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-background text-primary shadow-sm">
+                    <twig:ux:icon name="lucide:check" class="size-3" />
+                </span>
+            {% endif %}
+        </a>
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <a href="{{ path('app_book', {slug: book.slug, book: book.id}) }}" class="truncate font-medium hover:underline">{{ book.title }}</a>
+            <span class="truncate text-sm text-muted-foreground">
+                {% for author in book.authors %}<a href="{{ filter_book_url({authors: author}) }}" class="hover:text-foreground">{{ author }}</a>{{ not loop.last ? ', ' }}{% endfor %}
+            </span>
+            {% if interaction is not null and interaction.rating > 0 %}
+                <span class="flex gap-0.5 text-primary">{% for i in 1..interaction.rating %}<twig:ux:icon name="lucide:star" class="size-3 fill-current" />{% endfor %}</span>
+            {% endif %}
+        </div>
+        {{ component('InlineEditInteraction', {book: book}) }}
+    {% else %}
+        <span class="flex aspect-[2/3] w-12 shrink-0 items-center justify-center rounded border-2 border-dashed text-muted-foreground">
+            <twig:ux:icon name="lucide:book-dashed" class="size-4" />
+        </span>
+        <span class="text-sm text-muted-foreground">{{ "book.missing"|trans }}</span>
+    {% endif %}
+</li>

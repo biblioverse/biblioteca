@@ -1,3 +1,0 @@
-knp_menu:
-  twig:
-    template: 'main_menu.html.twig'

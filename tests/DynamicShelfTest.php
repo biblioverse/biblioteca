@@ -37,6 +37,6 @@ class DynamicShelfTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/shelf/test-dyn');
         self::assertResponseIsSuccessful();
 
-        self::assertSelectorExists('.book');
+        self::assertSelectorExists('[data-book-card]');
     }
 }

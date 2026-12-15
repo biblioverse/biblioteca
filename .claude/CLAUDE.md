@@ -67,6 +67,16 @@ Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. 
 
 `config/packages/messenger.yaml` uses a Doctrine transport for the `async` queue. Mailer and Notifier messages are routed async by default. A long-running worker is needed in prod to process these.
 
+### Frontend
+
+- Tailwind v4 + the Symfony UX Toolkit **shadcn kit** (no Bootstrap). Kit components are copied into `templates/components/` (`Button`, `Card`, `Dialog`, `DropdownMenu`, `Sidebar`, …; add more with `bin/console ux:install <name> --kit=shadcn`) and used as `<twig:Button variant="outline">`. App components (Live Components such as `BookSearch`, `BookEdit`, `InlineEditInteraction`) live next to them.
+- Layouts: `templates/ui/bare.html.twig` (no shell: login, errors, reader) and `templates/ui/base.html.twig` (inset sidebar + header, modelled on the shadcn `dashboard-01` block; blocks `title`, `actions`, `body`). Inside component tags `{% block %}` and `_self` macros do not work: capture blocks beforehand and use includes instead of macros. Shared partials are under `templates/ui/` (book card/grid/row, section heading, form card).
+- Styles: `assets/styles/ui.css` only (design tokens = shadcn variables, terracotta primary, dark mode via the `.dark` class set from the user's theme or the system). PostCSS runs Tailwind on that file only (`postcss.config.js`). Tom Select (autocomplete) and the search palette (`search-palette-controller.js` renders BEM markup) are restyled there.
+- Forms use `templates/form/ui_layout.html.twig`, set globally in `config/packages/twig.yaml`.
+- Icons: Lucide through UX Icons (`<twig:ux:icon name="lucide:…">`), stored in `assets/icons/` so production never fetches them: run `bin/console ux:icons:lock` after adding icons (dynamic names, e.g. the menu icons mapped by the `|lucide` filter, need `ux:icons:import`).
+- Encore entries: `ui` (every page), `login` (cover wall), `read-ebook` (Vue reader). Stimulus controllers are in `assets/controllers/` (`confirm_controller.js` asks before a Live action: `data-action="confirm#ask live#action"`).
+- Tests hook on `id`/`data-*` attributes (e.g. `data-book-card`, `#search-results-count`), not on styling classes.
+
 ### Config values
 
 `App\Config\ConfigValue` reads `InstanceConfiguration` (DB-stored settings) with env-var fallback. Many parameters in `config/services.yaml` follow the `env(FOO)` default pattern — check there before adding new env vars.

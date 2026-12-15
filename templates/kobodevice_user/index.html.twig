@@ -1,56 +1,48 @@
-{% extends 'base.html.twig' %}
+{% extends 'ui/base.html.twig' %}
 
 {% block title %}{{ "kobo.device.title"|trans }}{% endblock %}
 
+{% block actions %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <twig:Button as="a" variant="ghost" size="sm" href="{{ path('app_kobodevice_user_logs') }}"><twig:ux:icon name="lucide:scroll-text" /><span class="hidden sm:inline">{{ "kobo.logs.show-kobo-logs"|trans }}</span></twig:Button>
+    {% endif %}
+    <twig:Button as="a" size="sm" href="{{ path('app_kobodevice_user_new') }}"><twig:ux:icon name="lucide:plus" /><span class="hidden sm:inline">{{ "kobo.device.create-new"|trans }}</span></twig:Button>
+{% endblock %}
+
 {% block body %}
-    <table class="table table-bordered table-striped table-hover">
-        <thead>
-            <tr>
-                <th>{{ "kobo.device.name"|trans }}</th>
-                <th>{{ "kobo.device.access-key"|trans }}</th>
-                <th>{{ "kobo.device.owner"|trans }}</th>
-                <th>{{ 'kobo.device.shelves'|trans}}</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for kobo in kobos %}
-            <tr>
-                <td>
-                    {% if is_granted('EDIT', kobo) %}
-                        <a href="{{ path('app_kobodevice_user_edit', {'id': kobo.id}) }}">
-                    {% endif %}
-                    {{ kobo.name }}
-                    {% if is_granted('EDIT', kobo) %}
-                        </a>
-                    {% endif %}
-                {% if kobo.model is not empty %}
-                   <br /><small class="text-muted">{{ kobo.model }}</small>
-                {% endif %}
-                </td>
-                <td><code>{{ kobo.accessKey }}</code></td>
-                <td>{{ kobo.user.username }}</td>
-                <td>
-                    <ul>
-                    {% for shelf in kobo.shelves %}
-                        <li>{{ shelf.name }}</li>
-                    {% endfor %}
-                    </ul>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="4">{{ "kobo.device.no-records-found"|trans }}</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    <div class="btn-group align-items-end">
-        <a href="{{ path('app_kobodevice_user_new') }}" class="btn btn-primary">{{ "kobo.device.create-new"|trans }}</a>
-
-        {% if is_granted('ROLE_ADMIN') %}
-        <a href="{{ path('app_kobodevice_user_logs') }}" class="btn btn-warning">{{ "kobo.logs.show-kobo-logs"|trans }}</a>
-        {% endif %}
-    </div>
+    {% if kobos is empty %}
+        <twig:Empty class="flex-none border border-dashed">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:tablet" /></twig:Empty:Media>
+                <twig:Empty:Description>{{ "kobo.device.no-records-found"|trans }}</twig:Empty:Description>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% else %}
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {% for kobo in kobos %}
+                <twig:Card>
+                    <twig:Card:Header>
+                        <twig:Card:Title class="flex items-center gap-2">
+                            <twig:ux:icon name="lucide:tablet" class="size-4 text-muted-foreground" />
+                            {% if is_granted('EDIT', kobo) %}
+                                <a href="{{ path('app_kobodevice_user_edit', {id: kobo.id}) }}" class="hover:underline">{{ kobo.name }}</a>
+                            {% else %}
+                                {{ kobo.name }}
+                            {% endif %}
+                        </twig:Card:Title>
+                        <twig:Card:Description>{{ kobo.model ?: '—' }} · {{ kobo.user.username }}</twig:Card:Description>
+                    </twig:Card:Header>
+                    <twig:Card:Content class="flex flex-col gap-3 text-sm">
+                        <code class="w-fit break-all rounded bg-muted px-1.5 py-0.5 text-xs">{{ kobo.accessKey }}</code>
+                        {% if kobo.shelves is not empty %}
+                            <div class="flex flex-wrap gap-1">
+                                {% for shelf in kobo.shelves %}<twig:Badge variant="secondary"><twig:ux:icon name="lucide:library-big" />{{ shelf.name }}</twig:Badge>{% endfor %}
+                            </div>
+                        {% endif %}
+                    </twig:Card:Content>
+                </twig:Card>
+            {% endfor %}
+        </div>
+    {% endif %}
     {{ include('kobodevice_user/instructions.html.twig') }}
 {% endblock %}

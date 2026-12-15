@@ -1,4 +1,8 @@
+{% form_theme form 'form/ui_layout.html.twig' %}
 {{ form_start(form) }}
     {{ form_widget(form) }}
-    <button class="btn btn-primary">{{ button_label|default('generic.save')|trans }}</button>
+    <div class="flex gap-2">
+        <twig:Button type="submit">{{ button_label|default('generic.save')|trans }}</twig:Button>
+        <twig:Button as="a" variant="outline" href="{{ path('app_shelf_crud_index') }}">{{ 'generic.back'|trans }}</twig:Button>
+    </div>
 {{ form_end(form) }}

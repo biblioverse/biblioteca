@@ -33,6 +33,13 @@ book.book: livre
 book.books-in-consume-folder: 'Livre dans le dossier consume'
 book.books_placed_in_public_books_consume_folder_will_be_listed_here: 'Les livres placés dans le dossier consume seront listés ici'
 book.consume-books: 'Consommer les livres'
+book.cover.change: 'Changer la couverture'
+book.cover.extract: 'Depuis le fichier du livre'
+book.cover.no-file: "Choisissez d'abord une image"
+book.cover.or: ou
+book.cover.search: 'Chercher en ligne'
+book.cover.upload-hint: 'Choisissez une image (JPEG, PNG ou WebP)'
+book.cover.uploaded: 'Couverture mise à jour'
 book.delete-book: 'Supprimer le livre'
 book.download: Télécharger
 book.edition: "Edition"
@@ -95,11 +102,22 @@ books.same-index: 'Livres avec le même index'
 books.stat.hidden: "{count, plural,\n    =0    {0 livres cachés}\n    =1    {1 livre caché}\n    other {# livres cachés}\n}"
 books.stat.progress: "{count, plural,\n    =0    {0 livres en cours}\n    =1    {1 livre en cours}\n    other {# livres en cours}\n}"
 books.stat.read: "{count, plural,\n    =0    {0 livre lu}\n    =1    {1 livre lu}\n    other {# livres lus}\n}"
+dashboard.activity.books: "{count, plural, =0 {aucun livre} one {# livre} other {# livres}}"
+dashboard.activity.description: 'Livres terminés ces 12 derniers mois'
+dashboard.activity.title: 'Activité de lecture'
 dashboard.continue-reading: 'Continuer à lire'
 dashboard.hello: Aloha
 dashboard.need-inspiration: "Besoin d'inspiration?"
 dashboard.reading-list: 'Dans votre liste de lecture'
 dashboard.series-in-progress: 'Séries entamées'
+dashboard.stats.added: "{count, plural, =0 {Aucun nouveau livre ces 30 derniers jours} one {# nouveau livre ces 30 derniers jours} other {# nouveaux livres ces 30 derniers jours}}"
+dashboard.stats.in-progress: 'En cours'
+dashboard.stats.in-progress-hint: 'Livres commencés'
+dashboard.stats.library: 'Livres dans la bibliothèque'
+dashboard.stats.read-this-year: 'Lus en {year}'
+dashboard.stats.same-period-last-year: "Même période l'an dernier : {count}"
+dashboard.stats.to-read: 'À lire'
+dashboard.stats.to-read-hint: 'En attente dans votre liste de lecture'
 enum.agecategories.adults: Adultes
 enum.agecategories.everyone: 'Tout le monde'
 enum.agecategories.notset: 'Non défini'
@@ -107,7 +125,7 @@ enum.agecategories.sixteenplus: '16+ ans'
 enum.agecategories.tenplus: '10+ ans'
 enum.agecategories.thirteenplus: '13+ ans'
 enum.readinglist.ignored: Ignoré
-enum.readinglist.notdefined: 'Non défini'
+enum.readinglist.notdefined: Aucune
 enum.readinglist.toread: 'A lire'
 enum.readstatus.finished: Terminé
 enum.readstatus.not-started: 'Pas commencé'
@@ -142,6 +160,8 @@ inlineeditinteraction.finished.remove: 'Marquer comme non lu'
 inlineeditinteraction.flash.favorite: 'Ajouter a la liste de lecture'
 inlineeditinteraction.flash.hide: Caché
 inlineeditinteraction.flash.read: 'Bon travail!'
+inlineeditinteraction.flash.readinglist: 'Liste de lecture mise à jour'
+inlineeditinteraction.flash.readstatus: 'Statut de lecture mis à jour'
 inlineeditinteraction.flash.saveInteraction: Sauvegardé
 inlineeditinteraction.flash.saveShelf: 'Etagère sauvegardée'
 inlineeditinteraction.flash.shelf: "Ajouté a l'étagère"
@@ -303,6 +323,10 @@ search.palette.group.series: "Séries"
 shelf.actions: Actions
 shelf.edit-shelf: "Modifier l'étagère"
 shelf.filters: Filtres
+shelf.form.name: "Nom"
+shelf.form.querystring: "Recherche"
+shelf.form.queryfilter: "Filtres"
+shelf.form.queryorder: "Ordre"
 shelf.max-number-of-books: 'Nombre maximal de livres atteint'
 shelf.my-shelves: 'Mes étagères'
 shelf.name: Nom
@@ -313,7 +337,7 @@ shelf.parameters: Paramètres
 shelf.query: Requête
 shelf.shelves: Etagères
 timeline.timeline-for: 'Historique pour'
-timeline.title: Titre
+timeline.title: "Historique"
 user.edit-user: "Modifier l'utilisateur"
 upload.form.file: Fichier
 upload.form.submit: Téléverser

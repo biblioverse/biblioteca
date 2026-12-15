@@ -1,48 +1,27 @@
-<span {{ attributes.defaults(stimulus_controller('inline-edit-group')) }}>
+{# Rename or remove a series, author, tag or publisher everywhere (admins) #}
+<span {{ attributes.defaults({class: isEditing ? 'flex basis-full items-center gap-0.5 ps-11' : 'flex shrink-0 items-center gap-0.5'}) }}>
 {% if isEditing and is_granted('ROLE_ADMIN') %}
-    <form class="input-group">
-        <select
-            class="form-select form-select-sm"
-            id="books_{{ field }}"
-            data-model="fieldValue"
-            {{ stimulus_controller('symfony/ux-autocomplete/autocomplete', {
-                url: path('app_autocomplete_group', {type: field}),
-            }) }}
-        >
+    <form class="flex w-full items-center gap-1.5" onsubmit="return false">
+        <select class="min-w-0 flex-1" id="books_{{ field }}" data-model="fieldValue"
+            {{ stimulus_controller('symfony/ux-autocomplete/autocomplete', {url: path('app_autocomplete_group', {type: field})}) }}>
             <option value="{{ fieldValue }}" selected>{{ fieldValue }}</option>
         </select>
-        <button
-            data-action="live#action"
-            data-live-action-param="prevent|save"
-            class="btn btn-sm btn-outline-danger"
-        >
-            <i class="bi bi-journal-check"></i> {{ 'group.rename'|trans }} {{ field }}
-        </button>
+        <twig:Button size="sm" data-action="live#action" data-live-action-param="prevent|save">
+            <twig:ux:icon name="lucide:check" />{{ 'group.rename'|trans }}
+        </twig:Button>
     </form>
 {% elseif is_granted('ROLE_ADMIN') %}
-
-    <button
-        data-action="live#action"
-        data-live-action-param="activateEditing"
-        class="btn btn-sm btn-link d-inline"
-        title="Click to edit!"
-    >
-        <i class="bi bi-journal-check"></i>
-    </button>
-
-
     {% if flashMessage %}
-        <i class="bi bi-hourglass-split alert-remove"></i>
+        <span class="alert-remove me-1 inline-block size-3 animate-spin rounded-full border-2 border-current border-e-transparent text-muted-foreground"></span>
     {% endif %}
-    <form class="input-group d-inline">
-        <button
-            data-action="live#action"
-            data-live-action-param="prevent|remove"
-            class="btn btn-sm btn-link d-inline"
-        >
-            <i class="bi bi-trash-fill"></i>
-        </button>
-    </form>
+    <twig:Button variant="ghost" size="icon-sm" data-action="live#action" data-live-action-param="activateEditing" title="{{ 'group.rename'|trans }}" aria-label="{{ 'group.rename'|trans }}">
+        <twig:ux:icon name="lucide:pencil" />
+    </twig:Button>
+    <twig:Button variant="ghost" size="icon-sm" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                 data-controller="confirm" data-confirm-message-value="{{ 'generic.are-you-sure'|trans }}"
+                 data-action="confirm#ask live#action" data-live-action-param="prevent|remove"
+                 title="{{ 'generic.delete'|trans }}" aria-label="{{ 'generic.delete'|trans }}">
+        <twig:ux:icon name="lucide:trash-2" />
+    </twig:Button>
 {% endif %}
-
 </span>

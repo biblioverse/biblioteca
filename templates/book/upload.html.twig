@@ -1,15 +1,21 @@
-{% extends 'base.html.twig' %}
+{% extends 'ui/base.html.twig' %}
 
-
-{% block title %}
-    {{ "book.upload-books-to-the-consume-folder"|trans }}
-{% endblock %}
+{% block title %}{{ "book.upload-books-to-the-consume-folder"|trans }}{% endblock %}
 
 {% block body %}
-    <div class="Card">
-        <div class="Card__content">
-            {{ form(form) }}
-        </div>
-    </div>
+    <twig:Card class="max-w-2xl">
+        <twig:Card:Content>
+            {% form_theme form 'form/ui_layout.html.twig' %}
+            {{ form_start(form) }}
+                <label for="{{ form.file.vars.id }}" class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors hover:border-primary/50 hover:bg-muted/40">
+                    <twig:ux:icon name="lucide:cloud-upload" class="size-8 text-muted-foreground" />
+                    <span class="text-sm font-medium">{{ form.file.vars.label|trans }}</span>
+                    <span class="text-xs text-muted-foreground">epub, pdf, mobi, cbr, cbz</span>
+                    {{ form_widget(form.file, {attr: {class: 'mt-2 max-w-xs'}}) }}
+                </label>
+                {{ form_errors(form.file) }}
+                {{ form_rest(form) }}
+            {{ form_end(form) }}
+        </twig:Card:Content>
+    </twig:Card>
 {% endblock %}
-

@@ -12,7 +12,7 @@
         <img class="search-palette__cover search-palette__cover--{{ hit.type }}" src="{{ cover }}" alt="" loading="lazy">
     {% else %}
         <span class="search-palette__cover search-palette__cover--{{ hit.type }} search-palette__cover--icon">
-            <i class="bi {{ isSerie ? 'bi-collection' : 'bi-person' }}"></i>
+            <twig:ux:icon name="{{ isSerie ? 'lucide:layers' : 'lucide:user' }}" class="size-4" />
         </span>
     {% endif %}
     <span class="search-palette__result-body">
@@ -23,7 +23,7 @@
     </span>
     <button type="button" class="search-palette__filter-button" data-filter-button
             title="{{ 'search.palette.add-filter'|trans }}" aria-label="{{ 'search.palette.add-filter'|trans }}">
-        <i class="bi bi-funnel"></i>
+        <twig:ux:icon name="lucide:funnel" class="size-3.5" />
     </button>
     <span class="search-palette__badge">{{ typeLabel }}</span>
     <template class="search-palette__preview-template">

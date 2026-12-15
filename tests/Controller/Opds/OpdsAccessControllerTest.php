@@ -74,7 +74,7 @@ class OpdsAccessControllerTest extends AbstractOpdsTestController
         $client->request(Request::METHOD_GET, '/user/profile?tab=opds');
         self::assertResponseIsSuccessful();
 
-        self::assertSelectorExists('.Card__content > strong', 'Check that no key is present');
+        self::assertSelectorExists('#opds-catalog-url', 'Check that a key is present');
 
         $client->submitForm('Remove token');
 
@@ -82,12 +82,13 @@ class OpdsAccessControllerTest extends AbstractOpdsTestController
         self::assertResponseIsSuccessful();
         $client->request(Request::METHOD_GET, '/user/profile?tab=opds');
         self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#opds-catalog-url', 'Check that the key was removed');
 
-        $client->clickLink('Create');
+        $client->submitForm('Create');
 
         $client->request(Request::METHOD_GET, '/user/profile?tab=opds');
         self::assertResponseIsSuccessful();
 
-        self::assertSelectorExists('.Card__content > strong', 'Check that a key was generated');
+        self::assertSelectorExists('#opds-catalog-url', 'Check that a key was generated');
     }
 }

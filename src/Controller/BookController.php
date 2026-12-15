@@ -81,11 +81,7 @@ class BookController extends AbstractController
                 'id' => $book->getId(),
             ]))
             ->setMethod(Request::METHOD_POST)
-            ->add('delete', SubmitType::class, [
-                'attr' => [
-                    'class' => 'btn btn-danger',
-                ],
-            ])
+            ->add('delete', SubmitType::class)
             ->getForm();
 
         $serie = [];
@@ -168,7 +164,6 @@ class BookController extends AbstractController
                     'book' => $book,
                     'percent' => $this->bookProgressionService->getProgression($book, $user),
                     'file' => $this->fileSystemManager->getBookPublicPath($book),
-                    'body_class' => $this->themeSelector->isDark() ? 'bg-darker' : '',
                     'isDark' => $this->themeSelector->isDark(),
                     'backUrl' => $this->generateUrl('app_book', [
                         'book' => $book->getId(),
@@ -246,10 +241,10 @@ class BookController extends AbstractController
         ]);
     }
 
-    #[Route('/extract-cover/{id}/fromFile', name: 'app_extractCover')]
+    #[Route('/extract-cover/{id}/fromFile', name: 'app_extractCover', methods: ['POST'])]
     public function extractCover(Request $request, Book $book): Response
     {
-        if (!$this->isGranted(BookVoter::EDIT, $book)) {
+        if (!$this->isGranted(BookVoter::EDIT, $book) || !$this->isCsrfTokenValid('extract_cover'.$book->getId(), $request->getPayload()->getString('_token'))) {
             $this->addFlash('danger', 'You are not allowed to edit this book');
 
             return $this->redirectToRoute('app_book', [
@@ -321,9 +316,6 @@ class BookController extends AbstractController
             ])
             ->add('submit', SubmitType::class, [
                 'label' => 'Upload',
-                'attr' => [
-                    'class' => 'btn btn-success',
-                ],
             ])
             ->getForm()
         ;
@@ -371,7 +363,16 @@ class BookController extends AbstractController
             return strcmp($a->getFilename(), $b->getFilename());
         });
 
-        $consume = $request->query->getString('consume');
+        // Consuming and deleting change files: POST with a CSRF token only
+        $consume = $delete = '';
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('consume_action', $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException('Invalid CSRF token');
+            }
+            $consume = $request->request->getString('consume');
+            $delete = $request->request->getString('delete');
+        }
+
         if ($consume !== '') {
             set_time_limit(240);
             foreach ($bookFiles as $bookFile) {
@@ -388,7 +389,6 @@ class BookController extends AbstractController
             return $this->redirectToRoute('app_book_consume');
         }
 
-        $delete = $request->query->getString('delete');
         if ($delete !== '') {
             foreach ($bookFiles as $bookFile) {
                 if ($bookFile->getRealPath() !== $delete) {

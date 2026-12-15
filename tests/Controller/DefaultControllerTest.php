@@ -49,7 +49,7 @@ class DefaultControllerTest extends WebTestCase
         $pathLink = $crawler->filter('a')->reduce(fn ($node) => str_contains($node->text(), 'Path'));
 
         self::assertCount(1, $pathLink, 'Should have exactly one Path sorting link');
-        self::assertStringContainsString('bi-chevron-up', $pathLink->html(), 'Path should show ascending order indicator');
+        self::assertStringContainsString('data-sort-order="asc"', $pathLink->outerHtml(), 'Path should show ascending order indicator');
     }
 
     public function testNotVerifiedSortingByTitle(): void
@@ -81,7 +81,7 @@ class DefaultControllerTest extends WebTestCase
         $crawler = $client->getCrawler();
         $titleLink = $crawler->filter('a:contains("Title")');
         self::assertGreaterThan(0, $titleLink->count());
-        self::assertStringContainsString('bi-chevron-down', $titleLink->first()->html());
+        self::assertStringContainsString('data-sort-order="desc"', $titleLink->first()->outerHtml());
 
         // Check that cookies are set
         $response = $client->getResponse();
@@ -135,7 +135,7 @@ class DefaultControllerTest extends WebTestCase
         // Look specifically in the table header for the Serie sorting link
         $serieLink = $crawler->filter('th a')->reduce(fn ($node) => str_contains($node->text(), 'Serie'));
         self::assertCount(1, $serieLink, 'Should have exactly one Serie sorting link in table header');
-        self::assertStringContainsString('bi-chevron-up', $serieLink->html());
+        self::assertStringContainsString('data-sort-order="asc"', $serieLink->outerHtml());
     }
 
     public function testNotVerifiedSortingFromCookies(): void
@@ -170,7 +170,7 @@ class DefaultControllerTest extends WebTestCase
         $crawler = $client->getCrawler();
         $titleLink = $crawler->filter('a:contains("Title")');
         self::assertGreaterThan(0, $titleLink->count());
-        self::assertStringContainsString('bi-chevron-down', $titleLink->first()->html());
+        self::assertStringContainsString('data-sort-order="desc"', $titleLink->first()->outerHtml());
     }
 
     public function testNotVerifiedInvalidSortParameters(): void
@@ -201,7 +201,7 @@ class DefaultControllerTest extends WebTestCase
         $crawler = $client->getCrawler();
         $pathLink = $crawler->filter('a:contains("Path")');
         self::assertCount(1, $pathLink);
-        self::assertStringContainsString('bi-chevron-up', $pathLink->html());
+        self::assertStringContainsString('data-sort-order="asc"', $pathLink->outerHtml());
     }
 
     public function testNotVerifiedBatchActions(): void

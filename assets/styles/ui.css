@@ -1,0 +1,204 @@
+/*
+ * New UI: Tailwind v4 + the Symfony UX Toolkit shadcn kit (templates/components/*, installed with ux:install --kit=shadcn).
+ * Only pages extending templates/ui/base.html.twig load this file.
+ */
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Legacy search palette (its controller renders this markup), themed with the variables below */
+@import "./components/searchPalette.css" layer(components);
+/* Wall of covers of the login page (assets/login.js) */
+@import "./components/login.css" layer(components);
+
+@source "../../templates";
+@source "../controllers";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* shadcn "neutral" with Biblioteca's terracotta as the primary color */
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.56 0.16 42);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.56 0.16 42 / 60%);
+    --chart-1: oklch(0.56 0.16 42);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.56 0.16 42);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.95 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.56 0.16 42 / 60%);
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.74 0.09 45);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.74 0.09 45 / 60%);
+    --chart-1: oklch(0.74 0.09 45);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.18 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.74 0.09 45);
+    --sidebar-primary-foreground: oklch(0.205 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.74 0.09 45 / 60%);
+}
+
+/* Variables of the legacy stylesheets still used by the search palette */
+:root {
+    --space--sm: 0.5rem;
+    --space--md: 1rem;
+    --space--lg: 1.5rem;
+    --font-size--lg: 1.25rem;
+    --border-radius--md: var(--radius);
+    --color-main-01: var(--primary);
+    --bs-border-color: var(--border);
+    --bs-secondary-color: var(--muted-foreground);
+    --bs-body-bg: var(--background);
+}
+
+/* Tom Select (ux-autocomplete): its default theme is loaded unlayered, so these overrides are unlayered too */
+/* The wrapper copies the classes of the original input: only the inner control is drawn */
+.ts-wrapper { border: 0; padding: 0; height: auto; min-height: 0; box-shadow: none; background: transparent; }
+.ts-wrapper .ts-control {
+    @apply min-h-8 rounded-lg border border-input bg-transparent px-2 py-1 text-sm shadow-none dark:bg-input/30;
+}
+.ts-wrapper.focus .ts-control {
+    @apply border-ring;
+}
+.ts-wrapper .ts-control > input {
+    @apply text-foreground placeholder:text-muted-foreground;
+}
+.ts-wrapper.multi .ts-control > div,
+.ts-wrapper.multi .ts-control [data-value],
+.ts-wrapper.multi .ts-control [data-value].active {
+    @apply rounded-md border-0 bg-secondary px-1.5 text-secondary-foreground shadow-none;
+    background-image: none;
+    text-shadow: none;
+}
+.ts-wrapper.plugin-remove_button .item .remove,
+.ts-wrapper.plugin-remove_button:not(.rtl) .item .remove,
+.ts-wrapper.plugin-remove_button:not(.rtl) .item.active .remove {
+    border-inline-start: 1px solid var(--border);
+    color: var(--muted-foreground);
+}
+.ts-wrapper.plugin-remove_button .item .remove:hover {
+    background: transparent;
+    color: var(--foreground);
+}
+.ts-wrapper.single .ts-control, .ts-wrapper.single.input-active .ts-control {
+    background-image: none;
+    background-color: transparent;
+    box-shadow: none;
+}
+.ts-dropdown {
+    @apply mt-1 overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-md;
+}
+.ts-dropdown .option, .ts-dropdown .create, .ts-dropdown .no-results {
+    @apply px-2 py-1.5 text-sm;
+}
+.ts-dropdown .active {
+    @apply bg-accent text-accent-foreground;
+}
+.ts-dropdown { border-color: var(--border); }
+.ts-dropdown .highlight { @apply rounded-sm bg-primary/15 text-foreground; }
+.ts-wrapper .ts-control, .ts-wrapper.single .ts-control { border-radius: calc(var(--radius) * 0.8); }
+.ts-wrapper.focus .ts-control, .ts-wrapper .ts-control:focus { box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }
+
+/* EPUB reader (assets/ReadEbook.vue) */
+.vue-book-reader { width: 100%; }
+.vue-book-reader .flex button { display: block; }
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground antialiased;
+    }
+}
