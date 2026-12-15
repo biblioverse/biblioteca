@@ -57,9 +57,16 @@ class TimelineTest extends WebTestCase
             $interaction->setBook($book);
             $interaction->setReadStatus(ReadStatus::Finished);
             $interaction->setFinishedDate($date === null ? null : new \DateTimeImmutable($date));
+            // The first book is rated
+            $interaction->setRating($index === 0 ? 4 : null);
             $this->em()->persist($interaction);
         }
         $this->em()->flush();
+        // Pages load the books from the database, not these instances (their interactions collections are empty)
+        $this->em()->clear();
+        $user = $this->em()->find(User::class, $this->user->getId());
+        self::assertInstanceOf(User::class, $user);
+        $this->user = $user;
     }
 
     #[\Override]
@@ -118,6 +125,7 @@ class TimelineTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(ReadingTimeline::PER_PAGE, $crawler->filter('[data-timeline-grid] [data-book-card]'));
         self::assertCount(2, $crawler->filter('[data-timeline-year]'));
+        self::assertCount(1, $crawler->filter('[data-book-card] [data-book-rating="4"]'));
         $next = $crawler->filter('[data-controller="timeline"]')->attr('data-timeline-next-value');
         self::assertNotEmpty($next);
 
