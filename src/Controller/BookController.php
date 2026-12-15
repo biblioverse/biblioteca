@@ -12,6 +12,7 @@ use App\Repository\EreaderEmailRepository;
 use App\Repository\ShelfRepository;
 use App\Security\Voter\BookVoter;
 use App\Security\Voter\RelocationVoter;
+use App\Service\BookFiles\ReaderPages;
 use App\Service\BookFiles\UploadLimits;
 use App\Service\BookFileSystemManagerInterface;
 use App\Service\BookManager;
@@ -45,6 +46,7 @@ class BookController extends AbstractController
         private readonly BookRepository $bookRepository,
         private readonly SimilarBooks $similarBooks,
         private readonly BookFileSystemManagerInterface $fileSystemManager,
+        private readonly ReaderPages $readerPages,
         private readonly ShelfRepository $shelfRepository,
         private readonly EreaderEmailRepository $ereaderEmailRepository,
         private readonly EntityManagerInterface $manager,
@@ -172,7 +174,7 @@ class BookController extends AbstractController
             case 'pdf':
             case 'cbr':
             case 'cbz':
-                $files = $this->fileSystemManager->extractFilesToRead($book);
+                $pageCount = count($this->readerPages->pages($book));
                 break;
             default:
                 $this->addFlash('danger', 'Unsupported book format: '.$book->getExtension());
@@ -183,28 +185,50 @@ class BookController extends AbstractController
                 ]);
         }
 
-        if ($book->getPageNumber() !== count($files)) {
-            $book->setPageNumber(count($files));
+        if ($book->getPageNumber() !== $pageCount) {
+            $book->setPageNumber($pageCount);
             $this->manager->flush();
         }
 
         // The reader saves the page in the background
         if ($request->isMethod('POST') && $request->headers->get('Content-Type') === 'application/json') {
-            return $this->savePage($request, $book, $user, count($files));
+            return $this->savePage($request, $book, $user, $pageCount);
         }
 
         $interaction = $book->getLastInteraction($user);
         $page = $request->query->getInt('page', $interaction?->getReadPages() ?? 1);
-        $page = min(max(1, $page), max(1, count($files)));
+        $page = min(max(1, $page), max(1, $pageCount));
         $next = $this->nextInSerie($book, $user);
 
         return $this->render('book/reader-files.html.twig', [
             'book' => $book,
             'page' => $page,
-            'pages' => array_map(static fn (string $file): string => $file.'?book='.$book->getId(), $files),
+            'pages' => array_map(fn (int $number): string => $this->generateUrl('app_book_page', ['book' => $book->getId(), 'page' => $number]), range(1, max(1, $pageCount))),
             'finished' => $interaction?->getReadStatus() === ReadStatus::Finished,
             'next' => $next,
         ]);
+    }
+
+    /**
+     * A page of a comic or PDF for the reader, extracted on the first request (see ReaderPages).
+     */
+    #[Route('/{book}/pages/{page}', name: 'app_book_page', requirements: ['page' => '\\d+'], methods: ['GET'])]
+    public function page(Book $book, int $page): Response
+    {
+        if (!$this->isGranted(BookVoter::VIEW, $book)) {
+            throw $this->createAccessDeniedException();
+        }
+        $file = $this->readerPages->page($book, $page);
+        if ($file === null) {
+            throw $this->createNotFoundException('No such page');
+        }
+
+        $response = new BinaryFileResponse($file['path'], headers: ['Content-Type' => $file['mimeType']], autoEtag: true, autoLastModified: true);
+        // Private: pages are only for the users allowed to see the book
+        $response->setPrivate();
+        $response->setMaxAge(7 * 24 * 3600);
+
+        return $response;
     }
 
     /**
