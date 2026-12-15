@@ -324,6 +324,34 @@ profile.form.theme: Appearance
 profile.kobo: Kobo Reader Settings
 profile.my-profile: My profile
 profile.user-information: User information
+reader.back: 'Back to the book'
+reader.contents: 'Contents'
+reader.error: 'This book could not be opened in the browser.'
+reader.finished: 'You finished this book'
+reader.fit-width: 'Fit width'
+reader.font: 'Font'
+reader.fonts.book: 'Book'
+reader.fonts.sans: 'Sans'
+reader.fonts.serif: 'Serif'
+reader.fullscreen: 'Full screen'
+reader.next: 'Next page'
+reader.page: 'Page'
+reader.previous: 'Previous page'
+reader.progress: 'Progress'
+reader.read-again: 'Read again from the start'
+reader.read-next: 'Read next: {title}'
+reader.right-to-left: 'Right to left'
+reader.settings: 'Display'
+reader.spacing: 'Line spacing'
+reader.text-size: 'Text size'
+reader.theme: 'Theme'
+reader.themes.auto: 'Like the app'
+reader.themes.dark: 'Dark'
+reader.themes.light: 'Light'
+reader.themes.sepia: 'Sepia'
+reader.width: 'Width'
+reader.widths.narrow: 'Narrow'
+reader.widths.wide: 'Wide'
 reading-list.add-to-favorites: Add to favorites
 reading-list.finished: Finished
 reading-list.showall: Show full reading list

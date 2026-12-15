@@ -1,19 +1,77 @@
-{# Reader of comics and image archives: one page at a time, click to go to the next one #}
+{# Reader of comics, image archives and PDF pages: pages are shown one at a time by the comic-reader controller #}
 {% extends 'ui/bare.html.twig' %}
 
 {% block title %}{{ book.displayTitle }}{% endblock %}
 {% block body_class %}bg-neutral-950 text-neutral-100{% endblock %}
 
 {% block content %}
-    <header class="sticky top-0 z-10 flex h-12 items-center gap-3 border-b border-white/10 bg-neutral-950/80 px-3 backdrop-blur">
-        <a href="{{ path('app_book', {book: book.id, slug: book.slug}) }}" class="inline-flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm hover:bg-white/10">
-            <twig:ux:icon name="lucide:arrow-left" class="size-4 shrink-0" /><span class="truncate">{{ book.displayTitle }}</span>
-        </a>
-        <div class="ms-auto">{{ knp_pagination_render(pagination) }}</div>
-    </header>
-    {% for file in pagination %}
-        <a href="{{ path('app_book_read', {book: book.id, slug: book.slug, page: page + 1}) }}" class="flex justify-center p-2">
-            <img src="{{ asset(file) }}?book={{ book.id }}" alt="{{ book.displayTitle }} — {{ page }}" class="h-[calc(100svh-4rem)] w-auto max-w-full object-contain">
-        </a>
-    {% endfor %}
+    {% set bookUrl = path('app_book', {book: book.id, slug: book.slug}) %}
+    <div class="fixed inset-0 flex flex-col select-none"
+         data-controller="comic-reader"
+         data-comic-reader-pages-value="{{ pages|json_encode }}"
+         data-comic-reader-page-value="{{ page }}"
+         data-comic-reader-book-value="{{ book.id }}"
+         data-comic-reader-progress-url-value="{{ path('app_book_read', {book: book.id, slug: book.slug}) }}"
+         data-action="keydown@window->comic-reader#key">
+
+        <header data-comic-reader-target="chrome" class="z-20 flex h-14 shrink-0 items-center gap-2 border-b border-white/10 bg-neutral-950/90 px-2 backdrop-blur transition-transform duration-200 data-[hidden]:-translate-y-full sm:px-3">
+            <a href="{{ bookUrl }}" class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-white/10" title="{{ 'reader.back'|trans }}">
+                <twig:ux:icon name="lucide:arrow-left" class="size-4 shrink-0" />
+                <span class="flex min-w-0 flex-col leading-tight">
+                    <span class="truncate text-sm font-medium">{{ book.displayTitle }}</span>
+                    <span class="truncate text-xs text-white/60">{{ book.authors|join(', ') }}{% if book.serie and not book.hasVolumeOnlyTitle %} · {{ book.serie }}{% if book.serieIndex %} #{{ book.serieIndex }}{% endif %}{% endif %}</span>
+                </span>
+            </a>
+            <div class="ms-auto flex shrink-0 items-center gap-1">
+                <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-white/80 hover:bg-white/10 aria-pressed:bg-white/15 aria-pressed:text-white"
+                        data-comic-reader-target="fitButton" data-action="comic-reader#toggleFit" title="{{ 'reader.fit-width'|trans }}" aria-pressed="false">
+                    <twig:ux:icon name="lucide:move-horizontal" class="size-4" /><span class="hidden sm:inline">{{ 'reader.fit-width'|trans }}</span>
+                </button>
+                <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-white/80 hover:bg-white/10 aria-pressed:bg-white/15 aria-pressed:text-white"
+                        data-comic-reader-target="rtlButton" data-action="comic-reader#toggleRtl" title="{{ 'reader.right-to-left'|trans }}" aria-pressed="false">
+                    <twig:ux:icon name="lucide:arrow-left-right" class="size-4" /><span class="hidden sm:inline">{{ 'reader.right-to-left'|trans }}</span>
+                </button>
+                <button type="button" class="inline-flex size-9 items-center justify-center rounded-md text-white/80 hover:bg-white/10" data-action="comic-reader#fullscreen" title="{{ 'reader.fullscreen'|trans }}" aria-label="{{ 'reader.fullscreen'|trans }}">
+                    <twig:ux:icon name="lucide:maximize" class="size-4" />
+                </button>
+            </div>
+        </header>
+
+        <main data-comic-reader-target="stage" class="relative flex min-h-0 flex-1 items-center justify-center overflow-auto data-[fit=width]:items-start"
+              data-action="click->comic-reader#tap touchstart->comic-reader#touchStart:passive touchend->comic-reader#touchEnd">
+            <img data-comic-reader-target="image" alt="" draggable="false"
+                 class="max-h-full max-w-full object-contain data-[fit=width]:h-auto data-[fit=width]:max-h-none data-[fit=width]:w-full data-[fit=width]:max-w-3xl">
+            <span data-comic-reader-target="spinner" class="absolute size-6 animate-spin rounded-full border-2 border-white/60 border-e-transparent"></span>
+        </main>
+
+        <footer data-comic-reader-target="chrome" class="z-20 flex h-12 shrink-0 items-center gap-3 border-t border-white/10 bg-neutral-950/90 px-3 backdrop-blur transition-transform duration-200 data-[hidden]:translate-y-full sm:px-4">
+            <button type="button" class="inline-flex size-8 items-center justify-center rounded-md hover:bg-white/10" data-action="comic-reader#previous" aria-label="{{ 'reader.previous'|trans }}">
+                <twig:ux:icon name="lucide:chevron-left" class="size-5" />
+            </button>
+            <input type="range" min="1" max="{{ pages|length }}" value="{{ page }}" data-comic-reader-target="slider" data-action="input->comic-reader#slide"
+                   class="h-1 min-w-0 flex-1 cursor-pointer accent-[var(--primary)]" aria-label="{{ 'reader.page'|trans }}">
+            <span class="shrink-0 text-xs tabular-nums text-white/70"><span data-comic-reader-target="counter">{{ page }}</span> / {{ pages|length }}</span>
+            <button type="button" class="inline-flex size-8 items-center justify-center rounded-md hover:bg-white/10" data-action="comic-reader#next" aria-label="{{ 'reader.next'|trans }}">
+                <twig:ux:icon name="lucide:chevron-right" class="size-5" />
+            </button>
+        </footer>
+
+        {# After the last page #}
+        <div data-comic-reader-target="end" hidden class="absolute inset-0 z-30 flex items-center justify-center bg-neutral-950/95 p-6">
+            <div class="flex max-w-sm flex-col items-center gap-4 text-center">
+                <twig:ux:icon name="lucide:circle-check" class="size-10 text-[var(--primary)]" />
+                <p class="text-xl font-semibold">{{ 'reader.finished'|trans }}</p>
+                <p class="text-sm text-white/60">{{ book.displayTitle }}</p>
+                <div class="flex w-full flex-col gap-2 pt-2">
+                    {% if next %}
+                        <a href="{{ path('app_book_read', {book: next.id, slug: next.slug}) }}" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-foreground)] hover:opacity-90" data-reader-next>
+                            <twig:ux:icon name="lucide:book-open" class="size-4" />{{ 'reader.read-next'|trans({title: next.displayTitle}) }}
+                        </a>
+                    {% endif %}
+                    <a href="{{ bookUrl }}" class="inline-flex h-10 items-center justify-center rounded-lg border border-white/15 px-4 text-sm font-medium hover:bg-white/10">{{ 'reader.back'|trans }}</a>
+                    <button type="button" class="text-sm text-white/60 hover:text-white" data-action="comic-reader#restart">{{ 'reader.read-again'|trans }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

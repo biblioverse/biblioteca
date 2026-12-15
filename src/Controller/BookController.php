@@ -20,9 +20,7 @@ use App\Service\EpubMetadataService;
 use App\Service\EreaderEmailService;
 use App\Service\Search\SimilarBooks;
 use App\Service\SeriesReadingListService;
-use App\Service\ThemeSelector;
 use Doctrine\ORM\EntityManagerInterface;
-use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -49,8 +47,6 @@ class BookController extends AbstractController
         private readonly BookFileSystemManagerInterface $fileSystemManager,
         private readonly ShelfRepository $shelfRepository,
         private readonly EreaderEmailRepository $ereaderEmailRepository,
-        private readonly PaginatorInterface $paginator,
-        private readonly ThemeSelector $themeSelector,
         private readonly EntityManagerInterface $manager,
         private readonly EntityManagerInterface $entityManager,
         private readonly TranslatorInterface $translator,
@@ -165,9 +161,9 @@ class BookController extends AbstractController
 
                 return $this->render('book/reader-files-epub.html.twig', [
                     'book' => $book,
+                    'next' => $this->nextInSerie($book, $user),
                     'percent' => $this->bookProgressionService->getProgression($book, $user),
                     'file' => $this->fileSystemManager->getBookPublicPath($book),
-                    'isDark' => $this->themeSelector->isDark(),
                     'backUrl' => $this->generateUrl('app_book', [
                         'book' => $book->getId(),
                         'slug' => $book->getSlug(),
@@ -191,57 +187,82 @@ class BookController extends AbstractController
             $book->setPageNumber(count($files));
             $this->manager->flush();
         }
-        $interaction = $this->manager->getRepository(BookInteraction::class)->findOneBy([
-            'book' => $book,
-            'user' => $this->getUser(),
-        ]);
-        if ($interaction === null) {
-            $interaction = new BookInteraction();
-            $interaction->setBook($book);
-            $interaction->setUser($user);
+
+        // The reader saves the page in the background
+        if ($request->isMethod('POST') && $request->headers->get('Content-Type') === 'application/json') {
+            return $this->savePage($request, $book, $user, count($files));
         }
 
-        $page = $request->query->getInt('page', $request->request->getInt('page', $interaction->getReadPages() ?? 1));
-        $page = max(1, $page);
-
-        if ($interaction->getReadStatus() !== ReadStatus::Finished && $interaction->getReadPages() < $page) {
-            $interaction->setReadStatus(ReadStatus::Started);
-            $interaction->setReadPages($page);
-        }
-        $this->manager->persist($interaction);
-        $this->manager->flush();
-
-        if ($interaction->getReadStatus() !== ReadStatus::Finished && $page === $book->getPageNumber()) {
-            $interaction->setReadStatus(ReadStatus::Finished);
-            $nextBook = $this->seriesReadingListService->queueNextInSerie($book, $user);
-
-            $interaction->setFinishedDate(new \DateTimeImmutable());
-            $this->addFlash('success', 'Book finished! Congratulations!');
-            if ($nextBook instanceof Book) {
-                $this->addFlash('info', sprintf('"%s" was added to your reading list.', $nextBook->getTitle()));
-            }
-            $this->manager->flush();
-
-            return $this->redirectToRoute('app_book', [
-                'book' => $book->getId(),
-                'slug' => $book->getSlug(),
-            ]);
-        }
-
-        $pagination = $this->paginator->paginate(
-            $files,
-            $page,
-            1
-        );
-
-        // @phpstan-ignore-next-line
-        $pagination->setTemplate('book/_knp_minimal_pagination.html.twig');
+        $interaction = $book->getLastInteraction($user);
+        $page = $request->query->getInt('page', $interaction?->getReadPages() ?? 1);
+        $page = min(max(1, $page), max(1, count($files)));
+        $next = $this->nextInSerie($book, $user);
 
         return $this->render('book/reader-files.html.twig', [
             'book' => $book,
             'page' => $page,
-            'pagination' => $pagination,
+            'pages' => array_map(static fn (string $file): string => $file.'?book='.$book->getId(), $files),
+            'finished' => $interaction?->getReadStatus() === ReadStatus::Finished,
+            'next' => $next,
         ]);
+    }
+
+    /**
+     * The comic reader shows a page: the reading goes on, and ends on the last page.
+     */
+    private function savePage(Request $request, Book $book, User $user, int $total): JsonResponse
+    {
+        try {
+            /** @var array{page?: int|string} $json */
+            $json = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new BadRequestException('Invalid json', 0, $e);
+        }
+        $page = (int) ($json['page'] ?? 0);
+        if ($page < 1 || $page > max(1, $total)) {
+            throw new BadRequestException('Invalid page');
+        }
+
+        $interaction = $book->getLastInteraction($user);
+        if (!$interaction instanceof BookInteraction) {
+            $interaction = new BookInteraction();
+            $interaction->setBook($book);
+            $interaction->setUser($user);
+            $book->addBookInteraction($interaction);
+            $this->manager->persist($interaction);
+        }
+
+        $finishedNow = false;
+        if ($interaction->getReadStatus() !== ReadStatus::Finished) {
+            if ($page > ($interaction->getReadPages() ?? 0)) {
+                $interaction->setReadPages($page);
+            }
+            $interaction->setReadStatus(ReadStatus::Started);
+            if ($page === $total) {
+                $interaction->setReadStatus(ReadStatus::Finished);
+                $interaction->setFinishedDate(new \DateTimeImmutable());
+                $this->seriesReadingListService->queueNextInSerie($book, $user);
+                $finishedNow = true;
+            }
+        }
+        $this->manager->flush();
+
+        return new JsonResponse(['page' => $page, 'finished' => $interaction->getReadStatus() === ReadStatus::Finished, 'finishedNow' => $finishedNow]);
+    }
+
+    /**
+     * The next volume of the series to offer at the end of a book.
+     */
+    private function nextInSerie(Book $book, User $user): ?Book
+    {
+        if ($book->getSerie() === null || $book->getSerieIndex() === null) {
+            return null;
+        }
+        foreach ($this->bookRepository->findNextInSerie($book->getSerie(), $book->getSerieIndex(), $user) as $candidate) {
+            return $candidate;
+        }
+
+        return null;
     }
 
     #[Route('/extract-cover/{id}/fromFile', name: 'app_extractCover', methods: ['POST'])]
@@ -475,7 +496,7 @@ class BookController extends AbstractController
     }
 
     #[Route('/{book}/{slug}/download', name: 'app_book_download')]
-    public function download(Request $request, Book $book, string $slug): Response
+    public function download(Book $book, string $slug): Response
     {
         if ($slug !== $book->getSlug()) {
             return $this->redirectToRoute('app_book_download', [
