@@ -239,7 +239,9 @@ class BookRepository extends ServiceEntityRepository
         $qb->andWhere('book.serie=:serie');
         $qb->setParameter('serie', $serie);
 
-        $qb->orderBy('book.serieIndex', 'ASC');
+        // Reading order: numbered volumes, then the books without a number (null or 0)
+        $qb->addSelect('CASE WHEN book.serieIndex IS NULL OR book.serieIndex <= 0 THEN 1 ELSE 0 END AS HIDDEN unnumbered');
+        $qb->orderBy('unnumbered', 'ASC')->addOrderBy('book.serieIndex', 'ASC')->addOrderBy('book.title', 'ASC');
 
         $user = $this->security->getUser();
         if ($user instanceof User) {
@@ -273,7 +275,7 @@ class BookRepository extends ServiceEntityRepository
                 throw new \RuntimeException('Invalid user');
             }
             $li = $book->getLastInteraction($user);
-            if ($li === null || !$li->isFinished()) {
+            if ($li === null || $li->getReadStatus() !== ReadStatus::Finished) {
                 $firstUnreadBook = $book;
                 break;
             }
