@@ -1,5 +1,6 @@
 {# Header of a series or author page.
- # image, eyebrow (label above the title), title, subtitle (html), readBooks, hiddenBooks, inProgressBooks, total, coverHref (optional) #}
+ # image, eyebrow (label above the title), title, subtitle (html), readBooks, hiddenBooks, inProgressBooks, total, coverHref (optional),
+ # extra (optional html, under the progress) #}
 <section class="relative -mx-4 -mt-4 overflow-hidden border-b md:-mt-6 lg:-mx-6">
     <div class="absolute inset-0 scale-110 bg-cover bg-center opacity-25 blur-3xl dark:opacity-20" style="background-image: url('{{ image }}')"></div>
     <div class="absolute inset-0 bg-gradient-to-b from-background/30 to-background"></div>
@@ -26,6 +27,7 @@
                 </div>
                 <span class="text-xs text-muted-foreground">{{ 'books.reading.progress'|trans({'%read%': done, '%total%': total}) }}</span>
             </div>
+            {% if extra is defined and extra %}{{ extra|raw }}{% endif %}
         </div>
     </div>
 </section>
