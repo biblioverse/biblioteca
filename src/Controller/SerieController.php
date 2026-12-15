@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Metadata\Series\SeriesHealth;
 use App\Repository\BookRepository;
 use App\Repository\ShelfRepository;
 use App\Service\BookInteractionService;
@@ -13,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/series')]
 class SerieController extends AbstractController
 {
-    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionService $bookInteractionService, private readonly ShelfRepository $shelfRepository)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionService $bookInteractionService, private readonly ShelfRepository $shelfRepository, private readonly SeriesHealth $seriesHealth)
     {
     }
 
@@ -91,6 +92,7 @@ class SerieController extends AbstractController
             'readBooks' => $stats['readBooks'],
             'hiddenBooks' => $stats['hiddenBooks'],
             'inProgressBooks' => $stats['inProgressBooks'],
+            'health' => $this->seriesHealth->forBooks($books),
         ]);
     }
 }

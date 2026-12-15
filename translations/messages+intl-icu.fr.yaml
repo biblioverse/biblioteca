@@ -173,6 +173,7 @@ generic.accept: 'Accepter'
 generic.are-you-sure-you-want-to-delete-this-item: 'Etes-vous sûr(e) de vouloir supprimer cet élément?'
 generic.are-you-sure: 'Etes-vous sûr(e)?'
 generic.back-to-list: 'Retour à la liste'
+generic.cancel: 'Annuler'
 generic.create: Créer
 generic.delete: Supprimer
 generic.edit: Modifier
@@ -273,6 +274,7 @@ menu.publishers: Editeurs
 menu.readinglist: 'Liste de lecture'
 menu.search: Rechercher
 menu.series: Séries
+menu.series-cleanup: 'Nettoyage des séries'
 menu.shelves: Etagères
 menu.tags: Catégories
 menu.timeline: 'Historique de lectures'
@@ -359,6 +361,38 @@ search.palette.book-count: "{count, plural, one {# livre} other {# livres}}"
 search.palette.read-count: "{count, plural, one {# lu} other {# lus}}"
 search.palette.group.authors: "Auteurs"
 search.palette.group.series: "Séries"
+series-cleanup.badges.authors: 'Auteurs de certains tomes'
+series-cleanup.badges.duplicates: "{count, plural, one {# numéro en double} other {# numéros en double}}"
+series-cleanup.badges.missing: "{count, plural, one {# manquant} other {# manquants}}"
+series-cleanup.badges.unnumbered: "{count, plural, one {# sans numéro} other {# sans numéro}}"
+series-cleanup.badges.volume-titles: "{count, plural, one {# titre est un numéro} other {# titres sont des numéros}}"
+series-cleanup.issues: 'Séries à vérifier'
+series-cleanup.merged: "{count, plural, =0 {Aucun livre modifié} one {# livre désormais dans {into}} other {# livres désormais dans {into}}}"
+series-cleanup.spellings: 'Même série, orthographes différentes'
+series-cleanup.spellings-hint: 'Identiques sans tenir compte de la casse, des accents et de la ponctuation.'
+series-cleanup.title: 'Nettoyage des séries'
+series-editor.fill: 'Remplir les titres'
+series-editor.from-files: 'Depuis les fichiers'
+series-editor.from-files-description: 'Propose les titres et numéros écrits dans les fichiers (métadonnées EPUB, ComicInfo.xml des BD).'
+series-editor.from-files-hint: 'Les valeurs en surbrillance viennent des fichiers : vérifiez-les, puis enregistrez.'
+series-editor.paste: 'Coller une liste de titres'
+series-editor.paste-description: 'Un titre par ligne, dans l’ordre des tomes (les numéros en début de ligne comme « 3. » sont ignorés).'
+series-editor.paste-placeholder: "Le Tour de Gaule\nAstérix gladiateur\n…"
+series-editor.read-files: 'Lire les fichiers'
+series-editor.saved: "{count, plural, =0 {Rien n’a changé} one {# tome enregistré} other {# tomes enregistrés}}"
+series-editor.title: 'Modifier les tomes'
+series-editor.was: 'était « {title} »'
+series.continue: 'Continuer'
+series.health.authors: 'Auteurs de certains tomes seulement :'
+series.health.duplicate: "Le numéro {number} est utilisé par {count} livres"
+series.health.missing: "{count, plural, one {Numéro manquant : {numbers}} other {Numéros manquants : {numbers}}}"
+series.health.ok: 'Tous les tomes sont numérotés, sans trou.'
+series.health.title: 'État de la série'
+series.health.unnumbered: "{count, plural, one {# livre n’a pas de numéro} other {# livres n’ont pas de numéro}}"
+series.health.volume-titles: "{count, plural, one {# titre n’est que son numéro} other {# titres ne sont que leur numéro}}"
+series.missing: "{count, plural, one {manque le {numbers}} other {manquent {numbers}}}"
+series.start: 'Commencer'
+series.volumes-owned: '{owned} tomes sur {highest}'
 shelf.actions: Actions
 shelf.edit-shelf: "Modifier l'étagère"
 shelf.filters: Filtres

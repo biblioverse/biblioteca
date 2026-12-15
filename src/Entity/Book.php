@@ -145,7 +145,12 @@ class Book
      */
     public function hasVolumeOnlyTitle(): bool
     {
-        return preg_match('/^\s*(?:t|tome|vol\.?|volume|book|livre|band|n[°o]\.?|#)?\s*\d{1,3}(?:[.,]\d+)?\s*$/iu', $this->title) === 1;
+        return self::isVolumeOnlyTitle($this->title);
+    }
+
+    public static function isVolumeOnlyTitle(string $title): bool
+    {
+        return preg_match('/^\s*(?:t|tome|vol\.?|volume|book|livre|band|n[°o]\.?|#)?\s*\d{1,3}(?:[.,]\d+)?\s*$/iu', $title) === 1;
     }
 
     /**
