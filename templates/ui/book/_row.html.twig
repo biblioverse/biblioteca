@@ -16,7 +16,7 @@
             {% endif %}
         </a>
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <a href="{{ path('app_book', {slug: book.slug, book: book.id}) }}" class="truncate font-medium hover:underline">{{ book.title }}</a>
+            <a href="{{ path('app_book', {slug: book.slug, book: book.id}) }}" class="truncate font-medium hover:underline">{{ book.displayTitle }}</a>
             <span class="truncate text-sm text-muted-foreground">
                 {% for author in book.authors %}<a href="{{ filter_book_url({authors: author}) }}" class="hover:text-foreground">{{ author }}</a>{{ not loop.last ? ', ' }}{% endfor %}
             </span>

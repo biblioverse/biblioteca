@@ -1,6 +1,6 @@
 {% extends 'ui/base.html.twig' %}
 
-{% block title %}{{ book.title }}{% endblock %}
+{% block title %}{{ book.displayTitle }}{% endblock %}
 
 {% block body %}
     {% set image = book.imageFilename is not null
@@ -15,7 +15,7 @@
 
         <div class="relative flex flex-col gap-6 px-4 py-8 sm:flex-row sm:items-end lg:px-6 lg:py-10">
             <div class="relative w-40 shrink-0 self-center sm:self-auto lg:w-52">
-                <img src="{{ image }}" alt="{{ (book.imageFilename is not null ? 'book.picture-for-book' : 'book.no-picture-for')|trans }} {{ book.title }}"
+                <img src="{{ image }}" alt="{{ (book.imageFilename is not null ? 'book.picture-for-book' : 'book.no-picture-for')|trans }} {{ book.displayTitle }}"
                      class="aspect-[2/3] w-full rounded-lg object-cover shadow-xl ring-1 ring-foreground/10">
                 {% if not book.verified and canEdit %}
                     {% set coverDialog = 'cover-' ~ book.id %}
@@ -26,7 +26,7 @@
                         <twig:Dialog:Content class="sm:max-w-md">
                             <twig:Dialog:Header>
                                 <twig:Dialog:Title>{{ 'book.cover.change'|trans }}</twig:Dialog:Title>
-                                <twig:Dialog:Description>{{ book.title }}</twig:Dialog:Description>
+                                <twig:Dialog:Description>{{ book.displayTitle }}</twig:Dialog:Description>
                             </twig:Dialog:Header>
                             {{ component('UploadBookPicture', {book: book}) }}
                             <div class="flex items-center gap-3 text-xs text-muted-foreground">
@@ -55,7 +55,7 @@
                         <twig:ux:icon name="lucide:layers" class="size-4" />{{ book.serie }}{% if book.serieIndex is not null %} · #{{ book.serieIndex }}{% endif %}
                     </a>
                 {% endif %}
-                <h2 class="text-balance text-3xl font-semibold tracking-tight lg:text-4xl">{{ book.title }}</h2>
+                <h2 class="text-balance text-3xl font-semibold tracking-tight lg:text-4xl">{{ book.displayTitle }}</h2>{% if book.hasVolumeOnlyTitle and book.serie %}<p class="-mt-2 text-sm text-muted-foreground" data-original-title>{{ book.title }}</p>{% endif %}
                 <div class="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
                     {% for author in book.authors %}
                         <a href="{{ filter_book_url({authors: author}) }}" class="hover:text-foreground">{{ author }}</a>{{ not loop.last ? '<span aria-hidden="true">·</span>' }}

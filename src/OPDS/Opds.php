@@ -86,7 +86,7 @@ class Opds
 
         return new OpdsEntryBook(
             'book:'.$book->getId(),
-            $book->getTitle(),
+            $book->getDisplayTitle(),
             $this->router->generate('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()], UrlGeneratorInterface::ABSOLUTE_URL),
             content: $book->getSummary() ?? ' ',
             updated: new \DateTime($updated->format('Y-m-d h:i:s')),

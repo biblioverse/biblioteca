@@ -24,7 +24,7 @@ class SearchHelper
     /**
      * Searched fields and their relative weight: matches in the title/authors outrank a word buried in a summary.
      */
-    private const array QUERY_FIELDS = ['title' => 10, 'authors' => 9, 'serie' => 8, 'tags' => 4, 'summary' => 1];
+    private const array QUERY_FIELDS = ['title' => 10, 'display_title' => 10, 'authors' => 9, 'serie' => 8, 'tags' => 4, 'summary' => 1];
 
     /**
      * Weight of the semantic score in hybrid search (0 = keyword only, 1 = semantic only).

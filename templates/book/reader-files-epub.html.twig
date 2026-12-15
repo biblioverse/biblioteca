@@ -1,7 +1,7 @@
 {% extends 'ui/bare.html.twig' %}
 {% set isDark = isDark|default(false) %}
 
-{% block title %}{{ book.title }}{% endblock %}
+{% block title %}{{ book.displayTitle }}{% endblock %}
 {% block body_class %}{{ isDark ? 'bg-black' : 'bg-white' }}{% endblock %}
 {% block javascripts %}
     {{ encore_entry_script_tags('read-ebook') }}

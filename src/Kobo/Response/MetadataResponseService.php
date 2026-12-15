@@ -84,7 +84,7 @@ class MetadataResponseService
                 'Imprint' => '',
                 'Name' => $book->getPublisher() ?? 'Unknown'],
             'RevisionId' => $book->getUuid(),
-            'Title' => $book->getTitle(),
+            'Title' => $book->getDisplayTitle(),
             'WorkId' => $book->getUuid(),
             'ContributorRoles' => array_map(fn (string $author) => ['author' => $author], $book->getAuthors()),
             'Contributor' => $book->getAuthors(),
