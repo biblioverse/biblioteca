@@ -1,56 +1,21 @@
+{# Compact pagination of the image reader #}
 {% if pageCount > 1 %}
-    <nav>
-        {% set classAlign = (align is not defined) ? '' : align=='center' ? ' justify-content-center' : (align=='right' ? ' justify-content-end' : '') %}
-        {% set classSize =' pagination-sm' %}
-        <ul class="pagination{{ classAlign }}{{ classSize }}">
-
-            {% if previous is defined %}
-                <li class="page-item">
-                    <a class="page-link" rel="prev" href="{{ path(route, query|merge({(pageParameterName): previous})) }}">&laquo;&nbsp;</a>
-                </li>
+    {% set item = 'inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-xs font-medium tabular-nums' %}
+    <nav class="flex items-center gap-0.5" aria-label="Pages">
+        {% if previous is defined %}
+            <a class="{{ item }} hover:bg-white/10" rel="prev" href="{{ path(route, query|merge({(pageParameterName): previous})) }}" aria-label="Previous"><twig:ux:icon name="lucide:chevron-left" class="size-4" /></a>
+        {% endif %}
+        {% if startPage > 1 %}<span class="{{ item }} opacity-50">…</span>{% endif %}
+        {% for p in pagesInRange %}
+            {% if p == current %}
+                <span class="{{ item }} bg-white text-neutral-950" aria-current="page">{{ p }}</span>
             {% else %}
-                <li class="page-item disabled">
-                    <span class="page-link">&laquo;&nbsp;</span>
-                </li>
+                <a class="{{ item }} hover:bg-white/10" href="{{ path(route, query|merge({(pageParameterName): p})) }}">{{ p }}</a>
             {% endif %}
-
-            {% if startPage > 1 %}
-
-                    <li class="page-item disabled">
-                        <span class="page-link">&hellip;</span>
-                    </li>
-
-            {% endif %}
-
-            {% for page in pagesInRange %}
-                {% if page != current %}
-                    <li class="page-item">
-                        <a class="page-link" href="{{ path(route, query|merge({(pageParameterName): page})) }}">{{ page }}</a>
-                    </li>
-                {% else %}
-                    <li class="page-item active">
-                        <span class="page-link">{{ page }}</span>
-                    </li>
-                {% endif %}
-
-            {% endfor %}
-
-            {% if pageCount > endPage %}
-                       <li class="page-item disabled">
-                            <span class="page-link">&hellip;</span>
-                        </li>
-
-            {% endif %}
-
-            {% if next is defined %}
-                <li class="page-item">
-                    <a class="page-link" rel="next" href="{{ path(route, query|merge({(pageParameterName): next})) }}">&nbsp;&raquo;</a>
-                </li>
-            {% else %}
-                <li  class="page-item disabled">
-                    <span class="page-link">&nbsp;&raquo;</span>
-                </li>
-            {% endif %}
-        </ul>
+        {% endfor %}
+        {% if pageCount > endPage %}<span class="{{ item }} opacity-50">…</span><span class="{{ item }} opacity-70">{{ pageCount }}</span>{% endif %}
+        {% if next is defined %}
+            <a class="{{ item }} hover:bg-white/10" rel="next" href="{{ path(route, query|merge({(pageParameterName): next})) }}" aria-label="Next"><twig:ux:icon name="lucide:chevron-right" class="size-4" /></a>
+        {% endif %}
     </nav>
 {% endif %}

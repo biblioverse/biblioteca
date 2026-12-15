@@ -1,0 +1,15 @@
+{# A form in a card: form, button_label (translation key), back (url, optional), formTheme (optional extra theme) #}
+<twig:Card class="w-full max-w-2xl">
+    <twig:Card:Content>
+        {% form_theme form with ['form/ui_layout.html.twig']|merge(formTheme is defined ? [formTheme] : []) %}
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <div class="flex gap-2 pt-2">
+                <twig:Button type="submit">{{ (button_label|default('generic.save'))|trans }}</twig:Button>
+                {% if back is defined and back %}
+                    <twig:Button as="a" variant="outline" href="{{ back }}">{{ 'generic.back'|trans }}</twig:Button>
+                {% endif %}
+            </div>
+        {{ form_end(form) }}
+    </twig:Card:Content>
+</twig:Card>

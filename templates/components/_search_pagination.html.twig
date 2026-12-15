@@ -2,24 +2,24 @@
 {% set last = pagination.lastPage ?? 1 %}
 {% if last > 1 %}
     {% set pages = [1, current - 2, current - 1, current, current + 1, current + 2, last]|filter(p => p >= 1 and p <= last)|reduce((carry, p) => p in carry ? carry : carry|merge([p]), [])|sort %}
-    <nav aria-label="{{ "generic.page"|trans }}" class="mt-4">
-        <ul class="pagination justify-content-center flex-wrap">
-            <li class="page-item {{ pagination.previousPage is null ? 'disabled' }}">
-                <button type="button" class="page-link" data-action="live#action click->search-state#scrollTop" data-live-action-param="goToPage" data-live-value-param="{{ current - 1 }}">{{ "generic.previous"|trans }}</button>
-            </li>
-            {% set previous = 0 %}
-            {% for p in pages %}
-                {% if p - previous > 1 %}
-                    <li class="page-item disabled"><span class="page-link">…</span></li>
-                {% endif %}
-                <li class="page-item {{ p == current ? 'active' }}" {{ p == current ? 'aria-current="page"' }}>
-                    <button type="button" class="page-link" data-action="live#action click->search-state#scrollTop" data-live-action-param="goToPage" data-live-value-param="{{ p }}">{{ p }}</button>
-                </li>
-                {% set previous = p %}
-            {% endfor %}
-            <li class="page-item {{ pagination.nextPage is null ? 'disabled' }}">
-                <button type="button" class="page-link" data-action="live#action click->search-state#scrollTop" data-live-action-param="goToPage" data-live-value-param="{{ current + 1 }}">{{ "generic.next"|trans }}</button>
-            </li>
-        </ul>
+    {% set item = 'inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg px-2 text-sm font-medium transition-colors' %}
+    <nav aria-label="{{ "generic.page"|trans }}" class="flex flex-wrap items-center justify-center gap-1">
+        <button type="button" class="{{ item }} hover:bg-muted disabled:pointer-events-none disabled:opacity-50" {{ pagination.previousPage is null ? 'disabled' }}
+                data-action="live#action click->search-state#scrollTop" data-live-action-param="goToPage" data-live-value-param="{{ current - 1 }}">
+            <twig:ux:icon name="lucide:chevron-left" class="size-4" />{{ "generic.previous"|trans }}
+        </button>
+        {% set previous = 0 %}
+        {% for p in pages %}
+            {% if p - previous > 1 %}
+                <span class="{{ item }} text-muted-foreground"><twig:ux:icon name="lucide:more-horizontal" class="size-4" /></span>
+            {% endif %}
+            <button type="button" class="{{ item }} tabular-nums {{ p == current ? 'border bg-background shadow-xs' : 'hover:bg-muted' }}" {{ p == current ? 'aria-current="page"' }}
+                    data-action="live#action click->search-state#scrollTop" data-live-action-param="goToPage" data-live-value-param="{{ p }}">{{ p }}</button>
+            {% set previous = p %}
+        {% endfor %}
+        <button type="button" class="{{ item }} hover:bg-muted disabled:pointer-events-none disabled:opacity-50" {{ pagination.nextPage is null ? 'disabled' }}
+                data-action="live#action click->search-state#scrollTop" data-live-action-param="goToPage" data-live-value-param="{{ current + 1 }}">
+            {{ "generic.next"|trans }}<twig:ux:icon name="lucide:chevron-right" class="size-4" />
+        </button>
     </nav>
 {% endif %}
