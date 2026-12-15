@@ -59,6 +59,7 @@ book.rating: Rating
 book.read-in-browser: Read in browser
 book.read-state: Read state
 book.readinglist-state: Reading list
+book.calculated-path: 'Calculated path'
 book.relocate: Relocate
 book.search-google-images: Search cover with Google Images
 book.serie: Serie

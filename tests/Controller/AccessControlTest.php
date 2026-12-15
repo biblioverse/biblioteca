@@ -115,6 +115,25 @@ class AccessControlTest extends WebTestCase
         }
     }
 
+    public function testBookFileActionsNeedAPostWithAToken(): void
+    {
+        $this->client->loginUser($this->getUser(UserFixture::USER_USERNAME));
+
+        foreach (['/books/relocate/1/files', '/books/extract-cover/1/fromFile'] as $url) {
+            $this->client->request(Request::METHOD_GET, $url);
+            self::assertResponseStatusCodeSame(405, $url);
+        }
+
+        // A form from another site has no valid token
+        $this->client->request(Request::METHOD_POST, '/books/relocate/1/files', ['_token' => 'forged']);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->request(Request::METHOD_POST, '/books/extract-cover/1/fromFile', ['_token' => 'forged']);
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'You are not allowed to edit this book');
+    }
+
     private function getUser(string $username): User
     {
         $user = static::getContainer()->get(UserRepository::class)->findOneBy(['username' => $username]);

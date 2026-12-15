@@ -406,13 +406,17 @@ class BookController extends AbstractController
         ]);
     }
 
-    #[Route('/relocate/{id}/files', name: 'app_book_relocate')]
+    #[Route('/relocate/{id}/files', name: 'app_book_relocate', methods: ['POST'])]
     public function relocate(Request $request, Book $book): Response
     {
+        if (!$this->isGranted(RelocationVoter::RELOCATE, $book)) {
+            throw $this->createAccessDeniedException('Book relocation is not allowed');
+        }
+        if (!$this->isCsrfTokenValid('relocate'.$book->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+
         try {
-            if (!$this->isGranted(RelocationVoter::RELOCATE, $book)) {
-                throw $this->createAccessDeniedException('Book relocation is not allowed');
-            }
             $book = $this->fileSystemManager->renameFiles($book);
             $this->entityManager->persist($book);
             $this->entityManager->flush();
@@ -421,7 +425,13 @@ class BookController extends AbstractController
             $this->addFlash('danger', 'Error during relocation: '.$e->getMessage());
         }
 
-        return $this->redirect($request->headers->get('referer') ?? '/');
+        // Back to the page of the button (only on this site), the book otherwise
+        $referer = (string) $request->headers->get('referer');
+        if (str_starts_with($referer, $request->getSchemeAndHttpHost().'/')) {
+            return $this->redirect($referer);
+        }
+
+        return $this->redirectToRoute('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()]);
     }
 
     private function updateProgression(Request $request, Book $book, User $user): JsonResponse

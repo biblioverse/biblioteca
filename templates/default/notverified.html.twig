@@ -96,9 +96,7 @@
                                     {{ component('BookEdit', {book: book}) }}
                                     {{ component('InlineEditVerified', {book: book}) }}
                                     {% if not book.verified and is_granted('RELOCATE', book) %}
-                                        <twig:Button as="a" variant="destructive" size="sm" href="{{ path('app_book_relocate', {id: book.id}) }}">
-                                            <twig:ux:icon name="lucide:folder-sync" />{{ "book.relocate"|trans }}
-                                        </twig:Button>
+                                        {{ include('book/_relocate_form.html.twig', {book: book}) }}
                                     {% endif %}
                                 </div>
                             </td>
