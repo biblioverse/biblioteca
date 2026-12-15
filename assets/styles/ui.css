@@ -198,6 +198,10 @@
     * {
         @apply border-border outline-ring/50;
     }
+    /* The Lucide icons set fill="none" on their paths: fill-current on the icon has to reach them (filled stars) */
+    svg.fill-current :where(path, circle, rect, polygon) {
+        fill: currentColor;
+    }
     body {
         @apply bg-background text-foreground antialiased;
     }

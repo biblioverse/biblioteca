@@ -49,7 +49,7 @@
                 {% endfor %}
             </div>
             {% if interaction is not null and interaction.rating > 0 %}
-                <div class="flex gap-0.5 text-primary" title="{{ interaction.rating }}/5">
+                <div class="flex gap-0.5 text-primary" title="{{ interaction.rating }}/5" data-book-rating="{{ interaction.rating }}">
                     {% for i in 1..interaction.rating %}<twig:ux:icon name="lucide:star" class="size-3 fill-current" />{% endfor %}
                 </div>
             {% endif %}
