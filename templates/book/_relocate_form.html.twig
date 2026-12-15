@@ -1,0 +1,7 @@
+{# Button moving the files of a book to their calculated path: book #}
+<form method="post" action="{{ path('app_book_relocate', {id: book.id}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('relocate' ~ book.id) }}">
+    <twig:Button type="submit" variant="destructive" size="sm">
+        <twig:ux:icon name="lucide:folder-sync" />{{ "book.relocate"|trans }}
+    </twig:Button>
+</form>
