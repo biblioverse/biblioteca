@@ -6,6 +6,7 @@ use App\Entity\Book;
 use App\Entity\BookInteraction;
 use App\Entity\User;
 use App\Enum\ReadStatus;
+use App\Service\BookFiles\SafeEbook;
 use Doctrine\ORM\EntityManagerInterface;
 use Kiwilan\Ebook\Ebook;
 use Psr\Log\LoggerInterface;
@@ -103,7 +104,7 @@ class BookProgressionService
         // Read from the file
         try {
             $file = $this->fileSystemManager->getBookFile($book);
-            $ebook = Ebook::read($file->getRealPath());
+            $ebook = SafeEbook::read($file->getRealPath());
             if ($ebook instanceof Ebook) {
                 $count = $ebook->getPagesCount();
                 $book->setPageNumber($count);
