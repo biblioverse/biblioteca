@@ -25,6 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route('/user/kobo')]
 class KoboDeviceController extends AbstractController
 {
+    private const int LOG_RECORDS_SHOWN = 200;
+
     public function __construct(
         #[Autowire(param: 'kernel.logs_dir')]
         protected string $kernelLogsDir,
@@ -179,13 +181,18 @@ class KoboDeviceController extends AbstractController
         try {
             $parser = new Parser($this->kernelLogsDir.'/kobo.'.$this->kernelEnvironment.'-'.date('Y-m-d').'.log');
 
-            $records = $parser->get();
+            $records = iterator_to_array($parser->get(), false);
         } catch (\Exception $e) {
             $this->addFlash('warning', $e->getMessage());
         }
 
+        // A day of synchronisation can log thousands of large records: show the latest ones
+        $total = count($records);
+        $records = array_slice(array_reverse($records), 0, self::LOG_RECORDS_SHOWN);
+
         return $this->render('kobodevice_user/logs.html.twig', [
             'records' => $records,
+            'total' => $total,
         ]);
     }
 }
