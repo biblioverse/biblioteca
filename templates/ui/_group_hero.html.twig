@@ -1,0 +1,31 @@
+{# Header of a series or author page.
+ # image, eyebrow (label above the title), title, subtitle (html), readBooks, hiddenBooks, inProgressBooks, total, coverHref (optional) #}
+<section class="relative -mx-4 -mt-4 overflow-hidden border-b md:-mt-6 lg:-mx-6">
+    <div class="absolute inset-0 scale-110 bg-cover bg-center opacity-25 blur-3xl dark:opacity-20" style="background-image: url('{{ image }}')"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-background/30 to-background"></div>
+    <div class="relative flex flex-col gap-6 px-4 py-8 sm:flex-row sm:items-end lg:px-6">
+        <a href="{{ coverHref|default('#') }}" class="w-32 shrink-0 self-center sm:self-auto lg:w-40">
+            <img src="{{ image }}" alt="" class="aspect-[2/3] w-full rounded-lg object-cover shadow-xl ring-1 ring-foreground/10">
+        </a>
+        <div class="flex min-w-0 flex-1 flex-col gap-3">
+            <span class="text-xs font-medium uppercase tracking-wide text-muted-foreground">{{ eyebrow }}</span>
+            <h2 class="text-balance text-3xl font-semibold tracking-tight lg:text-4xl">{{ title }}</h2>
+            {% if subtitle is defined and subtitle %}<div class="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">{{ subtitle|raw }}</div>{% endif %}
+            <div class="flex flex-wrap gap-2 pt-1">
+                <twig:Badge variant="secondary"><twig:ux:icon name="lucide:hourglass" />{{ 'books.stat.progress'|trans({'%count%': inProgressBooks}) }}</twig:Badge>
+                <twig:Badge variant="secondary"><twig:ux:icon name="lucide:circle-check" />{{ 'books.stat.read'|trans({'%count%': readBooks}) }}</twig:Badge>
+                {% if hiddenBooks > 0 %}
+                    <twig:Badge variant="outline"><twig:ux:icon name="lucide:eye-off" />{{ 'books.stat.hidden'|trans({'%count%': hiddenBooks}) }}</twig:Badge>
+                {% endif %}
+            </div>
+            {% set done = readBooks + hiddenBooks %}
+            {% set total = max(total, 1) %}
+            <div class="flex max-w-md flex-col gap-1.5 pt-1">
+                <div class="h-1.5 overflow-hidden rounded-full bg-foreground/10">
+                    <div class="h-full rounded-full bg-primary" style="width: {{ min(100, (done / total * 100)|round) }}%"></div>
+                </div>
+                <span class="text-xs text-muted-foreground">{{ 'books.reading.progress'|trans({'%read%': done, '%total%': total}) }}</span>
+            </div>
+        </div>
+    </div>
+</section>

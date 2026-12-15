@@ -51,11 +51,7 @@ class ProfileType extends AbstractType
                     'profile.form.theme.dark' => 'dark',
                 ],
             ])
-            ->add('submit', SubmitType::class, [
-                'attr' => [
-                    'class' => 'btn btn-primary',
-                ],
-            ])
+            ->add('submit', SubmitType::class)
             ->setAction($this->router->generate('app_user_profile'))
         ;
     }

@@ -1,15 +1,14 @@
 {# Facet value of the results page: `facet` (group) and `count` ({value, count, active}) #}
-<button type="button" class="facets__item {{ count.active ? 'facets__item--active' }}"
-        aria-pressed="{{ count.active ? 'true' : 'false' }}"
+<button type="button" aria-pressed="{{ count.active ? 'true' : 'false' }}"
+        class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors {{ count.active ? 'bg-primary/10 font-medium text-primary' : 'text-foreground/80 hover:bg-muted hover:text-foreground' }}"
         data-action="live#action"
         data-live-action-param="toggleFilter"
         data-live-field-param="{{ facet.field }}"
-        data-live-value-param="{{ count.value }}"
-    >
-    <span>{{ count.translate ? count.label|trans : count.label }}</span>
-    {% if count.count > 0 %}
-        <span class="badge rounded-pill {{ count.active ? 'text-bg-light' : 'text-bg-secondary' }}">
-            {{ count.count }} <span class="visually-hidden">{{ "search.records"|trans }}</span>
-        </span>
+        data-live-value-param="{{ count.value }}">
+    <span class="min-w-0 flex-1 truncate">{{ count.translate ? count.label|trans : count.label }}</span>
+    {% if count.active %}
+        <twig:ux:icon name="lucide:check" class="size-3.5 shrink-0" />
+    {% elseif count.count > 0 %}
+        <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ count.count }}<span class="sr-only"> {{ "search.records"|trans }}</span></span>
     {% endif %}
 </button>

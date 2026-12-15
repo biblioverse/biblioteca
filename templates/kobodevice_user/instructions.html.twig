@@ -1,60 +1,59 @@
-{% set open=open|default(false)%}
-{% set api_endpoint = url('kobo_api_endpoint', {'accessKey': token|default('TOKEN')})|trim('/', 'right') %}
-<div class="row">
-    <div class="col-md-12 mt-5">
-        <details {{open?'open':''}}>
-            <summary class="h3">{{ 'kobo.config.title'|trans }}</summary>
-
-            <ol>
-                <li>{{ 'kobo.config.step-plug'|trans }}</li>
-                <li>{{ 'kobo.config.step-find'|trans({file: '<code>.kobo/Kobo/Kobo eReader.conf</code>'})|raw }}</li>
-                {% if kobo is defined and kobo.id is not null %}
-                <li>
+{% set open = open|default(false) %}
+{% set api_endpoint = url('kobo_api_endpoint', {accessKey: token|default('TOKEN')})|trim('/', 'right') %}
+<details class="group/instructions w-full max-w-2xl rounded-xl border bg-card" {{ open ? 'open' }}>
+    <summary class="flex cursor-pointer list-none items-center gap-2 px-5 py-4 font-medium">
+        <twig:ux:icon name="lucide:chevron-right" class="size-4 transition-transform group-open/instructions:rotate-90" />
+        {{ 'kobo.config.title'|trans }}
+    </summary>
+    <div class="flex flex-col gap-5 border-t px-5 py-5 text-sm">
+        <ol class="flex list-decimal flex-col gap-3 ps-5 marker:text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:text-xs">
+            <li>{{ 'kobo.config.step-plug'|trans }}</li>
+            <li>{{ 'kobo.config.step-find'|trans({file: '<code>.kobo/Kobo/Kobo eReader.conf</code>'})|raw }}</li>
+            {% if kobo is defined and kobo.id is not null %}
+                <li class="flex flex-col gap-3">
                     {{ 'kobo.config.step-upload'|trans }}
-                    <form method="post" action="{{ path('app_kobodevice_user_config', {id: kobo.id}) }}" enctype="multipart/form-data" class="my-2">
+                    <form method="post" action="{{ path('app_kobodevice_user_config', {id: kobo.id}) }}" enctype="multipart/form-data" class="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4">
                         <input type="hidden" name="_token" value="{{ csrf_token('kobo_config' ~ kobo.id) }}">
-                        <input type="file" name="config" accept=".conf,text/plain" required class="form-control mb-2">
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="target" value="biblioteca" id="kobo-config-biblioteca" checked>
-                            <label class="form-check-label" for="kobo-config-biblioteca">{{ 'kobo.config.target-biblioteca'|trans }}</label>
-                        </div>
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" name="target" value="kobo" id="kobo-config-kobo">
-                            <label class="form-check-label" for="kobo-config-kobo">{{ 'kobo.config.target-kobo'|trans }}</label>
-                        </div>
-                        <button type="submit" class="btn btn-primary"><i class="bi bi-download"></i> {{ 'kobo.config.generate'|trans }}</button>
+                        <input type="file" name="config" accept=".conf,text/plain" required
+                               class="text-sm text-muted-foreground file:me-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-secondary-foreground">
+                        <label class="flex items-center gap-2"><input type="radio" name="target" value="biblioteca" class="size-4 accent-primary" checked>{{ 'kobo.config.target-biblioteca'|trans }}</label>
+                        <label class="flex items-center gap-2"><input type="radio" name="target" value="kobo" class="size-4 accent-primary">{{ 'kobo.config.target-kobo'|trans }}</label>
+                        <twig:Button type="submit" class="w-fit"><twig:ux:icon name="lucide:download" />{{ 'kobo.config.generate'|trans }}</twig:Button>
                     </form>
                 </li>
                 <li>{{ 'kobo.config.step-replace'|trans }}</li>
-                {% else %}
+            {% else %}
                 <li>{{ 'kobo.config.step-open-device'|trans }}</li>
-                {% endif %}
-                <li>{{ 'kobo.config.step-sync'|trans }}</li>
-            </ol>
+            {% endif %}
+            <li>{{ 'kobo.config.step-sync'|trans }}</li>
+        </ol>
 
-            <details>
-                <summary>{{ 'kobo.config.manual'|trans }}</summary>
-                <p class="mt-2">{{ 'kobo.config.manual-help'|trans }}</p>
-                <pre><code>[OneStoreServices]
+        <details class="group/manual rounded-lg border">
+            <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-medium">
+                <twig:ux:icon name="lucide:chevron-right" class="size-4 transition-transform group-open/manual:rotate-90" />{{ 'kobo.config.manual'|trans }}
+            </summary>
+            <div class="flex flex-col gap-2 border-t px-4 py-3">
+                <p class="text-muted-foreground">{{ 'kobo.config.manual-help'|trans }}</p>
+                <pre class="overflow-x-auto rounded-md bg-muted p-3 text-xs"><code>[OneStoreServices]
 ...
 api_endpoint={{ api_endpoint }}
 ...</code></pre>
-                {% if token is not defined %}
-                <p>{{ 'kobo.config.manual-token'|trans }}</p>
-                {% endif %}
-            </details>
-
-            <h3 class="mt-4">Known limitations</h3>
-            <ul>
-                <li>This is an experimental feature, only basic book syncing is currently supported.</li>
-                <li>
-                    The domain name <code>{{ app.request.getUriForPath("/") }}</code> must be protected with a valid HTTPS certificate and accessible from the internet.
-                </li>
-                <li>So far, you will not be able to access the books you bought via the Official store (Except if you revert the configuration on your Kobo).</li>
-                <li>Some features are known to be not working, or haven't been tested at all. Example: Bookmarks, Syncing Read progression, Syncing big collections, etc.</li>
-                <li>You need to explicitly "add a book in a specific shelf", and configure the shelf to be synced with your Kobo under <strong>Sync with Shelves</strong> from this admin panel. </li>
-            </ul>
+                {% if token is not defined %}<p class="text-muted-foreground">{{ 'kobo.config.manual-token'|trans }}</p>{% endif %}
+            </div>
         </details>
 
+        <twig:Alert>
+            <twig:ux:icon name="lucide:triangle-alert" />
+            <twig:Alert:Title>Known limitations</twig:Alert:Title>
+            <twig:Alert:Description>
+                <ul class="list-disc ps-4 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:text-xs">
+                    <li>This is an experimental feature, only basic book syncing is currently supported.</li>
+                    <li>The domain name <code>{{ app.request.getUriForPath('/') }}</code> must be protected with a valid HTTPS certificate and accessible from the internet.</li>
+                    <li>So far, you will not be able to access the books you bought via the Official store (Except if you revert the configuration on your Kobo).</li>
+                    <li>Some features are known to be not working, or haven't been tested at all. Example: Bookmarks, Syncing Read progression, Syncing big collections, etc.</li>
+                    <li>You need to explicitly "add a book in a specific shelf", and configure the shelf to be synced with your Kobo under <strong>Sync with Shelves</strong> from this admin panel.</li>
+                </ul>
+            </twig:Alert:Description>
+        </twig:Alert>
     </div>
-</div>
+</details>

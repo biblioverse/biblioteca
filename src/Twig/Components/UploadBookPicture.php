@@ -3,12 +3,14 @@
 namespace App\Twig\Components;
 
 use App\Entity\Book;
-use App\Service\BookFileSystemManager;
+use App\Security\Voter\BookVoter;
+use App\Service\BookFileSystemManagerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -26,31 +28,24 @@ class UploadBookPicture extends AbstractController
     #[LiveProp()]
     public Book $book;
 
-    #[LiveProp()]
-    public bool $isEditing = false;
-
     public ?string $flashMessage = null;
 
-    public function __construct(private readonly LoggerInterface $logger, private readonly BookFileSystemManager $fileSystemManager, private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly LoggerInterface $logger, private readonly BookFileSystemManagerInterface $fileSystemManager, private readonly EntityManagerInterface $entityManager)
     {
     }
 
     #[LiveAction]
-    public function activateEditing(): void
+    public function uploadFiles(Request $request): ?Response
     {
-        $this->isEditing = true;
-    }
+        $this->denyAccessUnlessGranted(BookVoter::EDIT, $this->book);
 
-    #[LiveAction]
-    public function uploadFiles(Request $request): void
-    {
         /** @var ?UploadedFile $symfonyFile */
         $symfonyFile = $request->files->getIterator()->current();
 
         if (null === $symfonyFile) {
-            $this->flashMessage = 'No file uploaded';
+            $this->flashMessage = 'book.cover.no-file';
 
-            return;
+            return null;
         }
 
         if (UPLOAD_ERR_OK === $symfonyFile->getError()) {
@@ -61,13 +56,15 @@ class UploadBookPicture extends AbstractController
 
             $this->entityManager->persist($book);
             $this->entityManager->flush();
-            $this->flashMessage = 'Successfully uploaded, please reload the page';
-            $this->isEditing = false;
+            $this->addFlash('success', 'book.cover.uploaded');
 
-            return;
+            // Reload the page so that the new cover shows everywhere on it
+            return $this->redirectToRoute('app_book', ['book' => $this->book->getId(), 'slug' => $this->book->getSlug()]);
         }
         $this->logger->info('Error in file ', ['error' => $symfonyFile->getErrorMessage()]);
 
         $this->flashMessage = $symfonyFile->getErrorMessage();
+
+        return null;
     }
 }

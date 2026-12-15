@@ -1,96 +1,65 @@
+{# Book edition (admins): a button opening a dialog with the book form #}
+{% set dialogId = 'book-edit-' ~ book.id %}
 <div{{ attributes }}>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#book-edit-{{ book.id }}" type="button"
-            data-toggle="tooltip" data-placement="bottom" >
-        <i class="bi bi-pencil"></i> {{ "book.edition"|trans }}
-    </button>
+    <twig:Dialog id="{{ dialogId }}">
+        <twig:Dialog:Trigger>
+            <twig:Button variant="outline" {{ ...dialog_trigger_attrs }}>
+                <twig:ux:icon name="lucide:pencil" />{{ "book.edition"|trans }}
+            </twig:Button>
+        </twig:Dialog:Trigger>
+        <twig:Dialog:Content class="max-h-[90svh] grid-rows-[auto_minmax(0,1fr)_auto] p-0 sm:max-w-4xl">
+            {% form_theme form 'form/ui_layout.html.twig' %}
+            <twig:Dialog:Header class="border-b px-6 py-4">
+                <twig:Dialog:Title class="pe-8">{{ book.title }}</twig:Dialog:Title>
+            </twig:Dialog:Header>
 
-    {% component BootstrapModal with {id: 'book-edit-'~book.id} %}
-        {% block modal_full_content %}
-            {# display: contents keeps header/body/footer direct flex children of .modal-content, so the scrollable dialog keeps the footer visible #}
-            {{ form_start(form,{attr: {
+            {{ form_start(form, {attr: {
                 'data-action': 'live#action:prevent',
                 'data-live-action-param': 'save',
-                autocomplete: "off",
-                style: 'display: contents',
+                autocomplete: 'off',
+                id: dialogId ~ '-form',
+                class: 'overflow-y-auto px-6 py-5',
             }}) }}
-
-            {{ parent() }}
-
-            {{ form_end(form) }}
-        {% endblock %}
-
-        {% block modal_header %}
-            <h5>{{ book.title }} </h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        {% endblock %}
-        {% block modal_body %}
-
-            <div class="BookEdit">
-                <div>
-                    {% if book.imageFilename is not null %}
-                        <a href="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('big') }}" target="_blank">
-                            <img class="w-100" src="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('thumb') }}" />
-                        </a>
-                    {% endif %}
-                </div>
-                <div class="BookEdit__form">
-
-                    {{ form_errors(form) }}
-                    {{ form_row(form.title) }}
-
-                    <div>
-                    {{ form_row(form.summary) }}
+                <div class="grid gap-6 md:grid-cols-[10rem_minmax(0,1fr)]">
+                    <div class="hidden md:block">
+                        {% if book.imageFilename is not null %}
+                            <a href="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('big') }}" target="_blank">
+                                <img class="w-full rounded-md shadow-sm ring-1 ring-foreground/10" src="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('thumb') }}" alt="" />
+                            </a>
+                        {% endif %}
                     </div>
-
-                    {{ form_row(form.authorsString) }}
-                    <div class="row">
-                        <div class="col-md-8">
+                    <div class="flex min-w-0 flex-col gap-4">
+                        {{ form_errors(form) }}
+                        {{ form_row(form.title) }}
+                        {{ form_row(form.summary) }}
+                        {{ form_row(form.authorsString) }}
+                        <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
                             {{ form_row(form.serie) }}
-                        </div>
-                        <div class="col-md-4">
                             {{ form_row(form.serieIndex) }}
                         </div>
-                    </div>
-                    <div>
                         {{ form_row(form.tagsString) }}
-                    </div>
-                    
-                    <hr>
-                    <div class="row">
-                        <div class="col-md-8">
+                        <twig:Separator />
+                        <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
                             {{ form_row(form.publisher) }}
-                        </div>
-                        <div class="col-md-4">
                             {{ form_row(form.publishDate) }}
                         </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-4">
+                        <div class="grid gap-4 sm:grid-cols-3">
                             {{ form_row(form.ageCategory) }}
-                        </div>
-                        <div class="col-md-4">
                             {{ form_row(form.pageNumber) }}
-                        </div>
-                        <div class="col-md-4">
                             {{ form_row(form.language) }}
                         </div>
+                        {{ form_rest(form) }}
                     </div>
-                    {{ form_rest(form) }}
+                </div>
+            {{ form_end(form) }}
 
+            <div class="flex flex-col gap-3 rounded-b-xl border-t bg-muted/50 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <span class="min-w-0 break-all text-xs text-muted-foreground">{{ 'book.book-path'|trans }}: <code>{{ book.bookPath }}{{ book.bookFilename }}</code></span>
+                <div class="flex shrink-0 gap-2">
+                    <twig:Button variant="outline" command="close" commandfor="dialog-{{ dialogId }}" data-action="click->dialog#close">{{ "book.form.close-without-saving"|trans }}</twig:Button>
+                    <twig:Button type="submit" form="{{ dialogId }}-form">{{ "book.form.save-book"|trans }}</twig:Button>
                 </div>
             </div>
-
-
-        {% endblock %}
-        {% block modal_footer %}
-            <span class="text-muted small text-break flex-grow-1" style="min-width: 0">{{ 'book.book-path'|trans }}: <code>{{ book.bookPath }}{{ book.bookFilename }}</code></span>
-            <div class="btn-group">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ "book.form.close-without-saving"|trans }}</button>
-                <button type="submit" class="btn btn-success">{{ "book.form.save-book"|trans }}</button>
-            </div>
-        {% endblock %}
-
-    {% endcomponent %}
-
+        </twig:Dialog:Content>
+    </twig:Dialog>
 </div>

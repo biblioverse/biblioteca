@@ -1,14 +1,25 @@
-{# templates/bundles/TwigBundle/Exception/error404.html.twig #}
-{% extends 'base.html.twig' %}
+{# Error page: no app shell, it may be the shell that failed #}
+{% extends 'ui/bare.html.twig' %}
 
-{% block title %}{{ status_text }}{% endblock %}
-{% block body %}
-    <h1>{{ "error.error-happened"|trans }}</h1>
-    <h2>{{ status_code }} {{ status_text }}</h2>
-    <h3>{{exception.message}}</h3>
-    <details>
-        <summary>{{ "error.stack-trace"|trans }}</summary>
-        {{ exception.traceAsString }}
-    </details>
+{% block title %}{{ status_code }} {{ status_text }}{% endblock %}
 
+{% block content %}
+    <div class="flex min-h-svh items-center justify-center p-4">
+        <div class="flex w-full max-w-lg flex-col items-center gap-4 text-center">
+            <span class="text-6xl font-semibold tracking-tight text-primary tabular-nums">{{ status_code }}</span>
+            <h1 class="text-xl font-semibold">{{ status_text }}</h1>
+            <p class="text-sm text-muted-foreground">{{ "error.error-happened"|trans }}</p>
+            {# Messages of server errors may show internals: only in debug #}
+            {% if exception.message is defined and exception.message and (status_code < 500 or app.debug) %}
+                <p class="w-full break-words rounded-lg border bg-muted/40 px-4 py-3 text-sm">{{ exception.message }}</p>
+            {% endif %}
+            <twig:Button as="a" href="{{ path('app_dashboard') }}"><twig:ux:icon name="lucide:house" />Biblioteca</twig:Button>
+            {% if app.debug %}
+                <details class="w-full text-start">
+                    <summary class="cursor-pointer text-xs text-muted-foreground">{{ "error.stack-trace"|trans }}</summary>
+                    <pre class="mt-2 max-h-96 overflow-auto rounded-lg bg-muted p-3 text-xs">{{ exception.traceAsString }}</pre>
+                </details>
+            {% endif %}
+        </div>
+    </div>
 {% endblock %}

@@ -314,7 +314,7 @@ export default class extends Controller {
                 .join('');
             const seeAll = data.found > 0
                 ? `<a href="${escapeHtml(data.allUrl)}" class="search-palette__result search-palette__result--all" role="option" data-all-results>
-                       <span class="search-palette__all-icon"><i class="bi bi-grid-3x3-gap"></i></span>
+                       <span class="search-palette__all-icon"><svg class="" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18m6-18v18"/></g></svg></span>
                        <span class="search-palette__result-body"><span class="search-palette__result-title">${escapeHtml(data.allLabel)}</span></span>
                        <span class="search-palette__badge">⇧ ↵</span>
                    </a>`
@@ -369,7 +369,7 @@ export default class extends Controller {
                         <span class="search-palette__result-title">${escapeHtml(book.title)}</span>
                         <span class="search-palette__result-meta">${escapeHtml(book.meta || '')}</span>
                     </span>
-                    <i class="bi bi-clock-history search-palette__badge"></i>
+                    <svg class="search-palette__badge" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5m4-1v5l4 2"/></g></svg>
                 </a>`).join('')}`;
         }
         this.resetSelection();

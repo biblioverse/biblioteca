@@ -20,7 +20,8 @@ Encore
      * Each entry will result in one JavaScript file (e.g. app.js)
      * and one CSS file (e.g. app.css) if your JavaScript imports CSS.
      */
-    .addEntry('app', './assets/app.js')
+    // Every page (templates/ui/bare.html.twig): Tailwind + shadcn kit, see assets/styles/ui.css
+    .addEntry('ui', './assets/ui.js')
     .addEntry('login', './assets/login.js')
     .addEntry('read-ebook', './assets/read-ebook.js')
 
@@ -62,7 +63,7 @@ Encore
     })
 
     // enables Sass/SCSS support
-    .enableSassLoader()
+    .enablePostCssLoader()
     // Enable vue.js
     .enableVueLoader(() => {}, { runtimeCompilerBuild: false })
 

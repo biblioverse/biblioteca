@@ -28,7 +28,6 @@ class UserType extends AbstractType
                 'multiple' => true,
                 'expanded' => true,
                 'label' => 'user.form.roles',
-                'translation_domain' => false,
             ])
             ->add('maxAgeCategory', EnumType::class, ['class' => AgeCategory::class, 'required' => false])
             ->add('language', ChoiceType::class, [

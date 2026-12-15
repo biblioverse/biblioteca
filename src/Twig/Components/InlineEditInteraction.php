@@ -43,6 +43,10 @@ class InlineEditInteraction extends AbstractController
     #[LiveProp()]
     public Book $book;
 
+    /** 'menu' (a dropdown, in lists) or 'panel' (visible controls, on the book page) */
+    #[LiveProp()]
+    public string $layout = 'menu';
+
     public ?string $flashMessage = null;
     public ?array $shelves = null;
 
@@ -70,6 +74,19 @@ class InlineEditInteraction extends AbstractController
         $shelves = $this->getCurrentUser()->getShelves()->toArray();
 
         return array_filter($shelves, static fn ($item) => $item->getQueryString() === null);
+    }
+
+    /**
+     * A static shelf of the current user (the id comes from the browser).
+     */
+    private function findUserShelf(int $id): Shelf
+    {
+        $shelf = $this->entityManager->getRepository(Shelf::class)->find($id);
+        if (!$shelf instanceof Shelf || $shelf->getUser() !== $this->getCurrentUser() || $shelf->isDynamic()) {
+            throw $this->createNotFoundException('Shelf not found');
+        }
+
+        return $shelf;
     }
 
     #[PostMount]
@@ -152,13 +169,7 @@ class InlineEditInteraction extends AbstractController
     #[LiveAction]
     public function addToShelf(#[LiveArg] int $shelf): void
     {
-        $shelfRepository = $this->entityManager->getRepository(Shelf::class);
-
-        $shelf = $shelfRepository->find($shelf);
-
-        if (null === $shelf) {
-            throw new \RuntimeException('Shelf not found');
-        }
+        $shelf = $this->findUserShelf($shelf);
 
         $this->book->addShelf($shelf);
 
@@ -172,13 +183,7 @@ class InlineEditInteraction extends AbstractController
     #[LiveAction]
     public function removeFromShelf(#[LiveArg] int $shelf): void
     {
-        $shelfRepository = $this->entityManager->getRepository(Shelf::class);
-
-        $shelf = $shelfRepository->find($shelf);
-
-        if (null === $shelf) {
-            throw new \RuntimeException('Shelf not found');
-        }
+        $shelf = $this->findUserShelf($shelf);
 
         $this->book->removeShelf($shelf);
 

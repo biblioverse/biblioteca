@@ -105,7 +105,7 @@ class SearchControllerTest extends WebTestCase
         $client = $this->createLoggedInClient();
         $client->request(Request::METHOD_GET, '/all', ['filterQuery' => 'authors:=`Homer` ']);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.results h5', '1 result');
+        self::assertSelectorTextContains('#search-results-count', '1 result');
         self::assertSelectorExists('.search-palette');
     }
 }

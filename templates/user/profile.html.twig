@@ -1,143 +1,138 @@
-{% extends themedTemplate('base.html.twig') %}
+{% extends 'ui/base.html.twig' %}
 
-{% block title %}
-    {{ "profile.my-profile"|trans }}
-{% endblock %}
+{% block title %}{{ "profile.my-profile"|trans }}{% endblock %}
 
 {% block body %}
+    {% set tabs = {
+        profile: {label: 'profile.my-profile'|trans, icon: 'lucide:user'},
+        kobo: {label: 'kobo.device.reader-settings'|trans, icon: 'lucide:tablet'},
+        ereader: {label: 'ereader_email.title'|trans, icon: 'lucide:mail'},
+        opds: {label: 'opds.access-settings'|trans, icon: 'lucide:rss'},
+        mcp: {label: 'mcp.title'|trans, icon: 'lucide:plug'},
+    } %}
+    <nav class="-mx-1 flex gap-1 overflow-x-auto border-b px-1" aria-label="{{ "profile.my-profile"|trans }}">
+        {% for key, item in tabs %}
+            <a href="{{ path('app_user_profile', key == 'profile' ? {} : {tab: key}) }}" {{ tab == key ? 'aria-current="page"' }}
+               class="-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors {{ tab == key ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
+                <twig:ux:icon name="{{ item.icon }}" class="size-4" />{{ item.label }}
+            </a>
+        {% endfor %}
+    </nav>
 
-<ul class="nav nav-pills">
-  <li class="nav-item">
-    <a class="nav-link {{ tab=='profile'?'active' }}"  href="{{ path('app_user_profile') }}">{{ "profile.my-profile"|trans }}</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link  {{ tab=='kobo'?'active' }}" href="{{ path('app_user_profile', {'tab':'kobo'}) }}">Kobo Reader Settings</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link  {{ tab=='ereader'?'active' }}" href="{{ path('app_user_profile', {'tab':'ereader'}) }}">{{'ereader_email.title'|trans|default('E-reader Emails')}}</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link  {{ tab=='opds'?'active' }}" href="{{ path('app_user_profile', {'tab':'opds'}) }}">{{'opds.access-settings'|trans}}</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link  {{ tab=='mcp'?'active' }}" href="{{ path('app_user_profile', {'tab':'mcp'}) }}">{{ 'mcp.title'|trans }}</a>
-  </li>
-</ul>
-
-    <div class="row">
-        <div class="col-md-8 offset-md-2">
-            {% if tab == 'kobo' %}
-                <div class="Card my-3">
-                    <div class="Card__title">
-                        <h3 class="Heading">{{ "kobo.device.reader-settings"|trans }}</h3>
-                    </div>
-                    <div class="Card__content">
-                        <table class="table table-bordered table-striped">
-                        {% for device in user.kobos %}
-                            <tr>
-                                <td>{{ device.name }}</td>
-                                <td>{{ device.accesskey }}</td>
-                                <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <a href="{{ path('app_kobodevice_user_edit', {'id':device.id}) }}">edit</a>
+    <div class="flex w-full max-w-3xl flex-col gap-6">
+        {% if tab == 'kobo' %}
+            <twig:Card>
+                <twig:Card:Header>
+                    <twig:Card:Title>{{ "kobo.device.reader-settings"|trans }}</twig:Card:Title>
+                </twig:Card:Header>
+                <twig:Card:Content class="flex flex-col gap-4">
+                    {% if user.kobos is not empty %}
+                        <ul class="divide-y rounded-lg border">
+                            {% for device in user.kobos %}
+                                <li class="flex items-center gap-3 px-4 py-3">
+                                    <twig:ux:icon name="lucide:tablet" class="size-4 shrink-0 text-muted-foreground" />
+                                    <div class="flex min-w-0 flex-1 flex-col">
+                                        <span class="truncate text-sm font-medium">{{ device.name }}</span>
+                                        <code class="truncate text-xs text-muted-foreground">{{ device.accesskey }}</code>
                                     </div>
-                                </td>
-                            </tr>
-
-                        {% endfor %}
-                        </table>
-                        <a href="{{ path('app_kobodevice_user_new') }}">{{ "kobo.device.create-new"|trans }}</a>
-                    </div>
-                </div>
-            {% elseif tab == 'ereader' %}
-                <div class="Card my-3">
-                    <div class="Card__title">
-                        <h3 class="Heading">{{ "ereader_email.title"|trans|default("E-reader Email Settings") }}</h3>
-                    </div>
-                    <div class="Card__content">
-                        <table class="table table-bordered table-striped">
-                            <thead>
-                                <tr>
-                                    <th>{{ "ereader_email.name"|trans|default("Name") }}</th>
-                                    <th>{{ "ereader_email.email"|trans|default("Email") }}</th>
-                                    <th>{{ "generic.actions"|trans|default("Actions") }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            {% for ereader_email in user.ereaderEmails %}
-                                <tr>
-                                    <td>{{ ereader_email.name }}</td>
-                                    <td>{{ ereader_email.email }}</td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm">
-                                            <a href="{{ path('app_ereader_email_edit', {'id': ereader_email.id}) }}" class="btn btn-sm btn-primary">{{ "generic.edit"|trans|default("Edit") }}</a>
-                                            <form method="post" action="{{ path('app_ereader_email_delete', {'id': ereader_email.id}) }}" onsubmit="return confirm('{{ "generic.confirm-delete"|trans|default("Are you sure you want to delete this item?") }}');" style="display: inline;">
-                                                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ ereader_email.id) }}">
-                                                <button type="submit" class="btn btn-sm btn-danger">{{ "generic.delete"|trans|default("Delete") }}</button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                            {% else %}
-                                <tr>
-                                    <td colspan="3">{{ "ereader_email.no-records"|trans|default("No e-reader email addresses configured.") }}</td>
-                                </tr>
+                                    <twig:Button as="a" variant="ghost" size="sm" href="{{ path('app_kobodevice_user_edit', {id: device.id}) }}">
+                                        <twig:ux:icon name="lucide:pencil" />{{ 'generic.edit'|trans }}
+                                    </twig:Button>
+                                </li>
                             {% endfor %}
-                            </tbody>
-                        </table>
-                        <a href="{{ path('app_ereader_email_new') }}" class="btn btn-primary">{{ "ereader_email.create-new"|trans|default("Add E-reader Email") }}</a>
-                    </div>
-                </div>
-            {% elseif tab == 'opds' %}
-                <div class="Card my-3">
-                    <div class="Card__title">
-                        <h3 class="Heading">{{ "opds.access-settings"|trans }}</h3>
-                    </div>
-                    <div class="Card__content">
-                        {% if opds_access is not null %}
-                            <strong>{{ opds_access.token }}</strong><br>
-                            <small>{{ 'opds.catalog'|trans }}: {{ url('opds_start',{'accessKey':opds_access.token}) }}</small>
-                            <form method="post" action="{{ path('app_opds_access_delete', {'id': opds_access.id}) }}" class="mt-1">
-                                <input type="hidden" name="_token" value="{{ csrf_token('opds_access_delete_' ~ opds_access.id) }}">
-                                <button type="submit" class="btn btn-sm btn-danger">Remove token</button>
-                            </form>
-                        {% else %}
-                            <a href="{{ path('app_opds_access_new') }}" class="btn btn-success">{{ "generic.create"|trans }}</a>
-                        {% endif %}
-
-                    </div>
-                </div>
-            {% elseif tab == 'mcp' %}
-                {% include 'user/_mcp_tokens.html.twig' %}
-            {%else%}
-                {{ form_start(form) }}
-                <div class="Card my-3">
-                    <div class="Card__title">
-                        <h3 class="Heading">{{ 'profile.user-information'|trans }}</h3>
-                    </div>
-                    <div class="Card__content">
+                        </ul>
+                    {% endif %}
+                    <twig:Button as="a" variant="outline" class="w-fit" href="{{ path('app_kobodevice_user_new') }}">
+                        <twig:ux:icon name="lucide:plus" />{{ "kobo.device.create-new"|trans }}
+                    </twig:Button>
+                </twig:Card:Content>
+            </twig:Card>
+        {% elseif tab == 'ereader' %}
+            <twig:Card>
+                <twig:Card:Header>
+                    <twig:Card:Title>{{ "ereader_email.title"|trans }}</twig:Card:Title>
+                </twig:Card:Header>
+                <twig:Card:Content class="flex flex-col gap-4">
+                    {% if user.ereaderEmails is not empty %}
+                        <ul class="divide-y rounded-lg border">
+                            {% for ereader_email in user.ereaderEmails %}
+                                <li class="flex items-center gap-3 px-4 py-3">
+                                    <twig:ux:icon name="lucide:mail" class="size-4 shrink-0 text-muted-foreground" />
+                                    <div class="flex min-w-0 flex-1 flex-col">
+                                        <span class="truncate text-sm font-medium">{{ ereader_email.name }}</span>
+                                        <span class="truncate text-xs text-muted-foreground">{{ ereader_email.email }}</span>
+                                    </div>
+                                    <twig:Button as="a" variant="ghost" size="icon-sm" href="{{ path('app_ereader_email_edit', {id: ereader_email.id}) }}" aria-label="{{ "generic.edit"|trans }}" title="{{ "generic.edit"|trans }}">
+                                        <twig:ux:icon name="lucide:pencil" />
+                                    </twig:Button>
+                                    <form method="post" action="{{ path('app_ereader_email_delete', {id: ereader_email.id}) }}" onsubmit="return confirm('{{ "generic.confirm-delete"|trans|e('js') }}');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ ereader_email.id) }}">
+                                        <twig:Button type="submit" variant="ghost" size="icon-sm" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="{{ "generic.delete"|trans }}" title="{{ "generic.delete"|trans }}">
+                                            <twig:ux:icon name="lucide:trash-2" />
+                                        </twig:Button>
+                                    </form>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-sm text-muted-foreground">{{ "ereader_email.no-records"|trans }}</p>
+                    {% endif %}
+                    <twig:Button as="a" variant="outline" class="w-fit" href="{{ path('app_ereader_email_new') }}">
+                        <twig:ux:icon name="lucide:plus" />{{ "ereader_email.create-new"|trans }}
+                    </twig:Button>
+                </twig:Card:Content>
+            </twig:Card>
+        {% elseif tab == 'opds' %}
+            <twig:Card>
+                <twig:Card:Header>
+                    <twig:Card:Title>{{ "opds.access-settings"|trans }}</twig:Card:Title>
+                </twig:Card:Header>
+                <twig:Card:Content class="flex flex-col gap-4">
+                    {% if opds_access is not null %}
+                        <div class="flex flex-col gap-1.5">
+                            <span class="text-xs text-muted-foreground">{{ 'opds.catalog'|trans }}</span>
+                            <input type="text" id="opds-catalog-url" readonly value="{{ url('opds_start', {accessKey: opds_access.token}) }}" onclick="this.select()"
+                                   class="h-9 w-full rounded-lg border bg-muted/40 px-3 font-mono text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                        </div>
+                        <form method="post" action="{{ path('app_opds_access_delete', {id: opds_access.id}) }}" onsubmit="return confirm('{{ "generic.are-you-sure"|trans|e('js') }}');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('opds_access_delete_' ~ opds_access.id) }}">
+                            <twig:Button type="submit" variant="destructive" size="sm"><twig:ux:icon name="lucide:trash-2" />Remove token</twig:Button>
+                        </form>
+                    {% else %}
+                        <form method="post" action="{{ path('app_opds_access_new') }}">
+                            <twig:Button type="submit" class="w-fit"><twig:ux:icon name="lucide:plus" />{{ "generic.create"|trans }}</twig:Button>
+                        </form>
+                    {% endif %}
+                </twig:Card:Content>
+            </twig:Card>
+        {% elseif tab == 'mcp' %}
+            {{ include('user/_mcp_tokens.html.twig') }}
+        {% else %}
+            {% form_theme form 'form/ui_layout.html.twig' %}
+            {{ form_start(form) }}
+                <twig:Card>
+                    <twig:Card:Header><twig:Card:Title>{{ 'profile.user-information'|trans }}</twig:Card:Title></twig:Card:Header>
+                    <twig:Card:Content class="flex flex-col gap-4">
                         {{ form_row(form.plainPassword) }}
                         {{ form_row(form.language) }}
-                    </div>
-                </div>
-                <div class="Card my-3">
-                    <div class="Card__title">
-                        <h3 class="Heading">{{ 'profile.customize'|trans }}</h3>
-                    </div>
-                    <div class="Card__content">
-                        {{ form_row(form.displaySeries) }}
-                        {{ form_row(form.displayAuthors) }}
-                        {{ form_row(form.displayTags) }}
-                        {{ form_row(form.displayPublishers) }}
-                        {{ form_row(form.displayTimeline) }}
-                        {{ form_row(form.displayAllBooks) }}
+                    </twig:Card:Content>
+                </twig:Card>
+                <twig:Card>
+                    <twig:Card:Header><twig:Card:Title>{{ 'profile.customize'|trans }}</twig:Card:Title></twig:Card:Header>
+                    <twig:Card:Content class="flex flex-col gap-4">
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            {{ form_row(form.displaySeries) }}
+                            {{ form_row(form.displayAuthors) }}
+                            {{ form_row(form.displayTags) }}
+                            {{ form_row(form.displayPublishers) }}
+                            {{ form_row(form.displayTimeline) }}
+                            {{ form_row(form.displayAllBooks) }}
+                        </div>
                         {{ form_row(form.theme) }}
-                    </div>
-                </div>
-
+                    </twig:Card:Content>
+                </twig:Card>
                 {{ form_rest(form) }}
-                {{ form_end(form) }}
-            {%endif%}
-        </div>
+            {{ form_end(form) }}
+        {% endif %}
     </div>
 {% endblock %}

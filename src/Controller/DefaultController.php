@@ -2,10 +2,12 @@
 
 namespace App\Controller;
 
+use App\Entity\User;
 use App\Enum\ReadStatus;
 use App\Repository\BookInteractionRepository;
 use App\Repository\BookRepository;
 use App\Service\BookFileSystemManagerInterface;
+use App\Service\ReadingStatsService;
 use App\Service\Search\SearchHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -16,13 +18,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class DefaultController extends AbstractController
 {
-    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionRepository $bookInteractionRepository, private readonly SearchHelper $helper, private readonly BookFileSystemManagerInterface $bookFileSystemManager, private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionRepository $bookInteractionRepository, private readonly SearchHelper $helper, private readonly BookFileSystemManagerInterface $bookFileSystemManager, private readonly EntityManagerInterface $entityManager, private readonly ReadingStatsService $readingStatsService)
     {
     }
 
     #[Route('/', name: 'app_dashboard')]
     public function index(): Response
     {
+        $user = $this->getUser();
         $exts = $this->bookRepository->countBooks(false);
         $types = $this->bookRepository->countBooks(true);
         $reading = $this->bookInteractionRepository->getStartedBooks();
@@ -64,6 +67,7 @@ class DefaultController extends AbstractController
             'readlist' => $readList,
             'booksInSeries' => $booksInSeries,
             'inspiration' => $inspiration,
+            'stats' => $user instanceof User ? $this->readingStatsService->getStats($user) : null,
         ]);
     }
 

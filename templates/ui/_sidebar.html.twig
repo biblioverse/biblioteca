@@ -1,0 +1,121 @@
+{# The main and user menus (src/Menu/MenuBuilder.php) rendered with the shadcn sidebar (inset variant, as in the dashboard-01 block) #}
+{%- set mainMenu = knp_menu_get('main') -%}
+{%- set userMenu = knp_menu_get('user') -%}
+{%- set groups = mainMenu.children|filter(i => i.displayed and i.extra('header')) -%}
+{#- Administration is pinned to the bottom of the sidebar -#}
+{%- set bottomGroup = mainMenu.children['admin_divider'] ?? null -%}
+
+
+<twig:Sidebar variant="inset" collapsible="icon" label="Biblioteca">
+    <twig:Sidebar:Header>
+        <twig:Sidebar:Menu>
+            <twig:Sidebar:MenuItem>
+                <twig:Sidebar:MenuButton as="a" href="{{ path('app_dashboard') }}" tooltip="Biblioteca" class="h-10">
+                    <span class="flex aspect-square size-7 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground group-data-[collapsible=icon]:size-8">
+                        <twig:ux:icon name="lucide:book-open" class="size-4" />
+                    </span>
+                    <span class="truncate text-base font-semibold">Biblioteca</span>
+                </twig:Sidebar:MenuButton>
+            </twig:Sidebar:MenuItem>
+        </twig:Sidebar:Menu>
+    </twig:Sidebar:Header>
+
+    <twig:Sidebar:Content>
+        {% if app.user %}
+            {# Quick actions: search (primary), and adding books for librarians #}
+            <twig:Sidebar:Group>
+                <twig:Sidebar:GroupContent>
+                    <twig:Sidebar:Menu>
+                        <twig:Sidebar:MenuItem class="flex items-center gap-2">
+                            <twig:Sidebar:MenuButton tooltip="{{ 'search.open-palette'|trans }}"
+                                                     class="js-search-palette-open min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground">
+                                <twig:ux:icon name="lucide:search" />
+                                <span>{{ 'search.open-palette'|trans }}</span>
+                            </twig:Sidebar:MenuButton>
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <twig:Button as="a" href="{{ path('app_book_consume') }}" size="icon" variant="outline"
+                                             class="size-8 shrink-0 group-data-[collapsible=icon]:hidden"
+                                             title="{{ 'menu.addbooks'|trans }}" aria-label="{{ 'menu.addbooks'|trans }}">
+                                    <twig:ux:icon name="lucide:cloud-upload" />
+                                </twig:Button>
+                            {% endif %}
+                        </twig:Sidebar:MenuItem>
+                    </twig:Sidebar:Menu>
+                </twig:Sidebar:GroupContent>
+            </twig:Sidebar:Group>
+        {% endif %}
+
+        {% for group in groups|filter(g => g.name != 'admin_divider') %}
+            <twig:Sidebar:Group>
+                <twig:Sidebar:GroupLabel>{{ group.label|trans }}</twig:Sidebar:GroupLabel>
+                {% set action = group.extra('action') %}
+                {% if action %}
+                    <a href="{{ path(action.route) }}" title="{{ action.label|trans }}" aria-label="{{ action.label|trans }}"
+                       class="absolute end-3 top-3.5 flex aspect-square w-5 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden [&>svg]:size-4">
+                        <twig:ux:icon name="{{ action.icon|lucide }}" />
+                    </a>
+                {% endif %}
+                <twig:Sidebar:GroupContent>
+                    {{ include('ui/_sidebar_items.html.twig', {group: group}) }}
+                </twig:Sidebar:GroupContent>
+            </twig:Sidebar:Group>
+        {% endfor %}
+
+        {% if bottomGroup and bottomGroup.displayed %}
+            <twig:Sidebar:Group class="mt-auto">
+                <twig:Sidebar:GroupLabel>{{ bottomGroup.label|trans }}</twig:Sidebar:GroupLabel>
+                <twig:Sidebar:GroupContent>
+                    {{ include('ui/_sidebar_items.html.twig', {group: bottomGroup}) }}
+                </twig:Sidebar:GroupContent>
+            </twig:Sidebar:Group>
+        {% endif %}
+    </twig:Sidebar:Content>
+
+    {% if userMenu.hasChildren %}
+        {% set initials = userMenu.label|slice(0, 2)|upper %}
+        {% set roleLabel = is_granted('ROLE_ADMIN') ? 'menu.admin'|trans : 'profile.my-profile'|trans %}
+        <twig:Sidebar:Footer>
+            <twig:Sidebar:Menu>
+                <twig:Sidebar:MenuItem>
+                    <twig:DropdownMenu id="nav-user" side="right" align="end" class="block w-full">
+                        <twig:DropdownMenu:Trigger>
+                            <twig:Sidebar:MenuButton {{ ...dropdown_menu_trigger_attrs }} size="lg"
+                                                     class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
+                                <twig:Avatar class="size-8 rounded-lg">
+                                    <twig:Avatar:Fallback class="rounded-lg bg-sidebar-primary/15 text-sidebar-primary">{{ initials }}</twig:Avatar:Fallback>
+                                </twig:Avatar>
+                                <span class="grid flex-1 text-start text-sm leading-tight">
+                                    <span class="truncate font-medium">{{ userMenu.label }}</span>
+                                    <span class="truncate text-xs text-muted-foreground">{{ roleLabel }}</span>
+                                </span>
+                                <twig:ux:icon name="lucide:ellipsis-vertical" class="ms-auto size-4" />
+                            </twig:Sidebar:MenuButton>
+                        </twig:DropdownMenu:Trigger>
+                        <twig:DropdownMenu:Content class="w-56 rounded-lg">
+                            <twig:DropdownMenu:Label class="p-0 font-normal">
+                                <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+                                    <twig:Avatar class="size-8 rounded-lg">
+                                        <twig:Avatar:Fallback class="rounded-lg bg-primary/15 text-primary">{{ initials }}</twig:Avatar:Fallback>
+                                    </twig:Avatar>
+                                    <span class="grid flex-1 leading-tight">
+                                        <span class="truncate font-medium text-foreground">{{ userMenu.label }}</span>
+                                        <span class="truncate text-xs text-muted-foreground">{{ roleLabel }}</span>
+                                    </span>
+                                </div>
+                            </twig:DropdownMenu:Label>
+                            <twig:DropdownMenu:Separator />
+                            {% for item in userMenu.children %}
+                                {% if item.extra('divider') %}<twig:DropdownMenu:Separator />{% endif %}
+                                <twig:DropdownMenu:Item as="a" href="{{ item.uri }}">
+                                    <twig:ux:icon name="{{ item.extra('icon')|lucide }}" />
+                                    {{ item.label|trans }}
+                                </twig:DropdownMenu:Item>
+                            {% endfor %}
+                        </twig:DropdownMenu:Content>
+                    </twig:DropdownMenu>
+                </twig:Sidebar:MenuItem>
+            </twig:Sidebar:Menu>
+        </twig:Sidebar:Footer>
+    {% endif %}
+    <twig:Sidebar:Rail />
+</twig:Sidebar>

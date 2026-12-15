@@ -1,28 +1,19 @@
-<span {{ attributes.defaults(stimulus_controller('inline-edit')) }}>
-    {% if isEditing and is_granted('EDIT', book) %}
-        <div class="btn-group mt-2">
-
-            <input type="file" name="cover" accept="image/png, image/jpeg, image/webp" class="form-control"/>
-            <button data-action="live#action" class="btn btn-sm btn-outline-primary" data-live-action-param="files|uploadFiles">
-                {{ 'book.upload-cover'|trans }}
-            </button>
+{# Upload of a new cover: the page reloads once it is saved #}
+<div {{ attributes.defaults(stimulus_controller('inline-edit')) }}>
+    {% if is_granted('EDIT', book) %}
+        <div class="flex flex-col gap-2">
+            <label class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 has-[input:focus-visible]:border-primary">
+                <twig:ux:icon name="lucide:cloud-upload" class="size-6" />
+                <span>{{ 'book.cover.upload-hint'|trans }}</span>
+                <input type="file" name="cover" accept="image/png, image/jpeg, image/webp"
+                       class="w-full max-w-64 text-xs text-muted-foreground file:me-2 file:rounded-md file:border-0 file:bg-secondary file:px-2 file:py-1 file:text-xs file:font-medium file:text-secondary-foreground"/>
+            </label>
+            <twig:Button data-action="live#action" data-live-action-param="files|uploadFiles">
+                <twig:ux:icon name="lucide:upload" />{{ 'book.upload-cover'|trans }}
+            </twig:Button>
         </div>
-    {% elseif is_granted('EDIT', book) %}
-
-        <button
-            data-action="live#action"
-            data-live-action-param="activateEditing"
-            class="btn btn-sm btn-primary"
-            title="{{ "book.upload-cover-title"|trans }}"
-        >
-            <i class="bi bi-upload"></i><br />
-            {{ 'book.upload-cover'|trans }}
-        </button>
-
     {% endif %}
     {% if flashMessage %}
-        <div class="alert alert-danger mt-3">
-             {{ flashMessage }}
-            </div>
+        <p class="mt-2 text-xs text-destructive" role="alert">{{ flashMessage|trans }}</p>
     {% endif %}
-</span>
+</div>

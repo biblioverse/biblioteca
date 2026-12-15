@@ -1,0 +1,47 @@
+{#
+ # Layout of the app: sidebar, header and page. Pages extend it and fill the blocks title, actions (header buttons) and body.
+ #}
+{% extends 'ui/bare.html.twig' %}
+
+{% block title %}{% endblock %}
+{% block actions %}{% endblock %}
+{% block body %}{% endblock %}
+
+{% block content %}
+    {#- Blocks cannot live inside component tags: render them first -#}
+    {#- (capture form: the result stays marked as safe HTML) -#}
+    {%- set page_title %}{{ block('title') }}{% endset -%}
+    {%- set page_actions %}{{ block('actions') }}{% endset -%}
+    {%- set page_body %}{{ block('body') }}{% endset -%}
+    <twig:Sidebar:Provider id="app-sidebar" style="--sidebar-width: 17rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem; --header-height: 3.5rem;">
+        {{ include('ui/_sidebar.html.twig') }}
+
+        <twig:Sidebar:Inset class="min-w-0">
+            <header class="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-1 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:rounded-t-xl lg:gap-2 lg:px-6">
+                <twig:Sidebar:Trigger class="-ms-1">
+                    <twig:ux:icon name="lucide:panel-left" />
+                </twig:Sidebar:Trigger>
+                <twig:Separator orientation="vertical" class="mx-2 data-vertical:h-4 data-vertical:self-auto" />
+                <h1 class="truncate text-base font-medium">{{ page_title }}</h1>
+
+                <div class="ms-auto flex items-center gap-2">
+                    {{ page_actions }}
+                    <button type="button"
+                            class="js-search-palette-open inline-flex h-8 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-sm text-muted-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground whitespace-nowrap md:w-64"
+                            aria-label="{{ 'search.open-palette'|trans }}">
+                        <twig:ux:icon name="lucide:search" class="size-4" />
+                        <span class="hidden truncate md:inline">{{ 'search.search-for'|trans }}</span>
+                        <span class="ms-auto hidden md:inline-flex [&_kbd]:pointer-events-none [&_kbd]:inline-flex [&_kbd]:h-5 [&_kbd]:min-w-5 [&_kbd]:items-center [&_kbd]:justify-center [&_kbd]:rounded-sm [&_kbd]:bg-muted [&_kbd]:px-1 [&_kbd]:text-xs [&_kbd]:font-medium" data-search-palette-shortcut></span>
+                    </button>
+                </div>
+            </header>
+
+            <div id="js-main" class="@container/main flex flex-1 flex-col gap-6 px-4 py-4 md:gap-8 md:py-6 lg:px-6">
+                {{ page_body }}
+            </div>
+        </twig:Sidebar:Inset>
+    </twig:Sidebar:Provider>
+
+    {{ include('ui/search/_palette.html.twig') }}
+    {{ include('ui/_flashes.html.twig') }}
+{% endblock %}

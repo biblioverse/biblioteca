@@ -1,19 +1,16 @@
-<span {{ attributes.defaults(stimulus_controller('inline-edit')) }}>
+<span {{ attributes.defaults(stimulus_controller('inline-edit')|merge({class: 'inline-flex items-center gap-2'})) }}>
     {% if is_granted('EDIT', book) %}
-        <form onsubmit="return false">
-            <div class="form-check form-switch">
-              <input class="form-check-input" type="checkbox" role="switch"
-                     data-action="live#action"
-                     data-model="book.verified"
-                     data-live-action-param="prevent|save"
-                     autofocus
-                     id="book_{{ book.id }}_verified"
-              >
-              <label class="form-check-label" for="book_{{ book.id }}_verified">{{ "book.verified"|trans }}</label>
-            </div>
+        <form onsubmit="return false" class="inline-flex">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium" for="book_{{ book.id }}_verified">
+                <twig:Switch id="book_{{ book.id }}_verified"
+                             :checked="book.verified"
+                             data-action="live#action"
+                             data-live-action-param="toggle" />
+                {{ "book.verified"|trans }}
+            </label>
         </form>
     {% endif %}
     {% if flashMessage %}
-        <i class="bi bi-hourglass-split alert-remove"></i>
+        <span class="alert-remove inline-block size-3 animate-spin rounded-full border-2 border-current border-e-transparent text-muted-foreground"></span>
     {% endif %}
 </span>

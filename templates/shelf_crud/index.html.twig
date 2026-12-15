@@ -1,46 +1,47 @@
-{% extends 'base.html.twig' %}
+{% extends 'ui/base.html.twig' %}
 
 {% block title %}{{ "shelf.my-shelves"|trans }}{% endblock %}
 
 {% block body %}
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>{{ "shelf.name"|trans }}</th>
-                <th>{{ "shelf.parameters"|trans }}</th>
-                <th>{{ "shelf.actions"|trans }}</th>
-            </tr>
-        </thead>
-        <tbody>
+    <div class="flex max-w-4xl flex-col gap-4">
         {% for shelf in shelves %}
-            <tr>
-                <td><strong>{{ shelf.name }}</strong></td>
-                <td>
-                    {% if shelf.queryString is not null %}
-                        {{ "shelf.query"|trans }}: <code>{{ shelf.queryString }}</code><br>
-                        {{ "shelf.filters"|trans }}: <code>{{ shelf.queryFilter }}</code><br>
-                        {{ "shelf.order"|trans }}: <code>{{ shelf.queryOrder }}</code>
+            {% set dynamic = shelf.queryString is not null %}
+            <twig:Card class="flex-row items-start gap-4 px-4 py-4">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <twig:ux:icon name="{{ dynamic ? 'lucide:funnel' : 'lucide:library-big' }}" class="size-4" />
+                </span>
+                <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <a href="{{ path('app_shelf', {slug: shelf.slug}) }}" class="w-fit font-medium hover:underline">{{ shelf.name }}</a>
+                    {% if dynamic %}
+                        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+                            <dt class="text-muted-foreground">{{ "shelf.query"|trans }}</dt><dd><code class="break-all">{{ shelf.queryString ?: '*' }}</code></dd>
+                            {% if shelf.queryFilter %}<dt class="text-muted-foreground">{{ "shelf.filters"|trans }}</dt><dd><code class="break-all">{{ shelf.queryFilter }}</code></dd>{% endif %}
+                            {% if shelf.queryOrder %}<dt class="text-muted-foreground">{{ "shelf.order"|trans }}</dt><dd><code class="break-all">{{ shelf.queryOrder }}</code></dd>{% endif %}
+                        </dl>
                     {% else %}
-                        Manual
+                        <span class="text-xs text-muted-foreground">Manual · {{ shelf.books|length }} books</span>
                     {% endif %}
-                </td>
-                <td>
-                    <div class="input-group input-group-sm">
-                        <a href="{{ path('app_shelf_crud_edit', {'id': shelf.id}) }}" class="btn btn-primary btn-sm">{{ "generic.edit"|trans }}</a>
-                        <form method="post" action="{{ path('app_shelf_crud_delete', {'id': shelf.id}) }}" class="d-inline" onsubmit="return confirm('{{ "generic.are-you-sure"|trans }}?')">
-                            <input type="hidden" name="_token" value="{{ csrf_token('shelf_delete_' ~ shelf.id) }}">
-                            <button type="submit" class="btn btn-danger btn-sm">{{ "generic.delete"|trans }}</button>
-                        </form>
-                    </div>
-                </td>
-            </tr>
+                </div>
+                <div class="flex shrink-0 gap-1">
+                    <twig:Button as="a" variant="ghost" size="icon-sm" href="{{ path('app_shelf_crud_edit', {id: shelf.id}) }}" aria-label="{{ "generic.edit"|trans }}" title="{{ "generic.edit"|trans }}">
+                        <twig:ux:icon name="lucide:pencil" />
+                    </twig:Button>
+                    <form method="post" action="{{ path('app_shelf_crud_delete', {id: shelf.id}) }}" onsubmit="return confirm('{{ "generic.are-you-sure"|trans }}?')">
+                        <input type="hidden" name="_token" value="{{ csrf_token('shelf_delete_' ~ shelf.id) }}">
+                        <twig:Button type="submit" variant="ghost" size="icon-sm" class="text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label="{{ "generic.delete"|trans }}" title="{{ "generic.delete"|trans }}">
+                            <twig:ux:icon name="lucide:trash-2" />
+                        </twig:Button>
+                    </form>
+                </div>
+            </twig:Card>
         {% else %}
-            <tr>
-                <td colspan="5">{{ "shelf.no-shelves-found"|trans }}</td>
-            </tr>
+            <twig:Empty class="flex-none border border-dashed">
+                <twig:Empty:Header>
+                    <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:library-big" /></twig:Empty:Media>
+                    <twig:Empty:Description>{{ "shelf.no-shelves-found"|trans }}</twig:Empty:Description>
+                </twig:Empty:Header>
+            </twig:Empty>
         {% endfor %}
-        </tbody>
-    </table>
-    {{ component('AddNewShelf',{'user':app.user,'shelf':null}) }}
-
+        {{ component('AddNewShelf', {user: app.user, shelf: null}) }}
+    </div>
 {% endblock %}

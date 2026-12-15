@@ -70,6 +70,11 @@ class LabelTranslationFormExtension extends AbstractTypeExtension
             return;
         }
 
+        // The options of an expanded choice are values, not fields: they keep their choice label
+        if ($form->getParent()?->getConfig()->getOption('expanded') === true) {
+            return;
+        }
+
         $prefix = $options['label_translation_prefix'];
         if (!$form->isRoot()) {
             $prefix = $form->getRoot()->getConfig()->getOption('label_translation_prefix');

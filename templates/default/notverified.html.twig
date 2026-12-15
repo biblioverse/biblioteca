@@ -1,128 +1,111 @@
-{% extends themedTemplate('base.html.twig') %}
+{% extends 'ui/base.html.twig' %}
 
-{% block title %} {{ "notverified.all-books"|trans }} {% endblock %}
+{% block title %}{{ "notverified.all-books"|trans }}{% endblock %}
+
+{% macro sortLink(label, field, currentSort, currentOrder) %}
+    {% set order = currentSort == field and currentOrder == 'asc' ? 'desc' : 'asc' %}
+    <a href="{{ path('app_notverified', {sort: field, order: order}) }}" {{ currentSort == field ? ('data-sort-order="' ~ currentOrder ~ '"')|raw }}
+       class="inline-flex items-center gap-1 hover:text-foreground {{ currentSort == field ? 'text-foreground' }}">
+        {{ label }}
+        {% if currentSort == field %}<twig:ux:icon name="{{ currentOrder == 'asc' ? 'lucide:chevron-up' : 'lucide:chevron-down' }}" class="size-3.5" />{% endif %}
+    </a>
+{% endmacro %}
+
 {% block body %}
-
-    {% if books|length==0 %}
-        <div class="alert alert-success">
-            {{ "notverified.all-books-have-been-verified"|trans }}
-        </div>
+    {% if books|length == 0 %}
+        <twig:Empty class="flex-none border border-dashed py-16">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:badge-check" /></twig:Empty:Media>
+                <twig:Empty:Title>{{ "notverified.all-books-have-been-verified"|trans }}</twig:Empty:Title>
+            </twig:Empty:Header>
+        </twig:Empty>
     {% else %}
-    <div class="Card mb-3">
-        <div class="Card__title">
-            <h2 class="Heading Heading--sm">{{ "notverified.batch-edit-all-books-in-the-list"|trans }}</h2>
-        </div>
-        <div class="Card__content">
-            {{ component('InlineEditMultiple', {books: books, field:'authors', fieldValue:[]}) }}
-            {{ component('InlineEditMultiple', {books: books, field:'serie', fieldValue:[]}) }}
-            {{ component('InlineEditMultiple', {books: books, field:'tags', fieldValue:[]}) }}
-            {{ component('InlineEditMultiple', {books: books, field:'ageCategory', fieldValue:[]}) }}
-    
-            <form method="post" action="{{ path('app_notverified') }}" class="d-inline">
-                <input type="hidden" name="_token" value="{{ csrf_token('notverified_action') }}">
-                {% if books|length>0 and is_granted('RELOCATE', books|first) %}
-                <button type="submit" name="action" value="relocate" class="btn btn-sm btn-outline-danger">{{ "notverified.relocate-all-books"|trans }}</button>
-                {% endif %}
-                <button type="submit" name="action" value="extract" class="btn btn-sm btn-outline-danger">{{ "notverified.extract-all-covers"|trans }}</button>
-                <button type="submit" name="action" value="validate" class="btn btn-sm btn-outline-danger">{{ "notverified.mark-all-as-validated"|trans }}</button>
-            </form>
-        </div>
-    </div>
+        <twig:Card>
+            <twig:Card:Header>
+                <twig:Card:Title>{{ "notverified.batch-edit-all-books-in-the-list"|trans }}</twig:Card:Title>
+            </twig:Card:Header>
+            <twig:Card:Content class="flex flex-col gap-4">
+                <div class="flex flex-wrap gap-2">
+                    {{ component('InlineEditMultiple', {books: books, field:'authors', fieldValue:[]}) }}
+                    {{ component('InlineEditMultiple', {books: books, field:'serie', fieldValue:[]}) }}
+                    {{ component('InlineEditMultiple', {books: books, field:'tags', fieldValue:[]}) }}
+                    {{ component('InlineEditMultiple', {books: books, field:'ageCategory', fieldValue:[]}) }}
+                </div>
+                <form method="post" action="{{ path('app_notverified') }}" class="flex flex-wrap gap-2 border-t pt-4">
+                    <input type="hidden" name="_token" value="{{ csrf_token('notverified_action') }}">
+                    {% if is_granted('RELOCATE', books|first) %}
+                        <twig:Button type="submit" variant="destructive" name="action" value="relocate"><twig:ux:icon name="lucide:folder-sync" />{{ "notverified.relocate-all-books"|trans }}</twig:Button>
+                    {% endif %}
+                    <twig:Button type="submit" variant="destructive" name="action" value="extract"><twig:ux:icon name="lucide:file-image" />{{ "notverified.extract-all-covers"|trans }}</twig:Button>
+                    <twig:Button type="submit" variant="destructive" name="action" value="validate"><twig:ux:icon name="lucide:badge-check" />{{ "notverified.mark-all-as-validated"|trans }}</twig:Button>
+                </form>
+            </twig:Card:Content>
+        </twig:Card>
 
-    <h2 class="Heading Heading--lg mb-3">
-        {{ "notverified.books"|trans }}
-    </h2>
-    {% if books|length>=100 %}
-        <div class="alert alert-warning">
-            {{ "notverified.only-the-first-100-books-are-displayed"|trans }}
+        {% if books|length >= 100 %}
+            <twig:Alert>
+                <twig:ux:icon name="lucide:info" />
+                <twig:Alert:Description>{{ "notverified.only-the-first-100-books-are-displayed"|trans }}</twig:Alert:Description>
+            </twig:Alert>
+        {% endif %}
+
+        <div class="overflow-hidden rounded-xl border bg-card">
+            <table class="w-full text-sm">
+                <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
+                    <tr>
+                        <th class="w-20 px-4 py-2.5"></th>
+                        <th class="px-4 py-2.5 text-start font-medium">
+                            <span class="inline-flex flex-wrap gap-3">
+                                {{ _self.sortLink('book.title'|trans, 'title', currentSort, currentOrder) }}
+                                {{ _self.sortLink('Serie', 'serie', currentSort, currentOrder) }}
+                                {{ _self.sortLink('Path', 'path', currentSort, currentOrder) }}
+                            </span>
+                        </th>
+                        <th class="w-48 px-4 py-2.5"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% for book in books %}
+                        <tr class="align-top transition-colors hover:bg-muted/30">
+                            <td class="px-4 py-3">
+                                {% if book.imageFilename is not null %}
+                                    <a href="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('big') }}" target="_blank">
+                                        <img class="aspect-[2/3] w-14 rounded object-cover shadow-sm ring-1 ring-foreground/10" src="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('thumb') }}" alt="" loading="lazy" />
+                                    </a>
+                                {% else %}
+                                    <form method="post" action="{{ path('app_extractCover', {id: book.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('extract_cover' ~ book.id) }}">
+                                        <button type="submit" class="flex aspect-[2/3] w-14 cursor-pointer flex-col items-center justify-center gap-1 rounded border-2 border-dashed text-center text-[10px] text-muted-foreground hover:text-foreground">
+                                            <twig:ux:icon name="lucide:file-image" class="size-4" />{{ 'book.cover.extract'|trans }}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                            <td class="flex min-w-0 flex-col gap-1 px-4 py-3">
+                                <a class="font-medium hover:underline" href="{{ path('app_book', {book: book.id, slug: book.slug}) }}">{{ book.title }}</a>
+                                <span class="text-muted-foreground">
+                                    {% for author in book.authors %}<a href="{{ filter_book_url({authors: author}) }}" class="hover:text-foreground">{{ author }}</a>{{ not loop.last ? ', ' }}{% endfor %}
+                                    {% if book.serie is not null %} · {{ book.serie }} #{{ book.serieIndex }}{% endif %}
+                                    {% if book.ageCategory is not null %} · {{ book.ageCategory.label|trans }}{% endif %}
+                                </span>
+                                {{ component('FieldGuesser', {book: book}) }}
+                                <code class="w-fit break-all rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{{ book.bookPath }}{{ book.bookFilename }}</code>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="flex flex-col items-start gap-2">
+                                    {{ component('BookEdit', {book: book}) }}
+                                    {{ component('InlineEditVerified', {book: book}) }}
+                                    {% if not book.verified and is_granted('RELOCATE', book) %}
+                                        <twig:Button as="a" variant="destructive" size="sm" href="{{ path('app_book_relocate', {id: book.id}) }}">
+                                            <twig:ux:icon name="lucide:folder-sync" />{{ "book.relocate"|trans }}
+                                        </twig:Button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     {% endif %}
-        <table class="table-striped table table-bordered table-hover">
-            <tr>
-                {# sorting of properties based on query components #}
-                <th style="width:90px">
-                </th>
-                <th>
-                    {% set titleOrder = currentSort == 'title' and currentOrder == 'asc' ? 'desc' : 'asc' %}
-                    <a href="{{ path('app_notverified', {'sort': 'title', 'order': titleOrder}) }}" class="text-decoration-none">
-                        {{ 'book.title'|trans }}
-                        {% if currentSort == 'title' %}
-                            <i class="bi bi-chevron-{{ currentOrder == 'asc' ? 'up' : 'down' }}"></i>
-                        {% endif %}
-                    </a>
-                    |
-                    {% set serieOrder = currentSort == 'serie' and currentOrder == 'asc' ? 'desc' : 'asc' %}
-                    <a href="{{ path('app_notverified', {'sort': 'serie', 'order': serieOrder}) }}" class="text-decoration-none">
-                        Serie
-                        {% if currentSort == 'serie' %}
-                            <i class="bi bi-chevron-{{ currentOrder == 'asc' ? 'up' : 'down' }}"></i>
-                        {% endif %}
-                    </a>
-                    |
-                    {% set pathOrder = currentSort == 'path' and currentOrder == 'asc' ? 'desc' : 'asc' %}
-                    <a href="{{ path('app_notverified', {'sort': 'path', 'order': pathOrder}) }}" class="text-decoration-none">
-                        Path
-                        {% if currentSort == 'path' %}
-                            <i class="bi bi-chevron-{{ currentOrder == 'asc' ? 'up' : 'down' }}"></i>
-                        {% endif %}
-                    </a>
-                </th>
-                <th style="width:90px"></th>
-            </tr>
-
-            {% for book in books %}
-                <tr>
-                    <td>
-
-                        {% if book.imageFilename is not null %}
-                            <a href="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('big') }}" target="_blank">
-                                <img class="w-100" src="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('thumb') }}" />
-                            </a>
-                        {% else %}
-                            <a href="{{ path('app_extractCover', { 'id':book.id }) }}" >Get Cover</a>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <div>
-                        <a class="h4" href="{{ path('app_book', {'book':book.id, 'slug':book.slug}) }}">{{ book.title }}</a>
-                        </div>
-                        <div>
-                        {% for author in book.authors %}
-                        <a href="{{ filter_book_url({'authors': author}) }}" class="text-decoration-none text-secondary">
-                            <i class="bi bi-person-fill"></i>&nbsp;{{ author }}
-                        </a>
-                        {% endfor %}
-                        </div>
-                        <div>
-                            {{ book.serie }}
-
-                            {% if book.serie is not null %}
-                                #{{ book.serieIndex }}
-                            {% endif %}
-                            {{ component('FieldGuesser',{'book':book}) }}
-                        </div>
-                        <div>
-                            {% if book.ageCategory is not null %}
-                                {{ book.ageCategory.label|trans }}
-                            {% endif %}
-                        </div>
-
-                        <code>{{ book.bookPath }}{{ book.bookFilename }}</code>
-                    </td>
-                    <td>
-                        <div class="my-1">
-                            {{ component('BookEdit', {book: book}) }}
-                        </div>
-                        {{ component('InlineEditVerified',{'book':book}) }}
-                        {% if not book.verified and is_granted('RELOCATE', book) %}
-                            <a href="{{ path('app_book_relocate', {'id':book.id}) }}" class="btn btn-sm btn-outline-danger">{{ "book.relocate"|trans }}</a>
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-        </table>
-    {% endif %}
-
 {% endblock %}
-
-

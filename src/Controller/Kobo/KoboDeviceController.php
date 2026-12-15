@@ -138,10 +138,11 @@ class KoboDeviceController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/reset-sync-token', name: 'app_kobodevice_reset_sync_token')]
+    #[Route('/{id}/reset-sync-token', name: 'app_kobodevice_reset_sync_token', methods: ['POST'])]
     public function resetSyncToken(Request $request, KoboDevice $koboDevice): Response
     {
-        if (!$this->isGranted('EDIT', $koboDevice)) {
+        if (!$this->isGranted('EDIT', $koboDevice)
+            || !$this->isCsrfTokenValid('kobo_reset_sync_token'.$koboDevice->getId(), $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('You don\'t have permission to edit this koboDevice');
         }
 

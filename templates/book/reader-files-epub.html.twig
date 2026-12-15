@@ -1,7 +1,8 @@
-{% extends themedTemplate('bare.html.twig') %}
+{% extends 'ui/bare.html.twig' %}
 {% set isDark = isDark|default(false) %}
 
-{% block title %}{{ book.authors|first }} {% if book.serie is not null %}> {{ book.serie }} #{{ book.serieIndex }} {% endif %}> {{ book.title }}{% endblock %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block body_class %}{{ isDark ? 'bg-black' : 'bg-white' }}{% endblock %}
 {% block javascripts %}
     {{ encore_entry_script_tags('read-ebook') }}
     {{ parent() }}
@@ -20,7 +21,9 @@
          data-css="{{ block('readercss')|e('html_attr') }}"
          data-background-color="{{ isDark ? '#000' : '#fff' }}"
          data-back-url="{{ backUrl }}">
-        <a href="{{ file }}">{{ "book.loading-book"|trans }}</a>
+        <a href="{{ file }}" class="flex min-h-svh items-center justify-center gap-2 text-sm text-muted-foreground">
+            <span class="inline-block size-4 animate-spin rounded-full border-2 border-current border-e-transparent"></span>{{ "book.loading-book"|trans }}
+        </a>
     </div>
 {% endblock %}
 

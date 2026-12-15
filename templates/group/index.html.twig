@@ -1,45 +1,55 @@
-{% extends themedTemplate('base.html.twig') %}
+{% extends 'ui/base.html.twig' %}
 
-{% block title %}{{ type }} - {{ letter }}{% endblock %}
+{% set typeLabels = {serie: 'menu.series', authors: 'menu.authors', tags: 'menu.tags', publisher: 'menu.publishers'} %}
+{% set typeIcons = {serie: 'lucide:layers', authors: 'lucide:user', tags: 'lucide:tag', publisher: 'lucide:building-2'} %}
+
+{% block title %}{{ (typeLabels[type] ?? type)|trans }}{% endblock %}
 
 {% block body %}
+    <div class="flex flex-col gap-4">
+        <form method="get" class="flex max-w-md gap-2">
+            <div class="relative flex-1">
+                <twig:ux:icon name="lucide:search" class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <twig:Input type="search" name="search" id="search" class="h-9 ps-9" placeholder="{{ "group.filter-placeholder"|trans }}" value="{{ search }}" />
+            </div>
+            <twig:Button type="submit" variant="secondary" size="lg">{{ 'group.search'|trans }}</twig:Button>
+        </form>
 
-    <div class="count">
-        {{ type }} - {{ letter|upper }}
+        <nav class="flex flex-wrap gap-1" aria-label="Letter">
+            {% for other_letter in 'a'..'z' %}
+                <a href="{{ path('app_groups', {type: type, letter: other_letter}) }}"
+                   class="inline-flex size-8 items-center justify-center rounded-md text-sm font-medium uppercase transition-colors {{ other_letter == letter and search == '' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground' }}">{{ other_letter }}</a>
+            {% endfor %}
+        </nav>
     </div>
 
-    <form method="get" class="form-inline my-2">
-        <div class="input-group">
-            <input type="text" name="search" id="search" class="form-control" placeholder="{{ "group.filter-placeholder"|trans }}" value="{{ search }}">
-            <button type="submit" class="btn btn-primary">{{ 'group.search'|trans }}</button>
-        </div>
-    </form>
-
-    <div class="btn-group btn-group-sm">
-    {% for other_letter in "a".."z" %}
-        <a href="{{ path('app_groups', {'type':type, 'letter': other_letter}) }}" class="btn {{ other_letter==letter?'btn-primary':'btn-outline-primary' }}">{{ other_letter|upper }}</a>
-    {% endfor %}
-    </div>
-        <ul class="list-unstyled my-3">
+    {% if group|length > 0 %}
+        <ul class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {% for item in group %}
-                {% set status = ((item.booksFinished/(item.bookCount+0.00001))*100)|round %}
-                {% set class = status==100?'success':(status>0?'warning':'') %}
-                <li class="px-3">
-                    {% set params = { (type): item.item } %}
-                    <a href="{{ filter_book_url(params) }}" class="text-decoration-none">
-                        {% if type=='author' %}
-                            {% set icon='person-fill' %}
-                        {% elseif type=='serie' %}
-                            {% set icon='list-ol' %}
-                        {% else %}
-                            {% set icon='tag-fill' %}
-                        {% endif %}
-                        <i class="bi bi-{{ icon }}"></i> {{ item.item }}
-                        <span class="text-{{ class }} px-2">{{ item.booksFinished }}/{{ item.bookCount }}</span>
+                {% set percent = ((item.booksFinished / max(item.bookCount, 1)) * 100)|round %}
+                <li class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-card px-3 py-2.5 transition-colors hover:bg-muted/40">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        <twig:ux:icon name="{{ typeIcons[type] ?? 'lucide:tag' }}" class="size-4" />
+                    </span>
+                    <a href="{{ filter_book_url({(type): item.item}) }}" class="flex min-w-0 flex-1 flex-col gap-1">
+                        <span class="truncate text-sm font-medium">{{ item.item }}</span>
+                        <span class="flex items-center gap-2 text-xs text-muted-foreground">
+                            <span class="tabular-nums">{{ item.booksFinished }}/{{ item.bookCount }}</span>
+                            <span class="h-1 w-16 overflow-hidden rounded-full bg-foreground/10">
+                                <span class="block h-full rounded-full {{ percent == 100 ? 'bg-primary' : 'bg-primary/60' }}" style="width: {{ percent }}%"></span>
+                            </span>
+                        </span>
                     </a>
-                    {{ component('InlineEditGroup', {'existingValue':item.item,'fieldValue':item.item, 'field':type}) }}
+                    {{ component('InlineEditGroup', {existingValue: item.item, fieldValue: item.item, field: type}) }}
                 </li>
             {% endfor %}
         </ul>
-
+    {% else %}
+        <twig:Empty class="flex-none border border-dashed">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon"><twig:ux:icon name="{{ typeIcons[type] ?? 'lucide:tag' }}" /></twig:Empty:Media>
+                <twig:Empty:Description>{{ 'search.no-results'|trans }}</twig:Empty:Description>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% endif %}
 {% endblock %}

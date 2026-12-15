@@ -1,50 +1,61 @@
-{% extends 'bare.html.twig' %}
+{% extends 'ui/bare.html.twig' %}
 
 {% block title %}{{ "login.login"|trans }}{% endblock %}
 
 {% block javascripts %}
+    {{ parent() }}
     {{ encore_entry_script_tags('login') }}
 {% endblock %}
 
 {% block content %}
-    <div class="LoginMasonry">
+    {# Blurred wall of covers behind the card (assets/login.js) #}
+    <div class="LoginMasonry" aria-hidden="true">
         <div class="LoginMasonry__inner" id="login_masonry"></div>
     </div>
+    <div class="absolute inset-0 bg-background/60 backdrop-blur-xl"></div>
 
-    <div class="LoginOverlay"></div>
+    <div class="relative flex min-h-svh items-center justify-center p-4">
+        <twig:Card class="w-full max-w-sm shadow-xl">
+            <twig:Card:Header class="items-center text-center">
+                <span class="mx-auto mb-2 flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                    <twig:ux:icon name="lucide:book-open" class="size-5" />
+                </span>
+                <twig:Card:Title class="text-xl">Biblioteca</twig:Card:Title>
+                <twig:Card:Description>{{ 'login.please-sign-in'|trans({}, 'security') }}</twig:Card:Description>
+            </twig:Card:Header>
+            <twig:Card:Content>
+                <form method="post" class="flex flex-col gap-4">
+                    {% if error %}
+                        <twig:Alert variant="destructive">
+                            <twig:ux:icon name="lucide:circle-alert" />
+                            <twig:Alert:Description>{{ error.messageKey|trans(error.messageData, 'security') }}</twig:Alert:Description>
+                        </twig:Alert>
+                    {% endif %}
 
-    <div class="LoginCardContainer">
-        <div class="LoginCard">
-            <form method="post" class="p-4">
-                {% if error %}
-                    <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
-                {% endif %}
+                    {% if app.user %}
+                        <p class="text-sm text-muted-foreground">
+                            {{ 'logged.in.as'|trans({}, 'security') }} {{ app.user.username }}, <a href="{{ path('app_logout') }}" class="text-primary hover:underline">{{ 'logout'|trans({}, 'security') }}</a>
+                        </p>
+                    {% endif %}
 
-                {% if app.user %}
-                    <div class="mb-3">
-                        {{ 'logged.in.as'|trans({}, 'security') }} {{ app.user.username }}, <a href="{{ path('app_logout') }}">{{ 'logout'|trans({}, 'security') }}</a>
+                    <div class="grid gap-1.5">
+                        <twig:Label for="inputEmail">{{ 'login.username'|trans({}, 'security') }}</twig:Label>
+                        <twig:Input type="text" value="{{ last_username }}" name="_username" id="inputEmail" class="h-9" required autofocus autocomplete="username" />
                     </div>
-                {% endif %}
+                    <div class="grid gap-1.5">
+                        <twig:Label for="inputPassword">{{ 'login.password'|trans({}, 'security') }}</twig:Label>
+                        <twig:Input type="password" name="_password" id="inputPassword" class="h-9" required autocomplete="current-password" />
+                    </div>
 
-                <h1 class="h3 mb-3 font-weight-normal">{{ 'login.please-sign-in'|trans({}, 'security') }}</h1>
-                <label for="inputEmail">{{ 'login.username'|trans({}, 'security') }}</label>
-                <input type="text" value="{{ last_username }}" name="_username" id="inputEmail" class="form-control" required autofocus>
-                <label for="inputPassword">{{ 'login.password'|trans({}, 'security') }}</label>
-                <input type="password" name="_password" id="inputPassword" class="form-control" required>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-
-                <div class="checkbox mb-3">
-                    <label>
-                        <input type="checkbox" name="_remember_me"> {{ 'login.remember-me'|trans({}, 'security') }}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="_remember_me" class="size-4 accent-primary"> {{ 'login.remember-me'|trans({}, 'security') }}
                     </label>
-                </div>
 
-                <button class="btn btn-lg btn-primary" id="sign-in" type="submit">
-                    {{ 'sign.in'|trans({}, 'security') }}
-                </button>
-            </form>
-        </div>
+                    <twig:Button type="submit" size="lg" id="sign-in" class="w-full">{{ 'sign.in'|trans({}, 'security') }}</twig:Button>
+                </form>
+            </twig:Card:Content>
+        </twig:Card>
     </div>
-
 {% endblock %}

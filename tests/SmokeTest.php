@@ -74,6 +74,10 @@ class SmokeTest extends WebTestCase
                 $client->followRedirect();
             }
             self::assertResponseIsSuccessful($url);
+            // The page body must be rendered as HTML, not escaped as text by the layout
+            if (str_starts_with((string) $client->getResponse()->headers->get('Content-Type'), 'text/html')) {
+                self::assertGreaterThan(0, $client->getCrawler()->filter('#js-main > *')->count(), $url.': empty or escaped page body');
+            }
         }
     }
 

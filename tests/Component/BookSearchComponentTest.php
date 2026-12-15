@@ -69,7 +69,7 @@ class BookSearchComponentTest extends KernelTestCase
         self::assertSame(['authors' => ['Homer']], $this->getFilters($testComponent));
         $html = $testComponent->render()->toString();
         self::assertStringContainsString('1 result', $html);
-        self::assertStringContainsString('search__chip', $html);
+        self::assertStringContainsString('data-search-chip', $html);
 
         // Values of the same facet are OR-ed
         $testComponent->call('toggleFilter', ['field' => 'authors', 'value' => 'Bram Stoker']);
@@ -103,7 +103,7 @@ class BookSearchComponentTest extends KernelTestCase
         // Authors and series matching the query are shown above the books
         $testComponent->set('query', 'dickens');
         $html = $testComponent->render()->toString();
-        self::assertStringContainsString('search__group-card', $html);
+        self::assertStringContainsString('data-search-group-card', $html);
         self::assertStringContainsString('Charles <mark>Dickens</mark>', $html);
     }
 

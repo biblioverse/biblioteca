@@ -1,0 +1,17 @@
+{%- props
+    ## integer The progress percentage (0-100).
+    value = 0
+-%}
+<div
+    data-slot="progress"
+    role="progressbar"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="{{ value }}"
+    {{ attributes.defaults({class: 'relative flex h-1 w-full items-center overflow-x-hidden rounded-full bg-muted'|tailwind_classes}) }}
+>
+    {#- The width is an SVG attribute, not an inline style, so a Content-Security-Policy without 'unsafe-inline' in style-src keeps it -#}
+    <svg data-slot="progress-indicator" class="block size-full" aria-hidden="true" focusable="false">
+        <rect width="{{ value }}%" height="100%" class="fill-primary transition-all" />
+    </svg>
+</div>
