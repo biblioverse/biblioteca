@@ -303,7 +303,7 @@ menu.series-cleanup: 'Series cleanup'
 menu.shelves: Shelves
 menu.tags: Tags
 menu.classification: 'Classification'
-menu.thema: 'Tags and Thema'
+menu.thema: 'Classify books'
 menu.timeline: Your timeline
 menu.useradmin: Users
 notverified.all-books-have-been-verified: All books have been verified!
@@ -477,29 +477,32 @@ shelf.order: Order
 shelf.parameters: Parameters
 shelf.query: Query
 shelf.shelves: Shelves
-thema.applied: 'Applied to every book'
-thema.apply: "{count, plural, one {Apply to # book} other {Apply to # books}}"
+thema.all-books: 'All books'
+thema.all-classified: 'Every book is classified.'
 thema.classified: 'Classified books'
 thema.codes: 'Thema codes'
-thema.codes-for: 'Thema codes for {tag}'
 thema.codes-placeholder: 'Search a code by name (crime, manga, France…) or pick a suggestion'
 thema.credit: 'Thema {version} © EDItEUR, the international subject classification of the book trade.'
 thema.facet: 'Classification'
 thema.field: 'Classification (Thema)'
 thema.field-help: 'Subjects first (the first one is the main subject), then place, period or audience qualifiers. Search by name or code.'
-thema.find-tag: 'Find a tag'
+thema.find-book: 'Title, author or series'
 thema.import: 'Import Thema'
 thema.import-failed: 'The Thema codes could not be imported.'
 thema.imported: '{count} Thema codes imported'
-thema.intro: 'Thema is the subject classification of the book trade: hierarchical subjects (Fiction › Crime › Police procedural) and qualifiers for place, period and audience. Map your tags to Thema codes to classify the books that have them.'
-thema.map-tags: 'Tags to map'
-thema.map-tags-hint: 'Choose the codes of a tag and save: books added or tagged later get them too. Apply them to the books that already have the tag.'
+thema.intro: 'Thema is the subject classification of the book trade: hierarchical subjects (Fiction › Crime › Police procedural) and qualifiers for place, period and audience. Give each book its codes; the codes of the other books of its series and of its authors are suggested. AI clients connected through MCP can do it too (classify_books prompt).'
+thema.no-match: 'No book matches.'
 thema.not-imported: 'The Thema codes are not imported yet'
 thema.not-imported-help: 'Biblioteca downloads them from EDItEUR (Thema {version}, English and French). This can also be done with the thema:import command.'
-thema.remove-tag: 'Remove the tag from the books'
+thema.saved: '{count, plural, one {Book classified} other {# books classified}}'
+thema.show-classified: 'Include classified books'
+thema.suggested-by-author: '{count, plural, one {used by # book of the author} other {used by # books of the author}}'
+thema.suggested-by-serie: '{count, plural, one {used by # book of the series} other {used by # books of the series}}'
 thema.suggestions: 'Suggestions:'
-thema.tags: 'Tags'
-thema.title: 'Map tags to Thema'
+thema.title: 'Classify books'
+thema.to-classify: 'To classify'
+thema.unclassified: 'Books to classify'
+thema.whole-serie: '{count, plural, one {Also the other unclassified book of the series} other {Also the # other unclassified books of the series}}'
 timeline.empty: 'No finished books yet'
 timeline.empty-hint: 'Books you mark as finished appear here, by month.'
 timeline.loading: 'Loading…'

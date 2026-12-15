@@ -28,6 +28,7 @@ class LucideIconExtension
         'collection-fill' => 'layers',
         'envelope-fill' => 'mail',
         'feather' => 'feather',
+        'list-checks' => 'list-checks',
         'person-gear' => 'user-cog',
         'diagram-3' => 'network',
         'folder-sync' => 'folder-sync',
