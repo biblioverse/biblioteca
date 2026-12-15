@@ -1,0 +1,117 @@
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ 'relocation.title'|trans }}{% endblock %}
+
+{% block actions %}
+    <twig:Button as="a" variant="outline" size="sm" href="{{ path('app_relocation', {rescan: 1}) }}" data-relocation-rescan>
+        <twig:ux:icon name="lucide:rotate-ccw" />{{ 'relocation.rescan'|trans }}
+    </twig:Button>
+{% endblock %}
+
+{% block body %}
+    {% set token = csrf_token('relocation') %}
+    {% set total = scan.misplaced|length %}
+    <p class="max-w-3xl text-sm text-muted-foreground" data-relocation-summary>
+        {{ 'relocation.summary'|trans({books: scan.books, misplaced: total, missing: scan.missing|length, time: scan.scannedAt|format_time('short')}) }}
+    </p>
+
+    {% if not allowed %}
+        <twig:Alert variant="destructive" data-relocation-disabled>
+            <twig:ux:icon name="lucide:triangle-alert" />
+            <twig:Alert:Description>{{ 'relocation.disabled'|trans }}</twig:Alert:Description>
+        </twig:Alert>
+    {% endif %}
+
+    <section class="flex flex-col gap-4" id="misplaced">
+        {{ include('ui/_section.html.twig', {title: 'relocation.misplaced'|trans ~ ' · ' ~ total}) }}
+        {% if total == 0 %}
+            <twig:Empty class="flex-none border border-dashed">
+                <twig:Empty:Header>
+                    <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:circle-check" /></twig:Empty:Media>
+                    <twig:Empty:Description>{{ 'relocation.all-in-place'|trans }}</twig:Empty:Description>
+                </twig:Empty:Header>
+            </twig:Empty>
+        {% else %}
+            {% if allowed %}
+                <div class="flex flex-wrap items-center gap-2" data-controller="relocation"
+                     data-relocation-url-value="{{ path('app_relocation_batch') }}" data-relocation-token-value="{{ token }}" data-relocation-total-value="{{ total }}">
+                    <twig:Button type="submit" form="relocation-selected" variant="outline" size="sm" data-relocation-move-selected>
+                        <twig:ux:icon name="lucide:folder-sync" />{{ 'relocation.move-selected'|trans }}
+                    </twig:Button>
+                    <twig:Button size="sm" data-action="relocation#start" data-relocation-target="start" data-relocation-move-all>
+                        <twig:ux:icon name="lucide:folder-sync" />{{ 'relocation.move-all'|trans({count: total}) }}
+                    </twig:Button>
+                    <div data-relocation-target="progress" hidden class="flex min-w-64 flex-1 items-center gap-3 text-sm">
+                        <div class="h-2 flex-1 overflow-hidden rounded-full bg-muted"><div data-relocation-target="bar" class="h-full w-0 rounded-full bg-primary transition-all"></div></div>
+                        <span data-relocation-target="status" class="tabular-nums text-muted-foreground"></span>
+                    </div>
+                    <ul data-relocation-target="errors" class="w-full text-sm text-destructive empty:hidden"></ul>
+                </div>
+                <form id="relocation-selected" method="post" action="{{ path('app_relocation_move') }}">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <input type="hidden" name="page" value="{{ page }}">
+                </form>
+            {% endif %}
+
+            <div class="overflow-x-auto rounded-xl border bg-card">
+                <table class="w-full text-sm">
+                    <thead class="border-b bg-muted/50 text-xs text-muted-foreground">
+                        <tr>
+                            {% if allowed %}<th class="w-10 px-3 py-2"></th>{% endif %}
+                            <th class="px-3 py-2 text-start font-medium">{{ 'book.file-metadata.fields.title'|trans }}</th>
+                            <th class="px-3 py-2 text-start font-medium">{{ 'relocation.current'|trans }} → {{ 'relocation.expected'|trans }}</th>
+                            {% if allowed %}<th class="px-3 py-2"></th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        {% for book in misplaced %}
+                            <tr class="align-top" data-relocation-row="{{ book.id }}">
+                                {% if allowed %}
+                                    <td class="px-3 py-2.5"><input type="checkbox" name="ids[]" value="{{ book.id }}" form="relocation-selected" class="size-4 accent-primary" aria-label="{{ book.title }}"></td>
+                                {% endif %}
+                                <td class="px-3 py-2.5"><a href="{{ path('app_book', {book: book.id, slug: book.slug}) }}" class="font-medium hover:underline">{{ book.title }}</a></td>
+                                <td class="px-3 py-2.5">
+                                    <div class="flex flex-col gap-1 font-mono text-xs">
+                                        <span class="break-all text-muted-foreground line-through decoration-muted-foreground/40">{{ book.current }}</span>
+                                        <span class="break-all">{{ book.expected }}</span>
+                                    </div>
+                                </td>
+                                {% if allowed %}
+                                    <td class="px-3 py-2.5 text-end">
+                                        <form method="post" action="{{ path('app_relocation_move') }}">
+                                            <input type="hidden" name="_token" value="{{ token }}">
+                                            <input type="hidden" name="page" value="{{ page }}">
+                                            <input type="hidden" name="ids[]" value="{{ book.id }}">
+                                            <twig:Button type="submit" variant="ghost" size="sm">{{ 'book.relocate'|trans }}</twig:Button>
+                                        </form>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {{ include('relocation/_pages.html.twig', {count: total, current: page, parameter: 'page', fragment: 'misplaced'}) }}
+        {% endif %}
+    </section>
+
+    {% if scan.missing is not empty %}
+        <section class="flex flex-col gap-4" id="missing">
+            {{ include('ui/_section.html.twig', {title: 'relocation.missing'|trans ~ ' · ' ~ scan.missing|length}) }}
+            <p class="-mt-2 text-sm text-muted-foreground">{{ 'relocation.missing-hint'|trans }}</p>
+            <div class="overflow-x-auto rounded-xl border bg-card">
+                <table class="w-full text-sm">
+                    <tbody class="divide-y">
+                        {% for book in missing %}
+                            <tr data-relocation-missing="{{ book.id }}">
+                                <td class="px-3 py-2"><a href="{{ path('app_book', {book: book.id, slug: book.slug}) }}" class="font-medium hover:underline">{{ book.title }}</a></td>
+                                <td class="break-all px-3 py-2 font-mono text-xs text-muted-foreground">{{ book.path }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {{ include('relocation/_pages.html.twig', {count: scan.missing|length, current: missingPage, parameter: 'missing', fragment: 'missing'}) }}
+        </section>
+    {% endif %}
+{% endblock %}
