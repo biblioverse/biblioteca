@@ -33,6 +33,8 @@ parameters:
     env(TYPESENSE_EMBED_KEY): ~
     TYPESENSE_EMBED_NUM_DIM: '%env(int:TYPESENSE_EMBED_NUM_DIM)%'
     env(TYPESENSE_EMBED_NUM_DIM): "384"
+    # Disk used by the pages extracted for the comic reader (var/reader)
+    env(READER_CACHE_MAX_MB): "2048"
     # Hybrid search: max cosine distance (0-2) for a semantic-only match to be included. Lower = stricter.
     TYPESENSE_EMBED_DISTANCE_THRESHOLD: '%env(float:TYPESENSE_EMBED_DISTANCE_THRESHOLD)%'
     env(TYPESENSE_EMBED_DISTANCE_THRESHOLD): "0.6"

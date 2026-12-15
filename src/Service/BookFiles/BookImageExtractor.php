@@ -7,7 +7,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * Images out of book files: the cover (EPUB, comic archives, PDF) and the pages read in the browser (comics, PDF).
+ * Images out of book files: the cover (EPUB, comic archives, PDF), and the pages of a PDF.
  */
 final readonly class BookImageExtractor
 {
@@ -29,40 +29,16 @@ final readonly class BookImageExtractor
     }
 
     /**
-     * Writes the pages of a book into a directory, named by $name(page index, image extension).
-     *
-     * @param callable(int, string): string $name
+     * The number of pages of a PDF, without rendering them.
      */
-    public function pages(\SplFileInfo $bookFile, string $extension, string $directory, callable $name): void
+    public function pdfPageCount(\SplFileInfo $bookFile): int
     {
-        $filesystem = new Filesystem();
-        switch ($extension) {
-            case 'cbr':
-            case 'cbz':
-                $archive = ComicArchive::open($bookFile);
-                if (!$archive instanceof ComicArchive) {
-                    $this->logger->error('Could not open the comic archive', ['book' => $bookFile->getPathname()]);
+        $document = new \Imagick();
+        $document->pingImage((string) $bookFile->getRealPath());
+        $count = $document->getNumberImages();
+        $document->clear();
 
-                    return;
-                }
-                foreach ($archive->images() as $index => $entry) {
-                    $archive->extractTo($entry, $directory.'/'.$name($index, strtolower(pathinfo($entry, PATHINFO_EXTENSION))));
-                }
-                break;
-            case 'pdf':
-                $document = new \Imagick($bookFile->getRealPath());
-                $pages = $document->getNumberImages();
-                $document->clear();
-                for ($index = 0; $index < $pages; ++$index) {
-                    $page = $this->pdfPage($bookFile, $index, 1000, 1000, true);
-                    if ($page instanceof ExtractedImage) {
-                        $filesystem->rename($page->path, $directory.'/'.$name($index, $page->extension), true);
-                    }
-                }
-                break;
-            default:
-                throw new \RuntimeException('Extension not implemented');
-        }
+        return $count;
     }
 
     private function epubCover(\SplFileInfo $bookFile): ?ExtractedImage
@@ -92,7 +68,10 @@ final readonly class BookImageExtractor
         return $archive->extractTo($first, $path) ? new ExtractedImage($path, $extension) : null;
     }
 
-    private function pdfPage(\SplFileInfo $bookFile, int $page, int $width, int $height, bool $bestFit = false): ?ExtractedImage
+    /**
+     * A page of a PDF as a JPEG image (page from 0).
+     */
+    public function pdfPage(\SplFileInfo $bookFile, int $page, int $width, int $height, bool $bestFit = false): ?ExtractedImage
     {
         try {
             $image = new \Imagick($bookFile->getRealPath().'['.$page.']');

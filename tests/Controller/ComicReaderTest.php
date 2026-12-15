@@ -72,7 +72,7 @@ class ComicReaderTest extends WebTestCase
             $em->remove($book);
             $em->flush();
         }
-        (new Filesystem())->remove([$this->libraryDir().self::FOLDER, $this->libraryDir().'../tmp/reader/'.$this->user->getUserIdentifier()]);
+        (new Filesystem())->remove($this->libraryDir().self::FOLDER);
         parent::tearDown();
     }
 
@@ -84,9 +84,26 @@ class ComicReaderTest extends WebTestCase
         $reader = $crawler->filter('[data-controller="comic-reader"]');
         $pages = json_decode((string) $reader->attr('data-comic-reader-pages-value'), true);
         self::assertIsArray($pages);
-        self::assertCount(3, $pages);
+        self::assertSame(['/books/'.$this->book->getId().'/pages/1', '/books/'.$this->book->getId().'/pages/2', '/books/'.$this->book->getId().'/pages/3'], $pages);
         self::assertSame('2', $reader->attr('data-comic-reader-page-value'));
         self::assertSame(3, $this->reload()->getPageNumber());
+    }
+
+    public function testPagesAreServedOneByOneToTheUsersAllowedToSeeTheBook(): void
+    {
+        $this->client->request(Request::METHOD_GET, '/books/'.$this->book->getId().'/pages/2');
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'image/jpeg');
+        self::assertStringContainsString('private', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertNotNull($this->client->getResponse()->headers->get('ETag'));
+
+        $this->client->request(Request::METHOD_GET, '/books/'.$this->book->getId().'/pages/4');
+        self::assertResponseStatusCodeSame(404);
+
+        // Not logged in: no page
+        $this->client->restart();
+        $this->client->request(Request::METHOD_GET, '/books/'.$this->book->getId().'/pages/1');
+        self::assertResponseRedirects();
     }
 
     public function testThePageReadIsSavedAndTheLastOneFinishesTheBook(): void
