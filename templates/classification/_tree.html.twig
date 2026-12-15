@@ -1,0 +1,25 @@
+<ul class="{{ level > 0 ? 'ms-4 border-s ps-2' : '' }} flex flex-col">
+    {% for node in nodes %}
+        {% set row %}
+            <a href="{{ filter_book_url({thema: [node.code]}) }}" class="min-w-0 flex-1 truncate hover:underline {{ node.count == 0 ? 'text-muted-foreground' }}" data-classification-label>{{ node.label }}</a>
+            <code class="hidden shrink-0 text-xs text-muted-foreground sm:inline">{{ node.code }}</code>
+            <span class="w-12 shrink-0 text-end text-xs tabular-nums text-muted-foreground">{{ node.count > 0 ? node.count|format_number : '' }}</span>
+        {% endset %}
+        <li data-classification-node data-code="{{ node.code }}">
+            {% if node.children is not empty %}
+                <details class="group" {{ level == 0 and open ? 'open' }}>
+                    <summary class="flex cursor-pointer list-none items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-muted [&::-webkit-details-marker]:hidden">
+                        <twig:ux:icon name="lucide:chevron-right" class="size-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+                        {{ row }}
+                    </summary>
+                    {{ include('classification/_tree.html.twig', {nodes: node.children, level: level + 1, open: false}) }}
+                </details>
+            {% else %}
+                <div class="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-muted">
+                    <span class="size-3.5 shrink-0"></span>
+                    {{ row }}
+                </div>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>

@@ -389,6 +389,31 @@ class BookRepository extends ServiceEntityRepository
     }
 
     /**
+     * Number of books under each Thema code, counting a book once for a code and each of its parents (as the search index does).
+     *
+     * @return array<string, int>
+     */
+    public function getThemaCounts(): array
+    {
+        $counts = [];
+        /** @var list<array{thema: array<string>|null}> $rows */
+        $rows = $this->createQueryBuilder('book')->select('book.thema')->where('book.thema IS NOT NULL')->getQuery()->getArrayResult();
+        foreach ($rows as $row) {
+            $codes = [];
+            foreach ($row['thema'] ?? [] as $code) {
+                for ($length = 1; $length <= strlen($code); ++$length) {
+                    $codes[] = substr($code, 0, $length);
+                }
+            }
+            foreach (array_unique($codes) as $code) {
+                $counts[$code] = ($counts[$code] ?? 0) + 1;
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
      * @return GroupType[]
      */
     public function getAllTags(): array

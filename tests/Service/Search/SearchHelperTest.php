@@ -74,13 +74,21 @@ class SearchHelperTest extends KernelTestCase
 
     public function testFacetGroupsKeepSelectedValues(): void
     {
-        $criteria = new SearchCriteria('', ['authors' => ['Homer'], 'tags' => ['Not a tag']]);
+        $criteria = new SearchCriteria('', ['authors' => ['Homer'], 'serie' => ['Not a series']]);
         $groups = $this->getHelper()->prepareCriteria($criteria, 10)->execute()->getFacetGroups($criteria);
 
         $byField = array_column($groups, null, 'field');
         // No book matches both filters, yet both selected values are still listed (so they can be removed)
         self::assertSame(['value' => 'Homer', 'label' => 'Homer', 'translate' => false, 'count' => 0, 'active' => true], $byField['authors']['counts'][0] ?? null);
-        self::assertSame(['value' => 'Not a tag', 'label' => 'Not a tag', 'translate' => false, 'count' => 0, 'active' => true], $byField['tags']['counts'][0] ?? null);
+        self::assertSame(['value' => 'Not a series', 'label' => 'Not a series', 'translate' => false, 'count' => 0, 'active' => true], $byField['serie']['counts'][0] ?? null);
+    }
+
+    public function testTagsAreFilteredOnWithoutAFacet(): void
+    {
+        $criteria = new SearchCriteria('', ['tags' => ['Not a tag']]);
+        $helper = $this->getHelper()->prepareCriteria($criteria, 10);
+        self::assertSame('tags:=[`Not a tag`]', $helper->query?->toArray()['filter_by'] ?? null);
+        self::assertArrayNotHasKey('tags', array_column($helper->execute()->getFacetGroups($criteria), null, 'field'));
     }
 
     public function testHighlightsAreKeyedByBookId(): void
@@ -159,7 +167,7 @@ class SearchHelperTest extends KernelTestCase
         $helper->prepareQuery('dune')->execute();
 
         self::assertCount(2, $queries);
-        self::assertSame('authors,serie,tags,age,extension,publisher', $queries[1]['facet_by'], 'Without the facets an old index lacks');
+        self::assertSame('authors,serie,age,extension,publisher', $queries[1]['facet_by'], 'Without the facets an old index lacks');
 
         // Not sticky: the next search asks for them again (the index may have been rebuilt)
         $helper->prepareQuery('dune');

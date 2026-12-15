@@ -118,7 +118,7 @@ book.serieIndex: 'Index dans la série'
 book.similar: Livres similaires
 book.size: Taille
 book.summary: Résumé
-book.tags: Catégories
+book.tags: Tags
 book.this-action-is-irreversible: 'Cette action est irréversible'
 book.title: Titre
 book.unknown-author: 'Auteur inconnu'
@@ -139,6 +139,14 @@ books.same-index: 'Livres avec le même index'
 books.stat.hidden: "{count, plural,\n    =0    {0 livres cachés}\n    =1    {1 livre caché}\n    other {# livres cachés}\n}"
 books.stat.progress: "{count, plural,\n    =0    {0 livres en cours}\n    =1    {1 livre en cours}\n    other {# livres en cours}\n}"
 books.stat.read: "{count, plural,\n    =0    {0 livre lu}\n    =1    {1 livre lu}\n    other {# livres lus}\n}"
+classification.empty: 'Aucun livre n’est encore classé.'
+classification.filter: 'Filtrer les catégories'
+classification.intro: '{classified} livres sur {books} sont classés avec Thema, la classification du commerce du livre. Ouvrez une branche pour voir ses sous-catégories, cliquez sur un nom pour voir ses livres.'
+classification.qualifiers: 'Lieux, langues, époques et publics'
+classification.show-all: 'Montrer toutes les catégories'
+classification.show-used: 'Seulement les catégories utilisées'
+classification.subjects: 'Sujets'
+classification.title: 'Classification'
 dashboard.activity.books: "{count, plural, =0 {aucun livre} one {# livre} other {# livres}}"
 dashboard.activity.description: 'Livres terminés ces 12 derniers mois'
 dashboard.activity.title: 'Activité de lecture'
@@ -277,8 +285,9 @@ menu.search: Rechercher
 menu.series: Séries
 menu.series-cleanup: 'Nettoyage des séries'
 menu.shelves: Etagères
-menu.tags: Catégories
-menu.thema: 'Classification'
+menu.tags: Tags
+menu.classification: 'Classification'
+menu.thema: 'Tags et Thema'
 menu.timeline: 'Historique de lectures'
 menu.useradmin: Utilisateurs
 notverified.all-books-have-been-verified: 'Tous les livres ont été vérifiés!'
@@ -296,7 +305,7 @@ profile.form.displayallbooks: 'Afficher le lien "Tous les livres" dans le menu'
 profile.form.displayauthors: 'Afficher le lien "Auteurs" dans le menu'
 profile.form.displaypublishers: 'Afficher le lien "Editeurs" dans le menu'
 profile.form.displayseries: 'Afficher le lien "Séries" dans le menu'
-profile.form.displaytags: 'Afficher le lien "Catégories" dans le menu'
+profile.form.displaytags: 'Afficher le lien "Tags" dans le menu'
 profile.form.displaytimeline: 'Afficher le lien "Historique de lecture" dans le menu'
 profile.form.first: 'Entrez votre mot de passe'
 profile.form.language.english: English
@@ -462,19 +471,19 @@ thema.credit: 'Thema {version} © EDItEUR, la classification thématique interna
 thema.facet: 'Classification'
 thema.field: 'Classification (Thema)'
 thema.field-help: 'D’abord les sujets (le premier est le sujet principal), puis les qualificatifs de lieu, d’époque ou de public. Recherche par nom ou par code.'
-thema.find-tag: 'Chercher une étiquette'
+thema.find-tag: 'Chercher un tag'
 thema.import: 'Importer Thema'
 thema.import-failed: 'Les codes Thema n’ont pas pu être importés.'
 thema.imported: '{count} codes Thema importés'
-thema.intro: 'Thema est la classification thématique du commerce du livre : des sujets hiérarchiques (Fiction › Policier › Procédure policière) et des qualificatifs de lieu, d’époque et de public. Associez vos étiquettes à des codes Thema pour classer les livres qui les portent.'
-thema.map-tags: 'Étiquettes à associer'
-thema.map-tags-hint: 'Choisissez les codes d’une étiquette et enregistrez : les livres ajoutés ou étiquetés plus tard les reçoivent aussi. Appliquez-les aux livres qui ont déjà l’étiquette.'
+thema.intro: 'Thema est la classification thématique du commerce du livre : des sujets hiérarchiques (Fiction › Policier › Procédure policière) et des qualificatifs de lieu, d’époque et de public. Associez vos tags à des codes Thema pour classer les livres qui les portent.'
+thema.map-tags: 'Tags à associer'
+thema.map-tags-hint: 'Choisissez les codes d’un tag et enregistrez : les livres ajoutés ou tagués plus tard les reçoivent aussi. Appliquez-les aux livres qui ont déjà le tag.'
 thema.not-imported: 'Les codes Thema ne sont pas encore importés'
 thema.not-imported-help: 'Biblioteca les télécharge depuis EDItEUR (Thema {version}, anglais et français). C’est aussi possible avec la commande thema:import.'
-thema.remove-tag: 'Retirer l’étiquette des livres'
+thema.remove-tag: 'Retirer le tag des livres'
 thema.suggestions: 'Suggestions :'
-thema.tags: 'Étiquettes'
-thema.title: 'Classification'
+thema.tags: 'Tags'
+thema.title: 'Associer les tags à Thema'
 timeline.empty: 'Aucun livre terminé pour le moment'
 timeline.empty-hint: 'Les livres marqués comme terminés apparaissent ici, par mois.'
 timeline.loading: 'Chargement…'
