@@ -59,6 +59,10 @@ There is no built-in LLM client anymore: the app exposes an MCP server (`symfony
 - `Book::getDisplayTitle()` shows "Series #5" for titles that are only a volume number ("T05"): use it wherever a title is shown (web, Kobo, OPDS); it is indexed as `display_title`.
 - Read book files through `BookFiles\SafeEbook`, never `Kiwilan\Ebook\Ebook` directly: php-ebook deletes empty files it opens. `Metadata\FileMetadataComparison` compares a book with its file's metadata (EPUB, ComicInfo.xml).
 
+### Thema classification
+
+Books carry Thema codes (EDItEUR's book trade classification) in `Book::$thema`: subject codes (letters, the first is the main subject) and qualifiers (digits: 1 place, 3 period, 5 interest age). The code list is not in the repository (EDItEUR's terms forbid republishing it): `thema:import` (or the button of Librarian > Classification) downloads it into `thema_code`; `Metadata/Thema/ThemaScheme` reads it (labels en/fr, paths, search). The search index has a `thema` field with every code and its parents (`Book::getThemaIndex()`), shown as a tree facet. Tags can be mapped to codes (`ThemaTagMapping`, applied by `BookThemaFromTagsListener` to books saved later). MCP: `find_thema_codes`, `set_thema`. Tests use made-up codes starting with Z or 9 (unused by Thema).
+
 ### Search
 
 Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. Index population: `bin/console biblioverse:typesense:populate`. Wrapper services live in `src/Service/Search/`. Embedding config is controlled by `TYPESENSE_EMBED_*` env vars.
