@@ -8,6 +8,7 @@ use App\Repository\BookInteractionRepository;
 use App\Repository\BookRepository;
 use App\Service\BookFileSystemManagerInterface;
 use App\Service\ReadingStatsService;
+use App\Service\ReadingTimeline;
 use App\Service\Search\SearchHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -18,7 +19,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class DefaultController extends AbstractController
 {
-    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionRepository $bookInteractionRepository, private readonly SearchHelper $helper, private readonly BookFileSystemManagerInterface $bookFileSystemManager, private readonly EntityManagerInterface $entityManager, private readonly ReadingStatsService $readingStatsService)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionRepository $bookInteractionRepository, private readonly SearchHelper $helper, private readonly BookFileSystemManagerInterface $bookFileSystemManager, private readonly EntityManagerInterface $entityManager, private readonly ReadingStatsService $readingStatsService, private readonly ReadingTimeline $readingTimeline)
     {
     }
 
@@ -98,33 +99,60 @@ class DefaultController extends AbstractController
         return $this->render('default/index.html.twig');
     }
 
-    #[Route('/timeline/{type?}/{year?}', name: 'app_timeline', requirements: ['page' => '\d+'])]
-    public function timeline(?string $type, ?string $year): Response
+    #[Route('/timeline', name: 'app_timeline')]
+    public function timeline(Request $request): Response
     {
-        $redirectType = $type ?? 'all';
-        $redirectYear = $year ?? date('Y');
-        if ($redirectYear !== $year || $redirectType !== $type) {
-            return $this->redirectToRoute('app_timeline', ['type' => $redirectType, 'year' => $redirectYear]);
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
         }
-
-        if ($year === 'null') {
-            $year = null;
-        }
-
-        $qb = $this->bookRepository->getReadBooks($year, $type);
 
         $types = $this->bookRepository->getReadTypes();
-        $years = $this->bookRepository->getReadYears();
+        $type = $request->query->getString('type', 'all');
+        if ($type !== 'all' && !in_array($type, $types, true)) {
+            $type = 'all';
+        }
+        $countPerYear = $this->readingTimeline->countPerYear($user, $type);
+        $year = $request->query->getString('year');
+        $offset = $request->query->has('offset')
+            ? $request->query->getInt('offset')
+            : ($year !== '' ? $this->readingTimeline->offsetOfYear($countPerYear, $year === 'none' ? '' : $year) : 0);
 
-        $books = $qb->getQuery()->getResult();
+        $chunk = $this->readingTimeline->chunk($user, $type, $offset);
+        $nextUrl = $chunk['nextOffset'] === null ? null : $this->generateUrl('app_timeline', ['type' => $type, 'offset' => $chunk['nextOffset'], 'partial' => 1]);
+
+        if ($request->query->getBoolean('partial')) {
+            $response = $this->render('default/_timeline_groups.html.twig', [
+                'groups' => $chunk['groups'],
+                'countPerYear' => $countPerYear,
+            ]);
+            $response->headers->set('X-Timeline-Next', $nextUrl ?? '');
+
+            return $response;
+        }
 
         return $this->render('default/timeline.html.twig', [
-            'books' => $books,
-            'year' => $year,
+            'groups' => $chunk['groups'],
+            'countPerYear' => $countPerYear,
+            'nextUrl' => $nextUrl,
+            // Without JavaScript, the next chunk opens as a page
+            'moreUrl' => $chunk['nextOffset'] === null ? null : $this->generateUrl('app_timeline', ['type' => $type, 'offset' => $chunk['nextOffset']]),
+            'offset' => $offset,
             'type' => $type,
             'types' => $types,
-            'years' => $years,
         ]);
+    }
+
+    /**
+     * Former URLs of the timeline (one page per year).
+     */
+    #[Route('/timeline/{type}/{year?}', name: 'app_timeline_legacy')]
+    public function timelineLegacy(string $type, ?string $year): Response
+    {
+        return $this->redirectToRoute('app_timeline', array_filter([
+            'type' => $type === 'all' ? null : $type,
+            'year' => $year === 'null' ? 'none' : $year,
+        ], static fn (?string $value): bool => $value !== null), Response::HTTP_MOVED_PERMANENTLY);
     }
 
     #[Route('/not-verified', name: 'app_notverified')]

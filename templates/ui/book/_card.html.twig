@@ -1,7 +1,9 @@
 {# Book cover card of the new UI.
- # book: App\Entity\Book, progress (optional): {read, total, readUrl}, href (optional): link target, withDetail (default true) #}
+ # book: App\Entity\Book, progress (optional): {read, total, readUrl}, href (optional): link target, withDetail (default true),
+ # markRead (default true): fade the books already read and show a check on them #}
 {%- set progress = progress|default(null) -%}
 {%- set withDetail = withDetail ?? true -%}
+{%- set markRead = markRead ?? true -%}
 {%- set interaction = book.lastInteraction(app.user) -%}
 {%- set read = interaction is not null and interaction.readStatus.value == enum('App\\Enum\\ReadStatus').Finished.value -%}
 {%- set ignored = interaction is not null and interaction.readingList.value == enum('App\\Enum\\ReadingList').Ignored.value -%}
@@ -10,12 +12,12 @@
     ? asset('covers/' ~ book.imagePath ~ book.imageFilename)|imagine_filter('thumb')
     : asset('images/blank.jpg')|imagine_filter('thumb') -%}
 
-<div data-book-card class="group/book flex min-w-0 flex-col gap-2 {{ ignored ? 'opacity-40' : (read ? 'opacity-70' : '') }}">
+<div data-book-card class="group/book flex min-w-0 flex-col gap-2 {{ ignored ? 'opacity-40' : (read and markRead ? 'opacity-70' : '') }}">
     <div class="relative">
         <a href="{{ href }}" class="block overflow-hidden rounded-md bg-muted shadow-sm ring-1 ring-foreground/5 transition duration-200 group-hover/book:-translate-y-0.5 group-hover/book:shadow-md">
             <img src="{{ cover }}" alt="{{ book.title }}" loading="lazy" class="aspect-[2/3] w-full object-cover">
         </a>
-        {% if read %}
+        {% if read and markRead %}
             <span class="absolute end-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-background/90 text-primary shadow-sm" title="{{ 'enum.readstatus.finished'|trans }}">
                 <twig:ux:icon name="lucide:check" class="size-3.5" />
             </span>

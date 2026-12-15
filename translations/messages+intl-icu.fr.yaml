@@ -336,8 +336,19 @@ shelf.order: Ordre
 shelf.parameters: Paramètres
 shelf.query: Requête
 shelf.shelves: Etagères
-timeline.timeline-for: 'Historique pour'
+timeline.empty: 'Aucun livre terminé pour le moment'
+timeline.empty-hint: 'Les livres marqués comme terminés apparaissent ici, par mois.'
+timeline.loading: 'Chargement…'
+timeline.more: 'Voir plus'
+timeline.newer: 'Revenir aux livres les plus récents'
+timeline.no-date: 'Sans date'
 timeline.title: "Historique"
+timeline.type: 'Type'
+timeline.types.all: 'Tous'
+timeline.types.book: 'Livres'
+timeline.types.comic: 'BD'
+timeline.types.pdf: PDF
+timeline.years: 'Années'
 user.edit-user: "Modifier l'utilisateur"
 upload.form.file: Fichier
 upload.form.submit: Téléverser

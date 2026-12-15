@@ -1,0 +1,34 @@
+{# Groups (one per month) of the reading timeline; also returned alone when the next chunk loads on scroll.
+ # Year headings are list items of their own so that they stay sticky until the next year.
+ # groups: see App\Service\ReadingTimeline::chunk(), countPerYear: year => number of books #}
+{% for group in groups %}
+    {% if group.yearStart %}
+        {% set yearKey = group.year ?? 'none' %}
+        <li id="year-{{ yearKey }}" data-timeline-year="{{ yearKey }}"
+            class="sticky top-(--header-height) z-10 -mx-4 flex scroll-mt-(--header-height) items-baseline gap-3 bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:-mx-6 lg:px-6">
+            <h2 class="text-2xl font-semibold tracking-tight tabular-nums">{{ group.year ?? 'timeline.no-date'|trans }}</h2>
+            <span class="text-sm text-muted-foreground">{{ 'dashboard.activity.books'|trans({count: countPerYear[group.year ?? '']|default(0)}) }}</span>
+        </li>
+    {% endif %}
+    <li data-timeline-group="{{ group.key }}" {% if group.continues %}data-continues{% endif %}
+        class="ms-1.5 grid gap-4 border-s ps-6 pb-8 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-6 {{ group.yearStart ? 'pt-2' }}">
+        <div>
+            {% if not group.continues %}
+                <h3 class="relative text-sm font-medium text-muted-foreground first-letter:uppercase md:sticky md:top-[calc(var(--header-height)+4rem)]">
+                    <span class="absolute -start-[calc(1.5rem+5.5px)] top-1/2 size-2.5 -translate-y-1/2 rounded-full bg-primary ring-4 ring-background" aria-hidden="true"></span>
+                    {{ group.month ? group.month|format_date(pattern: 'MMMM') : 'timeline.no-date'|trans }}
+                </h3>
+            {% endif %}
+        </div>
+        <div data-timeline-grid class="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-4 gap-y-6">
+            {% for interaction in group.items %}
+                <div class="flex min-w-0 flex-col gap-1">
+                    {{ include('ui/book/_card.html.twig', {book: interaction.book, markRead: false}) }}
+                    {% if interaction.finishedDate %}
+                        <time datetime="{{ interaction.finishedDate|date('Y-m-d') }}" class="text-xs text-muted-foreground/80">{{ interaction.finishedDate|format_date('medium') }}</time>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </li>
+{% endfor %}
