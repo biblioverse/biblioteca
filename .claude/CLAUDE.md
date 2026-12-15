@@ -50,7 +50,7 @@ There is no built-in LLM client anymore: the app exposes an MCP server (`symfony
 
 ### Filesystem and book layout
 
-`App\Service\BookFileSystemManagerInterface` (impl: `BookFileSystemManager`) owns the on-disk layout — path templates come from `BOOK_FOLDER_NAMING_FORMAT` and `BOOK_FILE_NAMING_FORMAT` env vars (placeholders like `{author}`, `{serie}`, `{title}`). In the `test` env this is aliased to `App\Tests\FileSystemManagerForTests`, which points at `tests/Resources/` — tests that touch book files go through this, never the real public dir. Any code that reads/writes book files should depend on the interface, not the concrete class.
+`App\Service\BookFileSystemManagerInterface` (impl: `BookFileSystemManager`) owns the on-disk layout — path templates come from `BOOK_FOLDER_NAMING_FORMAT` and `BOOK_FILE_NAMING_FORMAT` env vars (placeholders like `{author}`, `{serie}`, `{title}`). In the `test` env this is aliased to `App\Tests\FileSystemManagerForTests`, which points at `tests/Resources/` — tests that touch book files go through this, never the real public dir. Any code that reads/writes book files should depend on the interface, not the concrete class. Extracting images (covers, reader pages) is done by `App\Service\BookFiles\BookImageExtractor` over `ComicArchive` (RAR through `unrar`, ZIP/7z through 7-Zip); `tests/Service/BookFileSystemManagerTest.php` exercises the layout on a temporary directory with generated EPUB/CBZ/PDF files.
 
 ### Search
 
@@ -75,6 +75,8 @@ Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. 
 - Forms use `templates/form/ui_layout.html.twig`, set globally in `config/packages/twig.yaml`.
 - Icons: Lucide through UX Icons (`<twig:ux:icon name="lucide:…">`), stored in `assets/icons/` so production never fetches them: run `bin/console ux:icons:lock` after adding icons (dynamic names, e.g. the menu icons mapped by the `|lucide` filter, need `ux:icons:import`).
 - Encore entries: `ui` (every page), `login` (cover wall), `read-ebook` (Vue reader). Stimulus controllers are in `assets/controllers/` (`confirm_controller.js` asks before a Live action: `data-action="confirm#ask live#action"`).
+- Live actions: prevent the default with the Stimulus option (`data-action="live#action:prevent"`), `prevent|` is no longer a Live modifier. Components changing other parts of the page dispatch `manager:flush` (reloads the page, see `assets/ui.js`); otherwise they re-render only themselves. A component with a form bound to an entity it also changes must `resetForm()` after the change, or the form puts the former values back on render.
+- In lists of books, get the reader's interaction with `book_interaction(book)` (one query for the page, `BookInteractionLookup`), not `book.lastInteraction(app.user)` (one query per book).
 - Tests hook on `id`/`data-*` attributes (e.g. `data-book-card`, `#search-results-count`), not on styling classes.
 
 ### Config values
