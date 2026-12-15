@@ -58,10 +58,12 @@
                             <input type="hidden" name="tag" value="{{ row.tag }}">
                             <input type="hidden" name="q" value="{{ search }}">
                             <input type="hidden" name="page" value="{{ page }}">
-                            <input type="text" name="codes" value="{{ row.codes|map(c => c.value)|join(',') }}" data-thema-mapping-target="codes"
+                            <label for="codes-{{ row.anchor }}" class="text-xs font-medium text-muted-foreground">{{ 'thema.codes'|trans }}</label>
+                            <input type="text" id="codes-{{ row.anchor }}" name="codes" value="{{ row.codes|map(c => c.value)|join(',') }}" data-thema-mapping-target="codes"
+                                   placeholder="{{ 'thema.codes-placeholder'|trans }}"
                                    data-controller="symfony--ux-autocomplete--autocomplete"
                                    data-symfony--ux-autocomplete--autocomplete-url-value="{{ path('app_autocomplete_thema') }}"
-                                   data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="{{ {options: row.codes, create: false}|json_encode }}"
+                                   data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="{{ {options: row.codes, create: false, placeholder: 'thema.codes-placeholder'|trans}|json_encode }}"
                                    data-symfony--ux-autocomplete--autocomplete-min-characters-value="2"
                                    aria-label="{{ 'thema.codes-for'|trans({tag: row.tag}) }}">
                             {% if row.suggestions is not empty %}
