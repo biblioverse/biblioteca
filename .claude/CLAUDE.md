@@ -61,7 +61,7 @@ There is no built-in LLM client anymore: the app exposes an MCP server (`symfony
 
 ### Thema classification
 
-Books carry Thema codes (EDItEUR's book trade classification) in `Book::$thema`: subject codes (letters, the first is the main subject) and qualifiers (digits: 1 place, 3 period, 5 interest age). The code list is not in the repository (EDItEUR's terms forbid republishing it): `thema:import` (or the button of Librarian > Classification) downloads it into `thema_code`; `Metadata/Thema/ThemaScheme` reads it (labels en/fr, paths, search). The search index has a `thema` field with every code and its parents (`Book::getThemaIndex()`), shown as a tree facet. Tags can be mapped to codes (`ThemaTagMapping`, applied by `BookThemaFromTagsListener` to books saved later). MCP: `find_thema_codes`, `set_thema`. Tests use made-up codes starting with Z or 9 (unused by Thema).
+Books carry Thema codes (EDItEUR's book trade classification) in `Book::$thema`: subject codes (letters, the first is the main subject) and qualifiers (digits: 1 place, 3 period, 5 interest age). The code list is not in the repository (EDItEUR's terms forbid republishing it): `thema:import` (or the button of Librarian > Classification) downloads it into `thema_code`; `Metadata/Thema/ThemaScheme` reads it (labels en/fr, paths, search). The search index has a `thema` field with every code and its parents (`Book::getThemaIndex()`), shown as a tree facet. Tags can be mapped to codes (`ThemaTagMapping`, applied by `BookThemaFromTagsListener` to books saved later). MCP: `get_thema_outline`, `find_thema_codes`, `list_unclassified_books`, `classify_books` (batch), `set_thema`, and the `classify_books` prompt. Tests use made-up codes starting with Z or 9 (unused by Thema).
 
 ### Search
 
