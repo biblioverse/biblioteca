@@ -28,6 +28,7 @@ class LucideIconExtension
         'collection-fill' => 'layers',
         'envelope-fill' => 'mail',
         'feather' => 'feather',
+        'person-gear' => 'user-cog',
         'funnel-fill' => 'funnel',
         'gear-fill' => 'settings',
         'house-fill' => 'house',

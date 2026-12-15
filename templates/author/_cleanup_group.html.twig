@@ -1,0 +1,34 @@
+{# A group of author names that may be the same person: group {names: [{name, books}], similarity}, id #}
+<twig:Card data-author-group="{{ group.names|map(n => n.name)|join('|') }}">
+    <form method="post" action="{{ path('app_author_cleanup_merge') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('author_cleanup') }}">
+        <twig:Card:Content class="flex flex-col gap-3">
+            <fieldset class="flex flex-col gap-1.5">
+                <legend class="mb-1 flex w-full items-center justify-between text-xs text-muted-foreground">
+                    <span>{{ 'author-cleanup.keep'|trans }}</span>
+                    {% if group.similarity < 1 %}<twig:Badge variant="outline">{{ (group.similarity * 100)|round }} %</twig:Badge>{% endif %}
+                </legend>
+                {% for author in group.names %}
+                    <input type="hidden" name="names[]" value="{{ author.name }}">
+                    <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted has-checked:bg-primary/10">
+                        <input type="radio" name="into" value="{{ author.name }}" class="accent-primary" {{ loop.first ? 'checked' }}>
+                        <span class="min-w-0 flex-1 truncate font-medium">{{ author.name }}</span>
+                        <a href="{{ path('app_author_detail', {name: author.name}) }}" target="_blank" class="shrink-0 text-xs text-muted-foreground hover:text-foreground hover:underline">
+                            {{ 'dashboard.activity.books'|trans({count: author.books}) }}
+                        </a>
+                    </label>
+                {% endfor %}
+            </fieldset>
+            <input type="text" name="into_custom" placeholder="{{ 'author-cleanup.other-spelling'|trans }}"
+                   class="h-8 w-full rounded-md border bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+        </twig:Card:Content>
+        <twig:Card:Footer class="justify-end gap-2 border-t-0 bg-transparent pt-0">
+            <twig:Button type="submit" variant="ghost" size="sm" formaction="{{ path('app_author_cleanup_dismiss') }}" data-author-dismiss>
+                {{ 'author-cleanup.not-same'|trans }}
+            </twig:Button>
+            <twig:Button type="submit" size="sm" data-author-merge>
+                <twig:ux:icon name="lucide:combine" />{{ 'author-cleanup.merge'|trans }}
+            </twig:Button>
+        </twig:Card:Footer>
+    </form>
+</twig:Card>

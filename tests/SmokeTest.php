@@ -108,6 +108,7 @@ class SmokeTest extends WebTestCase
             '/groups/publisher' => [],
             '/books/1/the-odyssey' => [],
             '/not-verified' => [],
+            '/librarian/authors' => [],
             '/timeline' => [],
             '/timeline?type=book' => [],
             '/timeline?year=2023' => [],
