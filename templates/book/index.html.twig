@@ -219,6 +219,29 @@
                 </twig:Card>
             {% endif %}
 
+            {% if book.thema is not empty %}
+                <twig:Card data-book-thema>
+                    <twig:Card:Header><twig:Card:Title>{{ 'thema.facet'|trans }}</twig:Card:Title></twig:Card:Header>
+                    <twig:Card:Content class="flex flex-col gap-3 text-sm">
+                        {% for code in book.themaSubjects %}
+                            <nav class="flex flex-wrap items-center gap-x-1 gap-y-0.5" aria-label="{{ code }}">
+                                {% for step in thema_path(code) %}
+                                    <a href="{{ path('app_allbooks', {filters: {thema: [step.code]}}) }}" class="{{ loop.last ? 'font-medium text-foreground' : 'text-muted-foreground' }} hover:underline">{{ step.label }}</a>
+                                    {% if not loop.last %}<twig:ux:icon name="lucide:chevron-right" class="size-3 text-muted-foreground" />{% endif %}
+                                {% endfor %}
+                            </nav>
+                        {% endfor %}
+                        {% if book.themaQualifiers is not empty %}
+                            <div class="flex flex-wrap gap-1.5">
+                                {% for code in book.themaQualifiers %}
+                                    <twig:Badge variant="outline" as="a" href="{{ path('app_allbooks', {filters: {thema: [code]}}) }}" title="{{ code }}">{{ thema_label(code) }}</twig:Badge>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </twig:Card:Content>
+                </twig:Card>
+            {% endif %}
+
             {% if book.tags or book.publisher or book.ageCategory is not null or book.language or book.publishDate %}
                 <twig:Card>
                     <twig:Card:Content>

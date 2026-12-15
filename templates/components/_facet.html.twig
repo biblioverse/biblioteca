@@ -4,8 +4,10 @@
         data-action="live#action"
         data-live-action-param="toggleFilter"
         data-live-field-param="{{ facet.field }}"
-        data-live-value-param="{{ count.value }}">
-    <span class="min-w-0 flex-1 truncate">{{ count.translate ? count.label|trans : count.label }}</span>
+        data-live-value-param="{{ count.value }}"
+        {% if count.indent is defined %}style="padding-inline-start: {{ 0.5 + count.indent * 0.75 }}rem"{% endif %}>
+    {# Thema labels are long: on two lines #}
+    <span class="min-w-0 flex-1 {{ count.indent is defined ? 'line-clamp-2' : 'truncate' }}" title="{{ count.translate ? count.label|trans : count.label }}">{{ count.translate ? count.label|trans : count.label }}</span>
     {% if count.active %}
         <twig:ux:icon name="lucide:check" class="size-3.5 shrink-0" />
     {% elseif count.count > 0 %}

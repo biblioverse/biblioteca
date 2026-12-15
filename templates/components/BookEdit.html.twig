@@ -37,6 +37,7 @@
                             {{ form_row(form.serie) }}
                             {{ form_row(form.serieIndex) }}
                         </div>
+                        {{ form_row(form.themaString, {label: 'thema.field'|trans, help: 'thema.field-help'|trans}) }}
                         {{ form_row(form.tagsString) }}
                         <twig:Separator />
                         <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">

@@ -3,6 +3,7 @@
 namespace App\Tests\Service\Search;
 
 use App\Entity\Book;
+use App\Metadata\Thema\ThemaScheme;
 use App\Service\Search\SearchCriteria;
 use App\Service\Search\SearchHelper;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
@@ -12,8 +13,10 @@ use Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface;
 use Biblioverse\TypesenseBundle\Query\SearchQuery;
 use Biblioverse\TypesenseBundle\Search\Results\SearchResultsHydrated;
 use Biblioverse\TypesenseBundle\Search\SearchCollectionInterface;
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Translation\IdentityTranslator;
 
 class SearchHelperTest extends KernelTestCase
 {
@@ -116,7 +119,7 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger());
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), new ThemaScheme(self::createStub(EntityManagerInterface::class)), new IdentityTranslator());
         $helper->prepareQuery('dragons')->execute();
 
         self::assertCount(2, $queries);
@@ -152,11 +155,11 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger());
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), new ThemaScheme(self::createStub(EntityManagerInterface::class)), new IdentityTranslator());
         $helper->prepareQuery('dune')->execute();
 
         self::assertCount(2, $queries);
-        self::assertSame('authors,serie,tags,age,extension,publisher', $queries[1]['facet_by']);
+        self::assertSame('authors,serie,tags,age,extension,publisher', $queries[1]['facet_by'], 'Without the facets an old index lacks');
 
         // Not sticky: the next search asks for them again (the index may have been rebuilt)
         $helper->prepareQuery('dune');

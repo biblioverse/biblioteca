@@ -4,6 +4,7 @@ namespace App\Twig\Components;
 
 use App\Entity\Shelf;
 use App\Entity\User;
+use App\Metadata\Thema\ThemaScheme;
 use App\Service\Search\Group\GroupSearch;
 use App\Service\Search\SearchCriteria;
 use App\Service\Search\SearchHelper;
@@ -11,6 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -65,6 +67,8 @@ class BookSearch
         protected Security $security,
         protected EntityManagerInterface $manager,
         protected GroupSearch $groupSearch,
+        protected ThemaScheme $themaScheme,
+        protected TranslatorInterface $translator,
     ) {
     }
 
@@ -115,6 +119,18 @@ class BookSearch
         $this->page = 1;
     }
 
+    /**
+     * Removes every value of a filter (toggling a Thema code goes up the tree instead).
+     */
+    #[LiveAction]
+    public function removeFilter(#[LiveArg] string $field): void
+    {
+        $filters = $this->filters;
+        unset($filters[$field]);
+        $this->filters = $filters;
+        $this->page = 1;
+    }
+
     #[LiveAction]
     public function clearFilters(): void
     {
@@ -157,6 +173,9 @@ class BookSearch
      */
     public function filterLabel(string $field, string $value): array
     {
+        if ($field === 'thema') {
+            return ['field' => SearchCriteria::fieldLabelKey($field), 'value' => $this->themaScheme->label($value, $this->translator->getLocale()), 'translate' => false];
+        }
         $key = SearchCriteria::valueLabelKey($field, $value);
 
         return ['field' => SearchCriteria::fieldLabelKey($field), 'value' => $key ?? $value, 'translate' => $key !== null];
