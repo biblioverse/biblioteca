@@ -1,5 +1,5 @@
 {# A book of a series as a list row: book (null for a missing one), index #}
-{% set interaction = book ? book.lastInteraction(app.user) : null %}
+{% set interaction = book ? book_interaction(book) : null %}
 {% set read = interaction is not null and interaction.readStatus.value == enum('App\\Enum\\ReadStatus').Finished.value %}
 <li class="flex items-center gap-4 py-3">
     <span class="w-8 shrink-0 text-end text-sm tabular-nums text-muted-foreground">{{ index }}</span>

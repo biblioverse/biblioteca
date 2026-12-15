@@ -4,7 +4,7 @@
 {%- set progress = progress|default(null) -%}
 {%- set withDetail = withDetail ?? true -%}
 {%- set markRead = markRead ?? true -%}
-{%- set interaction = book.lastInteraction(app.user) -%}
+{%- set interaction = book_interaction(book) -%}
 {%- set read = interaction is not null and interaction.readStatus.value == enum('App\\Enum\\ReadStatus').Finished.value -%}
 {%- set ignored = interaction is not null and interaction.readingList.value == enum('App\\Enum\\ReadingList').Ignored.value -%}
 {%- set href = href|default(path('app_book', {slug: book.slug, book: book.id})) -%}
