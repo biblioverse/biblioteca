@@ -200,6 +200,7 @@
                             {{ component('BookEdit', {book: book}) }}
                             {{ component('InlineEditVerified', {book: book}) }}
                         </div>
+                        {{ component('FileMetadataCompare', {book: book}) }}
 
                         {% if is_granted('ROLE_ADMIN') %}
                             <details class="group/delete">
