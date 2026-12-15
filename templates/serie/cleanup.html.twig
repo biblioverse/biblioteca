@@ -1,0 +1,73 @@
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ 'series-cleanup.title'|trans }}{% endblock %}
+
+{% block body %}
+    <section class="flex flex-col gap-4" id="spellings">
+        {{ include('ui/_section.html.twig', {title: 'series-cleanup.spellings'|trans ~ ' · ' ~ spellings|length}) }}
+        <p class="-mt-2 text-sm text-muted-foreground">{{ 'series-cleanup.spellings-hint'|trans }}</p>
+        {% if spellings is empty %}
+            <p class="text-sm text-muted-foreground">—</p>
+        {% else %}
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {% for names in spellings %}
+                    <twig:Card data-series-spellings="{{ names|map(n => n.name)|join('|') }}">
+                        <form method="post" action="{{ path('app_series_cleanup_merge') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('series_cleanup') }}">
+                            <twig:Card:Content class="flex flex-col gap-1.5">
+                                <span class="mb-1 text-xs text-muted-foreground">{{ 'author-cleanup.keep'|trans }}</span>
+                                {% for serie in names %}
+                                    <input type="hidden" name="names[]" value="{{ serie.name }}">
+                                    <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted has-checked:bg-primary/10">
+                                        <input type="radio" name="into" value="{{ serie.name }}" class="accent-primary" {{ loop.first ? 'checked' }}>
+                                        <span class="min-w-0 flex-1 truncate font-medium">{{ serie.name }}</span>
+                                        <a href="{{ path('app_serie_detail', {name: serie.name}) }}" target="_blank" class="shrink-0 text-xs text-muted-foreground hover:underline">{{ 'dashboard.activity.books'|trans({count: serie.books}) }}</a>
+                                    </label>
+                                {% endfor %}
+                            </twig:Card:Content>
+                            <twig:Card:Footer class="justify-end border-t-0 bg-transparent pt-0">
+                                <twig:Button type="submit" size="sm" data-series-merge><twig:ux:icon name="lucide:combine" />{{ 'author-cleanup.merge'|trans }}</twig:Button>
+                            </twig:Card:Footer>
+                        </form>
+                    </twig:Card>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="flex flex-col gap-4" id="issues">
+        {{ include('ui/_section.html.twig', {title: 'series-cleanup.issues'|trans ~ ' · ' ~ series|length}) }}
+        {% if series is empty %}
+            <p class="text-sm text-muted-foreground">—</p>
+        {% else %}
+            <div class="overflow-x-auto rounded-xl border bg-card">
+                <table class="w-full text-sm">
+                    <tbody class="divide-y">
+                        {% for name, report in series %}
+                            <tr data-series-row="{{ name }}">
+                                <td class="px-4 py-2.5">
+                                    <a href="{{ path('app_serie_detail', {name: name}) }}" class="font-medium hover:underline">{{ name }}</a>
+                                    <span class="ms-1 text-xs text-muted-foreground">{{ 'dashboard.activity.books'|trans({count: report.volumes}) }}</span>
+                                </td>
+                                <td class="px-4 py-2.5">
+                                    <div class="flex flex-wrap gap-1.5">
+                                        {% if report.missing is not empty %}<twig:Badge variant="secondary">{{ 'series-cleanup.badges.missing'|trans({count: report.missing|length}) }}</twig:Badge>{% endif %}
+                                        {% if report.duplicates is not empty %}<twig:Badge variant="secondary">{{ 'series-cleanup.badges.duplicates'|trans({count: report.duplicates|length}) }}</twig:Badge>{% endif %}
+                                        {% if report.unnumbered > 0 %}<twig:Badge variant="secondary">{{ 'series-cleanup.badges.unnumbered'|trans({count: report.unnumbered}) }}</twig:Badge>{% endif %}
+                                        {% if report.volumeOnlyTitles > 0 %}<twig:Badge variant="secondary">{{ 'series-cleanup.badges.volume-titles'|trans({count: report.volumeOnlyTitles}) }}</twig:Badge>{% endif %}
+                                        {% if report.occasionalAuthors is not empty %}<twig:Badge variant="secondary">{{ 'series-cleanup.badges.authors'|trans }}</twig:Badge>{% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2.5 text-end">
+                                    <twig:Button as="a" variant="ghost" size="sm" href="{{ path('app_series_editor', {name: name}) }}">
+                                        <twig:ux:icon name="lucide:list-ordered" />{{ 'series-editor.title'|trans }}
+                                    </twig:Button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}
