@@ -44,6 +44,22 @@ book.delete-book: 'Supprimer le livre'
 book.download: Télécharger
 book.edition: "Edition"
 book.extract-cover-from-file: 'Extraire la couverture du fichier'
+book.file-metadata.applied: 'Le livre a repris les valeurs de son fichier'
+book.file-metadata.apply: 'Utiliser les valeurs choisies'
+book.file-metadata.compare: 'Comparer avec le fichier'
+book.file-metadata.current: 'Livre'
+book.file-metadata.field: 'Champ'
+book.file-metadata.fields.authors: 'Auteurs'
+book.file-metadata.fields.language: 'Langue'
+book.file-metadata.fields.publisher: 'Éditeur'
+book.file-metadata.fields.serie: 'Série'
+book.file-metadata.fields.serieIndex: 'Tome'
+book.file-metadata.fields.summary: 'Résumé'
+book.file-metadata.fields.title: 'Titre'
+book.file-metadata.file: 'Fichier'
+book.file-metadata.same: 'Le fichier n’a rien de plus que le livre.'
+book.file-metadata.title: 'Métadonnées du fichier'
+book.file-metadata.unreadable: 'Les métadonnées de ce fichier n’ont pas pu être lues.'
 book.form.agecategory: "Catégorie d'âge"
 book.form.authorsstring: "Auteur(s)"
 book.form.close-without-saving: "Fermer sans enregistrer"
