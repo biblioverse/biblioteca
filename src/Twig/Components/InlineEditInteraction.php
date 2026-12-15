@@ -143,6 +143,8 @@ class InlineEditInteraction extends AbstractController
         $this->interaction = $interaction;
 
         $this->flashMessage = 'inlineeditinteraction.flash.readstatus';
+
+        $this->refreshList();
     }
 
     #[LiveAction]
@@ -164,6 +166,8 @@ class InlineEditInteraction extends AbstractController
         $this->interaction = $interaction;
 
         $this->flashMessage = 'inlineeditinteraction.flash.readinglist';
+
+        $this->refreshList();
     }
 
     #[LiveAction]
@@ -178,6 +182,8 @@ class InlineEditInteraction extends AbstractController
         $this->bookArchiver->unArchiveBookFromShelf($shelf, $this->book);
 
         $this->flashMessage = 'inlineeditinteraction.flash.shelf';
+
+        $this->refreshList();
     }
 
     #[LiveAction]
@@ -192,6 +198,8 @@ class InlineEditInteraction extends AbstractController
         $this->bookArchiver->archiveBookFromShelf($shelf, $this->book);
 
         $this->flashMessage = 'inlineeditinteraction.flash.unshelf';
+
+        $this->refreshList();
     }
 
     #[LiveAction]
@@ -211,7 +219,8 @@ class InlineEditInteraction extends AbstractController
         $this->entityManager->flush();
         $this->flashMessage = 'inlineeditinteraction.flash.saveInteraction';
 
-        $this->dispatchBrowserEvent('manager:flush');
+        $this->dispatchBrowserEvent('interaction:saved');
+        $this->refreshList();
     }
 
     #[LiveAction]
@@ -228,6 +237,19 @@ class InlineEditInteraction extends AbstractController
         $this->entityManager->flush();
         $this->interaction = $interaction;
 
-        $this->dispatchBrowserEvent('manager:flush');
+        $this->refreshList();
+    }
+
+    /**
+     * After a change: the dialog form starts from the new values (the form is submitted again when the component
+     * renders, which would put the former values back), and in lists, where the book card or row next to the menu
+     * shows the reading state too, the page reloads. The book page panel shows everything it changes.
+     */
+    private function refreshList(): void
+    {
+        $this->resetForm();
+        if ($this->layout !== 'panel') {
+            $this->dispatchBrowserEvent('manager:flush');
+        }
     }
 }

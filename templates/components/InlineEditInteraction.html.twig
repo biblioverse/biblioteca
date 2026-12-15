@@ -129,7 +129,7 @@
 
     {% endif %}
 
-    <twig:Dialog id="{{ menuId }}-edit">
+    <twig:Dialog id="{{ menuId }}-edit" data-action="interaction:saved@window->dialog#close">
         <twig:Dialog:Content class="sm:max-w-md">
             <twig:Dialog:Header>
                 <twig:Dialog:Title>{{ book.title }}</twig:Dialog:Title>
@@ -138,8 +138,8 @@
             {{ form(form, {
                 attr: {
                     novalidate: true,
-                    'data-action': 'live#action',
-                    'data-live-action-param': 'prevent|saveInteraction',
+                    'data-action': 'live#action:prevent',
+                    'data-live-action-param': 'saveInteraction',
                 }
             }) }}
         </twig:Dialog:Content>
