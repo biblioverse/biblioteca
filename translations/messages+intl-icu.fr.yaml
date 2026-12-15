@@ -213,7 +213,7 @@ kobo.form.lastsynctoken: Dernier jeton de synchronisation
 kobo.logs.channel: 'Log Channel'
 kobo.logs.date: Date
 kobo.logs.device: Appareil
-kobo.logs.latest: '{shown} derniers enregistrements sur {total} aujourd’hui'
+kobo.logs.latest: '{shown} derniers enregistrements du jour'
 kobo.logs.message: Message
 kobo.logs.show-kobo-logs: 'Afficher les logs Kobo'
 kobo.logs.title: 'Kobo Logs'

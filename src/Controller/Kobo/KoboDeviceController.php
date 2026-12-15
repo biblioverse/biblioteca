@@ -26,6 +26,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class KoboDeviceController extends AbstractController
 {
     private const int LOG_RECORDS_SHOWN = 200;
+    private const int LOG_BYTES_READ = 4 * 1024 * 1024;
 
     public function __construct(
         #[Autowire(param: 'kernel.logs_dir')]
@@ -176,23 +177,51 @@ class KoboDeviceController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
+        // A day of synchronisation can log thousands of large records: read the end of the file, show the latest ones
         $records = [];
-
+        $truncated = false;
+        $file = $this->kernelLogsDir.'/kobo.'.$this->kernelEnvironment.'-'.date('Y-m-d').'.log';
         try {
-            $parser = new Parser($this->kernelLogsDir.'/kobo.'.$this->kernelEnvironment.'-'.date('Y-m-d').'.log');
-
-            $records = iterator_to_array($parser->get(), false);
+            $tail = $this->readEnd($file, self::LOG_BYTES_READ, $truncated);
+            if ($tail !== '') {
+                $records = iterator_to_array((new Parser())->parse($tail)?->get() ?? [], false);
+            }
         } catch (\Exception $e) {
             $this->addFlash('warning', $e->getMessage());
         }
-
-        // A day of synchronisation can log thousands of large records: show the latest ones
-        $total = count($records);
+        $truncated = $truncated || count($records) > self::LOG_RECORDS_SHOWN;
         $records = array_slice(array_reverse($records), 0, self::LOG_RECORDS_SHOWN);
 
         return $this->render('kobodevice_user/logs.html.twig', [
             'records' => $records,
-            'total' => $total,
+            'truncated' => $truncated,
         ]);
+    }
+
+    /**
+     * The last bytes of a file, from the start of a line ('' when there is no file).
+     */
+    private function readEnd(string $file, int $bytes, bool &$truncated): string
+    {
+        if (!is_file($file)) {
+            return '';
+        }
+        $handle = fopen($file, 'r');
+        if ($handle === false) {
+            return '';
+        }
+        $size = (int) filesize($file);
+        $truncated = $size > $bytes;
+        if ($truncated) {
+            fseek($handle, $size - $bytes);
+        }
+        $content = (string) stream_get_contents($handle);
+        fclose($handle);
+        if ($truncated) {
+            $newline = strpos($content, "\n");
+            $content = $newline === false ? '' : substr($content, $newline + 1);
+        }
+
+        return $content;
     }
 }

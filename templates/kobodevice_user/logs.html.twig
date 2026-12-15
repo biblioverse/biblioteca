@@ -3,8 +3,8 @@
 {% block title %}{{ "kobo.logs.title"|trans }}{% endblock %}
 
 {% block body %}
-    {% if total > records|length %}
-        <p class="text-sm text-muted-foreground" id="kobo-logs-limit">{{ 'kobo.logs.latest'|trans({shown: records|length, total: total}) }}</p>
+    {% if truncated %}
+        <p class="text-sm text-muted-foreground" id="kobo-logs-limit">{{ 'kobo.logs.latest'|trans({shown: records|length}) }}</p>
     {% endif %}
     <div class="overflow-x-auto rounded-xl border bg-card">
         <table class="w-full text-xs">
