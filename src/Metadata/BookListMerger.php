@@ -6,6 +6,7 @@ namespace App\Metadata;
 
 use App\Entity\Book;
 use App\Entity\User;
+use App\Metadata\Authors\AuthorAliases;
 use App\Repository\BookRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -21,6 +22,7 @@ class BookListMerger
         private readonly EntityManagerInterface $entityManager,
         private readonly Security $security,
         private readonly LoggerInterface $logger,
+        private readonly AuthorAliases $authorAliases,
     ) {
     }
 
@@ -43,7 +45,16 @@ class BookListMerger
      */
     public function mergeAuthors(array $authors, string $into, bool $dryRun = false): array
     {
-        return $this->merge('authors', $authors, $into, $dryRun, static fn (Book $b) => $b->getAuthors(), static fn (Book $b, array $v) => $b->setAuthors($v));
+        if (!$dryRun) {
+            // Books added later with one of these spellings get $into too
+            $this->authorAliases->remember($authors, $into);
+        }
+        $books = $this->merge('authors', $authors, $into, $dryRun, static fn (Book $b) => $b->getAuthors(), static fn (Book $b, array $v) => $b->setAuthors($v));
+        if (!$dryRun) {
+            $this->entityManager->flush();
+        }
+
+        return $books;
     }
 
     /**
