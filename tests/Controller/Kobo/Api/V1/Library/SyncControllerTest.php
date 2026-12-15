@@ -34,6 +34,10 @@ class SyncControllerTest extends KoboControllerTestCase
     #[\Override]
     protected function tearDown(): void
     {
+        // Leave the database as the fixtures made it
+        $this->deleteAllSyncedBooks();
+        $this->getKoboDevice()->setLastSyncToken(null);
+        $this->getEntityManager()->flush();
         parent::tearDown();
     }
 
