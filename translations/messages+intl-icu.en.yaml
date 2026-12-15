@@ -229,6 +229,7 @@ kobo.form.shelvessync_help: Books in the selected shelves will be synced to your
 kobo.logs.channel: Log Channel
 kobo.logs.date: Date
 kobo.logs.device: Device
+kobo.logs.latest: 'Latest {shown} of {total} records today'
 kobo.logs.message: Message
 kobo.logs.show-kobo-logs: Display Kobo sync logs
 kobo.logs.title: Kobo Logs
