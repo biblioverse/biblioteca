@@ -10,7 +10,7 @@
                 <label for="{{ form.file.vars.id }}" class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors hover:border-primary/50 hover:bg-muted/40">
                     <twig:ux:icon name="lucide:cloud-upload" class="size-8 text-muted-foreground" />
                     <span class="text-sm font-medium">{{ form.file.vars.label|trans }}</span>
-                    <span class="text-xs text-muted-foreground">epub, pdf, mobi, cbr, cbz</span>
+                    <span class="text-xs text-muted-foreground">epub, pdf, mobi, cbr, cbz · {{ 'upload.limits'|trans({file: limits.uploadMaxFilesize, total: limits.postMaxSize}) }}</span>
                     {{ form_widget(form.file, {attr: {class: 'mt-2 max-w-xs'}}) }}
                 </label>
                 {{ form_errors(form.file) }}

@@ -422,6 +422,8 @@ timeline.types.book: 'Livres'
 timeline.types.comic: 'BD'
 timeline.types.pdf: PDF
 timeline.years: 'Années'
+upload.limits: 'jusqu’à {file} par fichier, {total} au total'
+upload.too-large: 'Les fichiers dépassent la limite d’envoi ({limit}) : envoyez moins de fichiers ou des fichiers plus petits, ou augmentez PHP_POST_MAX_SIZE et PHP_UPLOAD_MAX_FILESIZE.'
 user.edit-user: "Modifier l'utilisateur"
 upload.form.file: Fichier
 upload.form.submit: Téléverser
