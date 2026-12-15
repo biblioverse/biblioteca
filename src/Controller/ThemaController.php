@@ -3,7 +3,6 @@
 namespace App\Controller;
 
 use App\Entity\Book;
-use App\Entity\ThemaTagMapping;
 use App\Metadata\Thema\ThemaImporter;
 use App\Metadata\Thema\ThemaScheme;
 use App\Metadata\Thema\ThemaTagMappings;
@@ -50,19 +49,22 @@ class ThemaController extends AbstractController
         $page = max(1, $request->query->getInt('page', 1));
         $locale = $this->translator->getLocale();
 
+        $pageTags = array_map(strval(...), array_keys(array_slice($tags, ($page - 1) * self::PER_PAGE, self::PER_PAGE, true)));
+        $mappings = array_values(array_filter(array_map($this->mappings->get(...), $pageTags)));
+        $pending = $this->mappings->pendingCounts($mappings);
+
         $rows = [];
-        foreach (array_slice($tags, ($page - 1) * self::PER_PAGE, self::PER_PAGE, true) as $tag => $count) {
-            $tag = (string) $tag;
+        foreach ($pageTags as $tag) {
             $mapping = $this->mappings->get($tag);
             $codes = $mapping?->getCodes() ?? [];
             $rows[] = [
                 'tag' => $tag,
                 'anchor' => md5($tag),
-                'books' => $count,
+                'books' => $tags[$tag],
                 'codes' => array_map(fn (string $code): array => ['value' => $code, 'text' => ThemaAutocompleteController::text($this->scheme, $code, $locale)], $codes),
                 'removeTag' => $mapping?->isRemoveTag() ?? false,
-                'pending' => $mapping instanceof ThemaTagMapping ? count($this->mappings->pendingIds($mapping)) : 0,
-                'suggestions' => $mapping instanceof ThemaTagMapping ? [] : array_map(fn (string $code): array => ['value' => $code, 'text' => ThemaAutocompleteController::text($this->scheme, $code, $locale), 'label' => $this->scheme->label($code, $locale)], $this->scheme->search($tag, $locale, 3)),
+                'pending' => $mapping === null ? 0 : $pending[$mapping->getTagKey()] ?? 0,
+                'suggestions' => $mapping === null ? array_map(fn (string $code): array => ['value' => $code, 'text' => ThemaAutocompleteController::text($this->scheme, $code, $locale), 'label' => $this->scheme->label($code, $locale)], $this->scheme->search($tag, $locale, 3)) : [],
             ];
         }
 
