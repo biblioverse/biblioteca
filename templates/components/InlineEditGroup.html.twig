@@ -6,7 +6,7 @@
             {{ stimulus_controller('symfony/ux-autocomplete/autocomplete', {url: path('app_autocomplete_group', {type: field})}) }}>
             <option value="{{ fieldValue }}" selected>{{ fieldValue }}</option>
         </select>
-        <twig:Button size="sm" data-action="live#action" data-live-action-param="prevent|save">
+        <twig:Button size="sm" data-action="live#action:prevent" data-live-action-param="save">
             <twig:ux:icon name="lucide:check" />{{ 'group.rename'|trans }}
         </twig:Button>
     </form>
@@ -19,7 +19,7 @@
     </twig:Button>
     <twig:Button variant="ghost" size="icon-sm" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                  data-controller="confirm" data-confirm-message-value="{{ 'generic.are-you-sure'|trans }}"
-                 data-action="confirm#ask live#action" data-live-action-param="prevent|remove"
+                 data-action="confirm#ask live#action:prevent" data-live-action-param="remove"
                  title="{{ 'generic.delete'|trans }}" aria-label="{{ 'generic.delete'|trans }}">
         <twig:ux:icon name="lucide:trash-2" />
     </twig:Button>
