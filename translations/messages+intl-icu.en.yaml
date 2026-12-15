@@ -467,6 +467,9 @@ shelf.order: Order
 shelf.parameters: Parameters
 shelf.query: Query
 shelf.shelves: Shelves
+thema.facet: 'Classification'
+thema.field: 'Classification (Thema)'
+thema.field-help: 'Subjects first (the first one is the main subject), then place, period or audience qualifiers. Search by name or code.'
 timeline.empty: 'No finished books yet'
 timeline.empty-hint: 'Books you mark as finished appear here, by month.'
 timeline.loading: 'Loading…'

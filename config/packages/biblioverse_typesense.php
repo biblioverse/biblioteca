@@ -80,6 +80,14 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                             'facet' => true,
                             'optional' => true,
                         ],
+                        // Thema codes with all their parents: filtering on a branch (FF) finds its sub-codes (FFP)
+                        'thema' => [
+                            'entity_attribute' => 'themaIndex',
+                            'name' => 'thema',
+                            'type' => 'string[]',
+                            'facet' => true,
+                            'optional' => true,
+                        ],
                         'tags_empty' => [
                             'name' => 'tags_empty',
                             'type' => 'bool',
