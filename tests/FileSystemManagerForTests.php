@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests;
 
+use App\Service\BookFiles\BookImageExtractor;
 use App\Service\BookFileSystemManager;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -15,6 +16,7 @@ class FileSystemManagerForTests extends BookFileSystemManager
         Security $security,
         SluggerInterface $slugger,
         LoggerInterface $logger,
+        BookImageExtractor $imageExtractor,
         protected string $publicDirectory,
     ) {
         parent::__construct(
@@ -23,7 +25,8 @@ class FileSystemManagerForTests extends BookFileSystemManager
             '{authorFirst}/{author}/{serie}/{title}',
             '{serie}-{serieIndex}-{title}',
             $slugger,
-            $logger
+            $logger,
+            $imageExtractor,
         );
     }
 }
