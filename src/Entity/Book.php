@@ -103,6 +103,15 @@ class Book
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $tags = null;
 
+    /**
+     * Thema codes (EDItEUR): subjects (letters, the first one is the main subject) and qualifiers (digits: place, time,
+     * age…).
+     *
+     * @var list<string>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $thema = null;
+
     #[ORM\Column(nullable: false)]
     private bool $verified = false;
 
@@ -700,5 +709,64 @@ class Book
     public function isTagsEmpty(): bool
     {
         return $this->tags === null || array_filter($this->tags, static fn (string $tag): bool => trim($tag) !== '') === [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getThema(): array
+    {
+        return $this->thema ?? [];
+    }
+
+    /**
+     * @param array<string> $codes
+     */
+    public function setThema(array $codes): static
+    {
+        $clean = [];
+        foreach ($codes as $code) {
+            $code = strtoupper(trim($code));
+            if ($code !== '' && preg_match('/^[A-Z0-9]{1,16}$/', $code) === 1 && !in_array($code, $clean, true)) {
+                $clean[] = $code;
+            }
+        }
+        $this->thema = $clean === [] ? null : $clean;
+
+        return $this;
+    }
+
+    /**
+     * @return list<string> the subject codes, the main one first
+     */
+    public function getThemaSubjects(): array
+    {
+        return array_values(array_filter($this->getThema(), static fn (string $code): bool => !ctype_digit($code[0])));
+    }
+
+    /**
+     * @return list<string> the qualifiers (place, time, age, language…)
+     */
+    public function getThemaQualifiers(): array
+    {
+        return array_values(array_filter($this->getThema(), static fn (string $code): bool => ctype_digit($code[0])));
+    }
+
+    /**
+     * For the search index: the codes and all their parents (Thema codes nest by prefix: FFP is under FF, under F),
+     * so that filtering on a branch finds the books of all its sub-codes.
+     *
+     * @return list<string>
+     */
+    public function getThemaIndex(): array
+    {
+        $index = [];
+        foreach ($this->getThema() as $code) {
+            for ($length = 1; $length <= strlen($code); ++$length) {
+                $index[substr($code, 0, $length)] = true;
+            }
+        }
+
+        return array_map(strval(...), array_keys($index));
     }
 }
