@@ -114,17 +114,8 @@ final class ThemaTagMappings implements ResetInterface
      */
     public function pendingIds(ThemaTagMapping $mapping): array
     {
-        // Matched in PHP, without case: JSON functions miss uppercase accented letters, stored escaped
-        /** @var list<array{id: int, tags: array<string>|null, thema: array<string>|null}> $rows */
-        $rows = $this->entityManager->createQueryBuilder()
-            ->select('book.id', 'book.tags', 'book.thema')
-            ->from(Book::class, 'book')
-            ->where('book.tags IS NOT NULL')
-            ->getQuery()
-            ->getArrayResult();
-
         $ids = [];
-        foreach ($rows as $row) {
+        foreach ($this->rows() as $row) {
             $hasTag = false;
             foreach ($row['tags'] ?? [] as $tag) {
                 if (ThemaTagMapping::key($tag) === $mapping->getTagKey()) {
@@ -138,6 +129,55 @@ final class ThemaTagMappings implements ResetInterface
         }
 
         return $ids;
+    }
+
+    /**
+     * Tags and codes of the tagged books, matched in PHP without case: JSON functions miss uppercase accented
+     * letters, stored escaped.
+     *
+     * @return list<array{id: int, tags: array<string>|null, thema: array<string>|null}>
+     */
+    private function rows(): array
+    {
+        /** @var list<array{id: int, tags: array<string>|null, thema: array<string>|null}> $rows */
+        $rows = $this->entityManager->createQueryBuilder()
+            ->select('book.id', 'book.tags', 'book.thema')
+            ->from(Book::class, 'book')
+            ->where('book.tags IS NOT NULL')
+            ->getQuery()
+            ->getArrayResult();
+
+        return $rows;
+    }
+
+    /**
+     * Pending books of several mappings, in one reading of the library.
+     *
+     * @param list<ThemaTagMapping> $mappings
+     *
+     * @return array<string, int> by tag key
+     */
+    public function pendingCounts(array $mappings): array
+    {
+        $counts = [];
+        $byKey = [];
+        foreach ($mappings as $mapping) {
+            $byKey[$mapping->getTagKey()] = $mapping;
+            $counts[$mapping->getTagKey()] = 0;
+        }
+        if ($byKey === []) {
+            return [];
+        }
+        foreach ($this->rows() as $row) {
+            foreach ($row['tags'] ?? [] as $tag) {
+                $mapping = $byKey[ThemaTagMapping::key($tag)] ?? null;
+                if ($mapping !== null && ($mapping->isRemoveTag() || array_diff($mapping->getCodes(), $row['thema'] ?? []) !== [])) {
+                    ++$counts[$mapping->getTagKey()];
+                }
+            }
+        }
+
+        return $counts;
     }
 
     #[\Override]
