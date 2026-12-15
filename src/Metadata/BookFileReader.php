@@ -4,6 +4,7 @@ namespace App\Metadata;
 
 use App\Entity\Book;
 use App\Metadata\Quality\TextCleaner;
+use App\Service\BookFiles\SafeEbook;
 use App\Service\BookFileSystemManagerInterface;
 use Kiwilan\Ebook\Ebook;
 use Kiwilan\Ebook\Formats\Epub\EpubModule;
@@ -40,7 +41,7 @@ class BookFileReader
         if (!$this->fileSystemManager->fileExist($book)) {
             return $info;
         }
-        $ebook = Ebook::read($this->fileSystemManager->getBookFile($book)->getRealPath());
+        $ebook = SafeEbook::read($this->fileSystemManager->getBookFile($book)->getRealPath());
         if (!$ebook instanceof Ebook) {
             return $info;
         }

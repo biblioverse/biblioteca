@@ -2,7 +2,6 @@
 
 namespace App\Service\BookFiles;
 
-use Kiwilan\Ebook\Ebook;
 use Kiwilan\Ebook\EbookCover;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -68,7 +67,7 @@ final readonly class BookImageExtractor
 
     private function epubCover(\SplFileInfo $bookFile): ?ExtractedImage
     {
-        $ebook = Ebook::read((string) $bookFile->getRealPath());
+        $ebook = SafeEbook::read((string) $bookFile->getRealPath());
         $cover = $ebook?->getCover();
         if (!$cover instanceof EbookCover || $cover->getPath() === null) {
             return null;
