@@ -3,33 +3,68 @@
 {% block title %}{{ "timeline.title"|trans }}{% endblock %}
 
 {% block body %}
-    {% set pill = 'inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium transition-colors' %}
+    {% set total = countPerYear|reduce((carry, count) => carry + count, 0) %}
+    {% set pill = 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors' %}
+
+    <div data-controller="timeline" data-timeline-next-value="{{ nextUrl }}" class="flex flex-col gap-6">
     <div class="flex flex-col gap-3">
-        <nav class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Year">
-            {% for availableYear in years %}
-                <a href="{{ path('app_timeline', {year: availableYear ?? 'null', type: type ?? 'null'}) }}"
-                   class="{{ pill }} tabular-nums {{ year == availableYear ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted' }}">{{ availableYear ?? 'None' }}</a>
-            {% endfor %}
-        </nav>
-        <nav class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Type">
-            {% for availableType in ['all']|merge(types) %}
-                <a href="{{ path('app_timeline', {year: year ?? 'null', type: availableType}) }}"
-                   class="{{ pill }} {{ type == availableType ? 'border-foreground/20 bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground' }}">{{ availableType == 'all' ? 'All' : availableType }}</a>
-            {% endfor %}
-        </nav>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <nav class="inline-flex gap-1 rounded-lg bg-muted p-1" aria-label="{{ 'timeline.type'|trans }}">
+                {% for availableType in ['all']|merge(types) %}
+                    <a href="{{ path('app_timeline', availableType == 'all' ? {} : {type: availableType}) }}"
+                       {% if type == availableType %}aria-current="page"{% endif %}
+                       class="rounded-md px-3 py-1 text-sm font-medium transition-all {{ type == availableType ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                        {{ availableType in ['all', 'book', 'comic', 'pdf'] ? ('timeline.types.' ~ availableType)|trans : availableType }}
+                    </a>
+                {% endfor %}
+            </nav>
+            <span class="text-sm text-muted-foreground" id="timeline-total">{{ 'dashboard.activity.books'|trans({count: total}) }}</span>
+        </div>
+
+        {% if countPerYear|length > 1 %}
+            <nav class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="{{ 'timeline.years'|trans }}">
+                {% for year, count in countPerYear %}
+                    {% set yearKey = year == '' ? 'none' : year %}
+                    <a href="{{ path('app_timeline', {year: yearKey}|merge(type != 'all' ? {type: type} : {})) }}"
+                       data-timeline-jump="{{ yearKey }}" data-action="timeline#jump"
+                       class="{{ pill }} bg-background tabular-nums hover:bg-muted">
+                        {{ year == '' ? 'timeline.no-date'|trans : year }}
+                        <span class="text-xs text-muted-foreground">{{ count }}</span>
+                    </a>
+                {% endfor %}
+            </nav>
+        {% endif %}
     </div>
 
-    <section class="flex flex-col gap-4">
-        {{ include('ui/_section.html.twig', {title: "timeline.timeline-for"|trans ~ ' ' ~ (year ?? 'None') ~ ' · ' ~ books|length ~ (type != 'all' ? ' ' ~ type : '')}) }}
-        {% if books|length > 0 %}
-            {{ include('ui/book/_grid.html.twig', {books: books}) }}
-        {% else %}
-            <twig:Empty class="flex-none border border-dashed">
-                <twig:Empty:Header>
-                    <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:calendar-days" /></twig:Empty:Media>
-                    <twig:Empty:Description>—</twig:Empty:Description>
-                </twig:Empty:Header>
-            </twig:Empty>
-        {% endif %}
-    </section>
+    {% if groups is empty %}
+        <twig:Empty class="flex-none border border-dashed">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:calendar-days" /></twig:Empty:Media>
+                <twig:Empty:Title>{{ 'timeline.empty'|trans }}</twig:Empty:Title>
+                <twig:Empty:Description>{{ 'timeline.empty-hint'|trans }}</twig:Empty:Description>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% else %}
+        <div class="flex flex-col">
+            {% if offset > 0 %}
+                <a href="{{ path('app_timeline', type != 'all' ? {type: type} : {}) }}" class="mb-4 inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+                    <twig:ux:icon name="lucide:chevron-up" class="size-4" />{{ 'timeline.newer'|trans }}
+                </a>
+            {% endif %}
+            <ol data-timeline-target="list" class="flex flex-col">
+                {{ include('default/_timeline_groups.html.twig') }}
+            </ol>
+            <div data-timeline-target="sentinel" class="group/sentinel flex justify-center py-6" {% if not nextUrl %}hidden{% endif %}>
+                <span class="hidden items-center gap-2 text-sm text-muted-foreground group-data-[loading]/sentinel:inline-flex">
+                    <span class="size-4 animate-spin rounded-full border-2 border-current border-e-transparent"></span>{{ 'timeline.loading'|trans }}
+                </span>
+                {% if moreUrl %}
+                    <twig:Button as="a" variant="outline" href="{{ moreUrl }}" data-action="timeline#load" class="group-data-[loading]/sentinel:hidden">
+                        {{ 'timeline.more'|trans }}
+                    </twig:Button>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    </div>
 {% endblock %}
