@@ -3,7 +3,6 @@
 namespace App\Service\Search;
 
 use App\Entity\Book;
-use App\Metadata\Thema\ThemaScheme;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
 use Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface;
 use Biblioverse\TypesenseBundle\Query\SearchQuery;
@@ -11,7 +10,6 @@ use Biblioverse\TypesenseBundle\Search\Results\SearchResultsHydrated;
 use Biblioverse\TypesenseBundle\Search\SearchCollectionInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SearchHelper
 {
@@ -20,8 +18,7 @@ class SearchHelper
     public ?SearchQuery $query = null;
     public int $maxFacetValues = self::DEFAULT_MAX_FACET_VALUES;
 
-    // Thema facets list a code and all its parents: room for the sub-codes of a selected branch
-    public const int DEFAULT_MAX_FACET_VALUES = 100;
+    public const int DEFAULT_MAX_FACET_VALUES = 30;
     public const string SORT_RELEVANCE = '_text_match:desc,updated:desc';
 
     /**
@@ -56,8 +53,6 @@ class SearchHelper
         #[Autowire(param: 'TYPESENSE_EMBED_DISTANCE_THRESHOLD')]
         private readonly float $embedDistanceThreshold,
         private readonly LoggerInterface $logger,
-        private readonly ThemaScheme $themaScheme,
-        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -65,16 +60,6 @@ class SearchHelper
      * Fields faceted for the "status" and "needs attention" filters.
      */
     private const array FLAG_FACET_FIELDS = ['read', 'favorite', 'verified', 'tags_empty', 'summary_empty'];
-
-    /**
-     * Facets of SearchCriteria::FACETS that older indexes don't have.
-     */
-    private const array RECENT_FACET_FIELDS = ['thema'];
-
-    /**
-     * Filters of SearchCriteria::FACETS without a facet in the sidebar: tags are still filtered on (links, shelves) but the Thema tree replaces their list.
-     */
-    private const array UNLISTED_FACET_FIELDS = ['tags'];
 
     /**
      * Search as built in the UI: facet filters are converted to a Typesense filter here.
@@ -124,8 +109,7 @@ class SearchHelper
             page: $page,
             perPage: $perPage,
             excludeFields: 'embedding',
-            // Fields added after the index was built (flags, thema) are left out until the next populate
-            facetBy: implode(',', [...array_diff(array_keys(SearchCriteria::FACETS), self::UNLISTED_FACET_FIELDS, $this->flagFacetsEnabled ? [] : self::RECENT_FACET_FIELDS), ...($this->flagFacetsEnabled ? self::FLAG_FACET_FIELDS : [])]),
+            facetBy: implode(',', [...array_keys(SearchCriteria::FACETS), ...($this->flagFacetsEnabled ? self::FLAG_FACET_FIELDS : [])]),
             highlightEndTag: self::HIGHLIGHT_END,
             highlightFields: implode(',', array_keys(self::QUERY_FIELDS)),
             highlightStartTag: self::HIGHLIGHT_START,
@@ -338,11 +322,7 @@ class SearchHelper
         }
 
         $groups = [];
-        foreach (array_diff(array_keys(SearchCriteria::FACETS), self::UNLISTED_FACET_FIELDS) as $field) {
-            if ($field === 'thema') {
-                $this->addThemaGroup($groups, $criteria, $byField['thema'] ?? []);
-                continue;
-            }
+        foreach (array_keys(SearchCriteria::FACETS) as $field) {
             $counts = $byField[$field] ?? [];
             // Selected values are always shown, even when the current results don't contain them
             foreach (array_reverse($criteria->filters[$field] ?? []) as $value) {
@@ -369,44 +349,6 @@ class SearchHelper
         ]);
 
         return $groups;
-    }
-
-    /**
-     * Thema subjects as a tree: the top-level subjects, or the path to the selected code and its sub-codes.
-     *
-     * @param list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool, indent?: int}>}> $groups
-     * @param array<int|string, int> $counts numeric codes become int keys
-     */
-    private function addThemaGroup(array &$groups, SearchCriteria $criteria, array $counts): void
-    {
-        if (!$this->themaScheme->isImported()) {
-            return;
-        }
-        $locale = $this->translator->getLocale();
-        $count = static fn (string $code): int => $counts[$code] ?? 0;
-        $selected = $criteria->filters['thema'][0] ?? null;
-        $rows = [];
-        if ($selected === null) {
-            foreach ($this->themaScheme->children(null) as $code) {
-                if (!ctype_digit($code[0]) && $count($code) > 0) {
-                    $rows[] = ['value' => $code, 'label' => $this->themaScheme->label($code, $locale), 'translate' => false, 'count' => $count($code), 'active' => false, 'indent' => 0];
-                }
-            }
-            usort($rows, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);
-        } else {
-            $path = $this->themaScheme->path($selected);
-            foreach ($path === [] ? [$selected] : $path as $depth => $code) {
-                $rows[] = ['value' => $code, 'label' => $this->themaScheme->label($code, $locale), 'translate' => false, 'count' => $count($code), 'active' => $code === $selected, 'indent' => $depth];
-            }
-            foreach ($this->themaScheme->children($selected) as $code) {
-                if ($count($code) > 0) {
-                    $rows[] = ['value' => $code, 'label' => $this->themaScheme->label($code, $locale), 'translate' => false, 'count' => $count($code), 'active' => false, 'indent' => count($path)];
-                }
-            }
-        }
-        if ($rows !== []) {
-            $groups[] = ['field' => 'thema', 'label' => SearchCriteria::fieldLabelKey('thema'), 'counts' => $rows];
-        }
     }
 
     /**
