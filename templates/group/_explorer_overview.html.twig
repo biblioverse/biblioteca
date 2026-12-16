@@ -1,0 +1,18 @@
+{% for section in sections %}
+    <div class="flex flex-col gap-3" data-group-section="{{ section.title }}">
+        <div class="flex items-baseline justify-between gap-2">
+            <h2 class="text-lg font-semibold">{{ section.translate ? section.title|trans : section.title }}</h2>
+            <a href="{{ path(explore, section.link) }}" class="text-sm hover:underline">{{ 'groups.see-all'|trans }} →</a>
+        </div>
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-5 gap-y-6">
+            {% for card in section.cards %}{{ include('group/_group_card.html.twig') }}{% endfor %}
+        </div>
+    </div>
+{% else %}
+    <twig:Empty class="flex-none border border-dashed">
+        <twig:Empty:Header>
+            <twig:Empty:Media variant="icon"><twig:ux:icon name="{{ isSeries ? 'lucide:layers' : 'lucide:user' }}" /></twig:Empty:Media>
+            <twig:Empty:Description>{{ 'search.no-results'|trans }}</twig:Empty:Description>
+        </twig:Empty:Header>
+    </twig:Empty>
+{% endfor %}
