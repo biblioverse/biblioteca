@@ -1,4 +1,5 @@
 ---
+weight: 11
 title: Running commands
 ---
 
@@ -18,8 +19,12 @@ Check the integrity of all books.
 ## `books:extract-cover`                    
 Tries to extract the cover from all books that do not have one and saves it in the `public/covers` folder.
 
-## `books:relocate`                       
-Relocate all books to their calculated folder. This is necessary only if you want Biblioteca to manage your library structure.
+## `books:relocate`
+Lists the books whose file is not where the naming formats put it; with `--force`, moves them. Needed only if you want
+Biblioteca to manage your folders (see also the Relocation page in the [cleanup tools](../library-cleanup/)).
+
+## `books:cleanup`
+Finds the books whose file is missing; with `--delete`, removes them from the library.
 
 ## `books:scan`                              
 Will scan the `public/books` folder and add all books to the database. If a book already exists, it will be updated.
@@ -34,4 +39,5 @@ Executes all missing database migrations.
 Creates a sql backup of the database in the `backups folder`.
 
 ## `biblioverse:typesense:populate`
-Will re-create the search engine index and re-import all books from the database to the search engine.
+Re-creates the search indexes (books, authors, series) and re-imports the library. Run it after upgrading, or after
+changing the embedding model.

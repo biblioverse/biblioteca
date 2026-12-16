@@ -1,4 +1,5 @@
 ---
+weight: 12
 title: Instance Configuration
 ---
 

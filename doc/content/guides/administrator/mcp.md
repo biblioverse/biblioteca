@@ -1,10 +1,11 @@
 ---
+weight: 8
 title: MCP (AI clients)
 ---
 
 Biblioteca has no AI model of its own. Instead, it is an [MCP](https://modelcontextprotocol.io) server: connect the AI
 client you already use (Claude, ChatGPT, an IDE…) and it can search your library, read what is known about each book,
-and update summaries, tags, authors and series. Changes are applied right away, as if you made them yourself; the
+and update summaries, tags, authors and series. Changes are applied right away (and only to the books you may see), as if you made them yourself; the
 tools ask the client to leave verified books alone unless you tell it otherwise.
 
 ## Connecting a client
@@ -27,10 +28,12 @@ exposed over HTTPS.
 |---|---|
 | `search_books` | Search by text (titles, authors, series, tags, summaries) and filter by author, series, tag or reading status |
 | `get_book` | Metadata, problems of the current summary, the language to write in, and what the **book file** says: the publisher description, subjects, ISBN and the opening text. Clients that can search the web are told to use it (with the ISBN) when the file says too little |
-| `list_books_needing_work` | Books with a missing or problematic summary, or without tags |
-| `list_tags` | The tags of the library, most used first |
+| `list_books_needing_work` | Books with a missing or problematic summary, without tags, or whose tags break the rules of their kinds (`tag_issues`) |
+| `list_tags` | The tags of the library, most used first, with their kind and parent tag; filter on a kind (`none`: the tags to sort) |
+| `list_tag_kinds` | The kinds of tags (genre, place, audience…) and their rules |
+| `organize_tags` | Give tags a kind and nest them under a parent tag (administrators) |
 | `update_summary` | Replace the summary. Refused, with the reason, when it is empty, not in the expected language, or reads like a refusal |
-| `update_tags` | Replace the tags; the library's spelling of existing tags is kept, and the title, series and authors are never tags |
+| `update_tags` | Replace the tags; the library's spelling of existing tags is kept, the title, series and authors are never tags, and what still breaks the rules of the kinds is returned |
 | `update_metadata` | Correct the authors or the series of a book |
 | `merge_tags` | Replace some tags with another one on every book: synonyms, translations, typos, renames |
 | `remove_tags` | Remove tags from every book |
@@ -39,9 +42,9 @@ exposed over HTTPS.
 | `merge_series` | Replace the spellings of a series with one on every book |
 | `merge_authors` | Replace the spellings of an author with one on every book ("Tolkien", "J R R Tolkien" → "J.R.R. Tolkien") |
 
-The client also gets ready-made prompts: `write_summaries`, `tag_books`, `harmonize_tags`, `harmonize_authors` and `harmonize_series`. The `harmonize_*` prompts have the client propose its merges as a table, with the book counts of a dry run, and wait for your go before applying them.
+The client also gets ready-made prompts: `write_summaries`, `tag_books` (following the [kinds of tags](../tags/)), `organize_tags` (sort the existing tags into kinds and trees), `harmonize_tags`, `harmonize_authors` and `harmonize_series`. The `harmonize_*` prompts have the client propose its merges as a table, with the book counts of a dry run, and wait for your go before applying them.
 
-`merge_tags`, `remove_tags`, `merge_authors` and `merge_series` change the whole library at once and cannot be undone, so they
+`merge_tags`, `remove_tags`, `merge_authors`, `merge_series` and `organize_tags` change the whole library at once and cannot be undone, so they
 are reserved to administrators. Each one has a `dryRun` option that lists the books it would change, and every change is
 logged (who, what, which books).
 

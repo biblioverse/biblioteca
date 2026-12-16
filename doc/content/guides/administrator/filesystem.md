@@ -1,4 +1,5 @@
 ---
+weight: 10
 title: Filesystem and relocation
 ---
 

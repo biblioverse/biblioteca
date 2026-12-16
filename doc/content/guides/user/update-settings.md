@@ -1,13 +1,14 @@
 ---
+weight: 10
 title: Updating your settings
 ---
 
 On the sidebar, you will see a panel with your username. Here you can click on the "My Profile link" to edit your profile.
 
-On this page, you can change your password, the display language and enable or disable some menu categories based on your
-preferences.
+On this page, you can change your password, the display language, choose which pages appear in the menu, and the
+theme: light, dark, or following your system.
 
-You can also change your theme.
+![Your profile](/images/screenshots/profile.webp)
 
 In the profile settings, you can also:
 - Configure [Kobo device sync](./sync-kobo)
