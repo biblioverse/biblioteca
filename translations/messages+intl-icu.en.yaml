@@ -41,7 +41,6 @@ author.standalone-books: Books not in a series
 author.tags: Tags
 book.actions: Actions
 book.add-to-favorites: Add to reading list
-book.age-category: Age category
 book.all-books: All books
 book.and-rename: and rename
 book.author: author
@@ -140,7 +139,6 @@ books.stat.hidden: >-
         other {# books hidden}
     }
 book.edition: "Edit"
-book.form.agecategory: "Age Category"
 book.form.authorsstring: "Author(s)"
 book.form.close-without-saving: "Close without saving"
 book.form.language: "Language"
@@ -170,12 +168,6 @@ dashboard.stats.read-this-year: 'Read in {year}'
 dashboard.stats.same-period-last-year: 'Same period last year: {count}'
 dashboard.stats.to-read: 'To read'
 dashboard.stats.to-read-hint: 'Waiting in your reading list'
-enum.agecategories.adults: Adults
-enum.agecategories.everyone: Everyone
-enum.agecategories.notset: Not defined
-enum.agecategories.sixteenplus: 16+ Years old
-enum.agecategories.tenplus: 10+ Years old
-enum.agecategories.thirteenplus: 13+ Years old
 enum.readinglist.ignored: 'Ignored'
 enum.readinglist.notdefined: 'None'
 enum.readinglist.toread: 'To read'
@@ -549,20 +541,24 @@ upload.form.file: File
 upload.form.submit: Upload
 upload.limits: 'up to {file} per file, {total} in all'
 upload.too-large: 'The files are larger than the upload limit ({limit}): upload fewer or smaller files, or raise PHP_POST_MAX_SIZE and PHP_UPLOAD_MAX_FILESIZE.'
+user.all-books: 'All'
+user.allowed-tags: 'Books allowed'
 user.edit-user: Edit user
+user.form.allowedtags-help: 'Leave empty to show every book. Otherwise the user only sees the books with one of these tags or one of their sub-tags, everywhere (search, Kobo, OPDS, AI tools).'
+user.form.allowedtagsstring: 'Allowed tags'
+user.form.allowedwithoutkind: 'Also the books without a tag of kind'
+user.form.allowedwithoutkind-help: 'With allowed tags: books that have no tag of this kind yet are shown too (e.g. books whose audience is not set).'
+user.form.language: Language
 user.form.language.english: English
 user.form.language.french: Français
-user.form.language: Language
 user.form.leave-blank-to-keep-current-password: Leave blank to keep current password
-user.form.maxagecategory: Max age category allowed
 user.form.plainpassword: Password
+user.form.roles: Roles
 user.form.roles.admin: Administrator
 user.form.roles.user: User
-user.form.roles: Roles
 user.form.username: Username
 user.last-login: Last login
 user.manage-users: Manage users
-user.max-age-category: Maximum age category allowed
 user.new-user: New user
 user.roles: Roles
 user.username: Username

@@ -13,7 +13,7 @@
                 <tr>
                     <th class="px-4 py-2.5 text-start font-medium">{{ 'user.username'|trans }}</th>
                     <th class="px-4 py-2.5 text-start font-medium">{{ 'user.roles'|trans }}</th>
-                    <th class="hidden px-4 py-2.5 text-start font-medium sm:table-cell">{{ "user.max-age-category"|trans }}</th>
+                    <th class="hidden px-4 py-2.5 text-start font-medium sm:table-cell">{{ "user.allowed-tags"|trans }}</th>
                     <th class="hidden px-4 py-2.5 text-start font-medium md:table-cell">{{ "user.last-login"|trans }}</th>
                 </tr>
             </thead>
@@ -34,7 +34,7 @@
                             </div>
                         </td>
                         <td class="hidden px-4 py-3 text-muted-foreground sm:table-cell">
-                            {{ user.maxAgeCategory is not null ? enum('App\\Enum\\AgeCategory').getLabel(user.maxAgeCategory)|trans : '—' }}
+                            {{ user.limited ? user.allowedTags|join(', ') : 'user.all-books'|trans }}
                         </td>
                         <td class="hidden px-4 py-3 tabular-nums text-muted-foreground md:table-cell">{{ user.lastLogin ? user.lastLogin|date('Y-m-d H:i') : '—' }}</td>
                     </tr>

@@ -4,13 +4,16 @@ namespace App\Service\Search;
 
 use App\Entity\Book;
 use App\Entity\Tag;
+use App\Entity\User;
 use App\Metadata\Tags\TagCatalog;
+use App\Security\BookAccess;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
 use Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface;
 use Biblioverse\TypesenseBundle\Query\SearchQuery;
 use Biblioverse\TypesenseBundle\Search\Results\SearchResultsHydrated;
 use Biblioverse\TypesenseBundle\Search\SearchCollectionInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class SearchHelper
@@ -56,6 +59,8 @@ class SearchHelper
         private readonly float $embedDistanceThreshold,
         private readonly LoggerInterface $logger,
         private readonly TagCatalog $tagCatalog,
+        private readonly Security $security,
+        private readonly BookAccess $bookAccess,
     ) {
     }
 
@@ -96,6 +101,13 @@ class SearchHelper
         // Without an explicit order, rank text searches by relevance
         if (($sortBy === null || $sortBy === '') && $isTextQuery) {
             $sortBy = self::SORT_RELEVANCE;
+        }
+
+        // Readers limited to some tags only find their books, whatever the search
+        $user = $this->security->getUser();
+        $access = $this->bookAccess->filterBy($user instanceof User ? $user : null, $this->flagFacetsEnabled);
+        if ($access !== null) {
+            $filterBy = $filterBy === null || $filterBy === '' ? $access : $access.' && '.$filterBy;
         }
 
         if (!$this->flagFacetsEnabled && $filterBy !== null) {
@@ -184,7 +196,7 @@ class SearchHelper
     private function degrade(SearchException $e): bool
     {
         // Index built before the reading-status filters existed: works without them until the next populate
-        if ($this->flagFacetsEnabled && (str_contains($e->getMessage(), 'facet field') || str_contains($e->getMessage(), 'tag_paths'))) {
+        if ($this->flagFacetsEnabled && (str_contains($e->getMessage(), 'facet field') || str_contains($e->getMessage(), 'tag_paths') || str_contains($e->getMessage(), 'tag_kinds'))) {
             $this->logger->warning('The books index is outdated, run biblioverse:typesense:populate: {message}', ['message' => $e->getMessage()]);
             $this->flagFacetsEnabled = false;
 

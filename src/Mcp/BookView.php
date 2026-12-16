@@ -40,7 +40,6 @@ class BookView
         return $this->brief($book) + [
             'publisher' => $book->getPublisher(),
             'published' => $book->getPublishDate()?->format('Y-m-d'),
-            'age_category' => $book->getAgeCategory()?->name,
             'format' => $book->getExtension(),
             'pages' => $book->getPageNumber(),
             'verified' => $book->isVerified(),

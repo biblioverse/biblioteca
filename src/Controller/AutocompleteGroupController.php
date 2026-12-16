@@ -3,21 +3,19 @@
 namespace App\Controller;
 
 use App\Entity\Tag;
-use App\Enum\AgeCategory;
 use App\Metadata\Tags\TagCatalog;
 use App\Repository\BookRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @phpstan-type GroupType array{ item:string, slug:string, bookCount:int, booksFinished:int, lastBookIndex:int }
  */
 class AutocompleteGroupController extends AbstractController
 {
-    public function __construct(private readonly BookRepository $bookRepository, private readonly TranslatorInterface $translator, private readonly TagCatalog $tagCatalog)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly TagCatalog $tagCatalog)
     {
     }
 
@@ -31,16 +29,8 @@ class AutocompleteGroupController extends AbstractController
 
         $json = ['results' => []];
 
-        if ($type === 'ageCategory') {
-            foreach (AgeCategory::cases() as $ageCategory) {
-                $json['results'][] = ['value' => $ageCategory->value, 'text' => $this->translator->trans(AgeCategory::getLabel($ageCategory))];
-            }
-
-            return new JsonResponse($json);
-        }
-
         if ($type === 'tags') {
-            return new JsonResponse(['results' => $this->tags($query, $request->query->get('create', true) === true)]);
+            return new JsonResponse(['results' => $this->tags($query, $request->query->get('create', true) === true, $request->query->getBoolean('parents'))]);
         }
 
         /** @var array<GroupType> $group */
@@ -79,7 +69,10 @@ class AutocompleteGroupController extends AbstractController
      *
      * @return list<array{value: string, text: string}>
      */
-    private function tags(string $query, bool $create): array
+    /**
+     * @param bool $parents offer the parent tags too (allowed tags of a user), not only the ones books should get
+     */
+    private function tags(string $query, bool $create, bool $parents = false): array
     {
         /** @var array<int|string, array{name: string, count: int}> $counts numeric tags become int keys */
         $counts = [];
@@ -99,7 +92,7 @@ class AutocompleteGroupController extends AbstractController
         $results = [];
         $exact = false;
         foreach ($counts as $key => $entry) {
-            if ($this->tagCatalog->isParent($entry['name']) || ($needle !== '' && !str_contains((string) $key, $needle))) {
+            if ((!$parents && $this->tagCatalog->isParent($entry['name'])) || ($needle !== '' && !str_contains((string) $key, $needle))) {
                 continue;
             }
             $exact = $exact || (string) $key === $needle;

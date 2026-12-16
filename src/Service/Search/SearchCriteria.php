@@ -17,7 +17,6 @@ final readonly class SearchCriteria
         'authors' => 'book.authors',
         'serie' => 'book.serie',
         'tags' => 'book.tags',
-        'age' => 'book.age-category',
     ];
 
     /**
@@ -186,7 +185,7 @@ final readonly class SearchCriteria
      */
     public static function valueLabelKey(string $field, string $value): ?string
     {
-        return self::FLAGS[$field]['values'][$value] ?? (str_starts_with($value, 'enum.') ? $value : null);
+        return self::FLAGS[$field]['values'][$value] ?? null;
     }
 
     public static function fieldLabelKey(string $field): string

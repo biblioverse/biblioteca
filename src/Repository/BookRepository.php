@@ -5,10 +5,10 @@ namespace App\Repository;
 use App\Entity\Book;
 use App\Entity\KoboDevice;
 use App\Entity\User;
-use App\Enum\AgeCategory;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
 use App\Kobo\SyncToken\SyncTokenInterface;
+use App\Security\BookAccess;
 use App\Service\ShelfManager;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
@@ -32,6 +32,7 @@ class BookRepository extends ServiceEntityRepository
         private readonly Security $security,
         private readonly ShelfManager $shelfManager,
         private readonly LoggerInterface $koboSyncLogger,
+        private readonly BookAccess $bookAccess,
     ) {
         parent::__construct($registry, Book::class);
     }
@@ -44,10 +45,7 @@ class BookRepository extends ServiceEntityRepository
             ->leftJoin('book.bookInteractions', 'bookInteraction', 'WITH', 'bookInteraction.user=:user')
             ->setParameter('user', $user);
 
-        if ($user instanceof User) {
-            $qb->andWhere('COALESCE(book.ageCategory,1) <= COALESCE(:ageCategory,10)');
-            $qb->setParameter('ageCategory', $user->getMaxAgeCategory());
-        }
+        $this->bookAccess->restrict($qb, 'book', $user instanceof User ? $user : null);
 
         return $qb;
     }
@@ -216,10 +214,7 @@ class BookRepository extends ServiceEntityRepository
         }
 
         $user = $this->security->getUser();
-        if ($user instanceof User) {
-            $qb->andWhere('COALESCE(book.ageCategory,1) <= COALESCE(:ageCategory,10)');
-            $qb->setParameter('ageCategory', $user->getMaxAgeCategory());
-        }
+        $this->bookAccess->restrict($qb, 'book', $user instanceof User ? $user : null);
 
         $qb->leftJoin('book.bookInteractions', 'bookInteractions');
         $qb->addSelect('bookInteractions');
@@ -244,10 +239,7 @@ class BookRepository extends ServiceEntityRepository
         $qb->orderBy('unnumbered', 'ASC')->addOrderBy('book.serieIndex', 'ASC')->addOrderBy('book.title', 'ASC');
 
         $user = $this->security->getUser();
-        if ($user instanceof User) {
-            $qb->andWhere('COALESCE(book.ageCategory,1) <= COALESCE(:ageCategory,10)');
-            $qb->setParameter('ageCategory', $user->getMaxAgeCategory());
-        }
+        $this->bookAccess->restrict($qb, 'book', $user instanceof User ? $user : null);
 
         $qb->leftJoin('book.bookInteractions', 'bookInteractions');
         $qb->addSelect('bookInteractions');
@@ -496,6 +488,8 @@ class BookRepository extends ServiceEntityRepository
             ->setParameter('koboDeviceId', $koboDevice->getId())
             ->setParameter('extension', 'epub') // Pdf is not supported by kobo sync
             ->groupBy('book.id');
+        // Only the books the device's owner may see
+        $this->bookAccess->restrict($qb, 'book', $koboDevice->getUser());
 
         // We sync
         // - Book already synced with the bigOr Condition
@@ -672,10 +666,7 @@ class BookRepository extends ServiceEntityRepository
             ->addOrderBy('book.id', 'ASC');
 
         // Same rule as BookVoter::VIEW
-        if ($user->getMaxAgeCategory() instanceof AgeCategory) {
-            $qb->andWhere('COALESCE(book.ageCategory, 0) <= :maxAgeCategory')
-                ->setParameter('maxAgeCategory', $user->getMaxAgeCategory()->value);
-        }
+        $this->bookAccess->restrict($qb, 'book', $user);
 
         /** @var Book[] $result */
         $result = $qb->getQuery()->getResult();

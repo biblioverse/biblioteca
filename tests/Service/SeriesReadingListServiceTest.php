@@ -8,7 +8,6 @@ use App\DataFixtures\UserFixture;
 use App\Entity\Book;
 use App\Entity\BookInteraction;
 use App\Entity\User;
-use App\Enum\AgeCategory;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
 use App\Repository\UserRepository;
@@ -100,13 +99,22 @@ class SeriesReadingListServiceTest extends KernelTestCase
         self::assertNull($this->service()->queueNextInSerie($this->books[1], $user));
     }
 
-    public function testSkipsBooksAboveTheUserAgeCategory(): void
+    public function testSkipsBooksTheUserMayNotSee(): void
     {
         $child = $this->user(UserFixture::CHILD_USERNAME);
-        $this->books[2]->setAgeCategory(AgeCategory::Adult);
+        $rule = [$child->getAllowedTags(), $child->getAllowedWithoutKind()];
+        $child->setAllowedTags(['Zz Kids'])->setAllowedWithoutKind(null);
+        foreach ([1, 3, 4] as $index) {
+            $this->books[$index]->setTags(['Zz Kids']);
+        }
         $this->em()->flush();
 
-        $next = $this->service()->queueNextInSerie($this->books[1], $child);
+        try {
+            $next = $this->service()->queueNextInSerie($this->books[1], $child);
+        } finally {
+            $child->setAllowedTags($rule[0])->setAllowedWithoutKind($rule[1]);
+            $this->em()->flush();
+        }
 
         self::assertSame($this->books[3], $next);
     }

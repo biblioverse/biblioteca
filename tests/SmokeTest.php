@@ -125,7 +125,6 @@ class SmokeTest extends WebTestCase
             '/autocomplete/group/authors' => [],
             '/autocomplete/group/tags' => [],
             '/autocomplete/group/publisher' => [],
-            '/autocomplete/group/ageCategory' => [],
             '/autocomplete/group/serie?query=a' => [],
             '/autocomplete/group/authors?query=a' => [],
             '/autocomplete/group/tags?query=a' => [],

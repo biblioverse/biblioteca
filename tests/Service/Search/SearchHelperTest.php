@@ -4,6 +4,7 @@ namespace App\Tests\Service\Search;
 
 use App\Entity\Book;
 use App\Metadata\Tags\TagCatalog;
+use App\Security\BookAccess;
 use App\Service\Search\SearchCriteria;
 use App\Service\Search\SearchHelper;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
@@ -15,6 +16,7 @@ use Biblioverse\TypesenseBundle\Search\Results\SearchResultsHydrated;
 use Biblioverse\TypesenseBundle\Search\SearchCollectionInterface;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Bundle\SecurityBundle\Security;
 
 class SearchHelperTest extends KernelTestCase
 {
@@ -117,7 +119,7 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog());
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog(), static::getContainer()->get(Security::class), static::getContainer()->get(BookAccess::class));
         $helper->prepareQuery('dragons')->execute();
 
         self::assertCount(2, $queries);
@@ -153,11 +155,11 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog());
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog(), static::getContainer()->get(Security::class), static::getContainer()->get(BookAccess::class));
         $helper->prepareQuery('dune')->execute();
 
         self::assertCount(2, $queries);
-        self::assertSame('authors,serie,tags,age', $queries[1]['facet_by']);
+        self::assertSame('authors,serie,tags', $queries[1]['facet_by']);
 
         // Not sticky: the next search asks for them again (the index may have been rebuilt)
         $helper->prepareQuery('dune');
