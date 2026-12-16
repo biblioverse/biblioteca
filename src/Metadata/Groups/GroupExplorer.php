@@ -214,7 +214,7 @@ class GroupExplorer
      *
      * @param array<int|string, Group> $all
      *
-     * @return list<array{kind: array{id: int, name: string, required: bool, single: bool}, nodes: list<array<string, mixed>>}>
+     * @return list<array{kind: array{id: int, name: string, required: bool, single: bool, leafOnly: bool}, nodes: list<array<string, mixed>>}>
      */
     private function tree(array $all, string $selected): array
     {

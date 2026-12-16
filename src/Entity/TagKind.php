@@ -5,7 +5,8 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A kind of tag (genre, place, audience…): a book should have a tag of each required kind, and at most one of a single kind.
+ * A kind of tag (genre, place, audience…): a book should have a tag of each required kind, at most one of a single kind,
+ * and, for a kind of sub-tags only, no tag that has sub-tags ("Urban Fantasy", not "Fantasy").
  */
 #[ORM\Entity]
 class TagKind
@@ -17,6 +18,10 @@ class TagKind
 
     #[ORM\Column(length: 60)]
     private string $name;
+
+    /** Books should get the most precise tags of this kind: a tag with sub-tags is only for searching */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $leafOnly = false;
 
     public function __construct(string $name, /** Every book should have a tag of this kind */
         #[ORM\Column]
@@ -65,6 +70,18 @@ class TagKind
     public function setRequired(bool $required): static
     {
         $this->required = $required;
+
+        return $this;
+    }
+
+    public function isLeafOnly(): bool
+    {
+        return $this->leafOnly;
+    }
+
+    public function setLeafOnly(bool $leafOnly): static
+    {
+        $this->leafOnly = $leafOnly;
 
         return $this;
     }

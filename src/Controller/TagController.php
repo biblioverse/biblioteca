@@ -182,24 +182,26 @@ class TagController extends AbstractController
                 continue;
             }
             if (isset($payload['kindDelete'][$id])) {
-                $rulesChanged = $rulesChanged || $kind->isRequired() || $kind->isSingle();
+                $rulesChanged = $rulesChanged || $kind->isRequired() || $kind->isSingle() || $kind->isLeafOnly();
                 $this->editor->deleteKind($kind);
                 continue;
             }
             $required = isset($payload['kindRequired'][$id]);
             $single = isset($payload['kindSingle'][$id]);
-            $rulesChanged = $rulesChanged || $required !== $kind->isRequired() || $single !== $kind->isSingle();
+            $leafOnly = isset($payload['kindLeafOnly'][$id]);
+            $rulesChanged = $rulesChanged || $required !== $kind->isRequired() || $single !== $kind->isSingle() || $leafOnly !== $kind->isLeafOnly();
             if (trim($name) !== '') {
                 $kind->setName($name);
             }
-            $kind->setRequired($required)->setSingle($single)->setPosition($position++);
+            $kind->setRequired($required)->setSingle($single)->setLeafOnly($leafOnly)->setPosition($position++);
         }
         $new = trim($request->getPayload()->getString('newKindName'));
         if ($new !== '') {
             $required = $request->getPayload()->getBoolean('newKindRequired');
             $single = $request->getPayload()->getBoolean('newKindSingle');
-            $this->entityManager->persist(new TagKind($new, $required, $single, $position));
-            $rulesChanged = $rulesChanged || $required || $single;
+            $leafOnly = $request->getPayload()->getBoolean('newKindLeafOnly');
+            $this->entityManager->persist((new TagKind($new, $required, $single, $position))->setLeafOnly($leafOnly));
+            $rulesChanged = $rulesChanged || $required || $single || $leafOnly;
         }
         $this->entityManager->flush();
         $this->catalog->reset();
@@ -246,6 +248,7 @@ class TagController extends AbstractController
                 'direct' => $this->usage->direct($name),
                 'total' => $this->usage->total($name),
                 'isParent' => $this->catalog->isParent($name),
+                'subtagsOnly' => $this->catalog->mustUseSubtag($name),
                 'known' => $entry !== null,
                 'children' => $this->explorer->childTiles($name),
             ],
@@ -292,7 +295,7 @@ class TagController extends AbstractController
         // Parent tags the books still use: they should get one of the sub-tags
         $parentsUsed = [];
         foreach ($names as $name) {
-            if ($this->catalog->isParent($name) && $this->usage->direct($name) > 0) {
+            if ($this->catalog->mustUseSubtag($name) && $this->usage->direct($name) > 0) {
                 $parentsUsed[] = ['name' => $name, 'books' => $this->usage->direct($name)];
             }
         }
@@ -302,7 +305,7 @@ class TagController extends AbstractController
     }
 
     /**
-     * @param array<int, array{id: int, name: string, required: bool, single: bool}> $kinds
+     * @param array<int, array{id: int, name: string, required: bool, single: bool, leafOnly: bool}> $kinds
      *
      * @return list<array{name: string, kind: string}>
      */

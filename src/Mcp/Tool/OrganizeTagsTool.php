@@ -32,7 +32,7 @@ class OrganizeTagsTool
      */
     #[McpTool(
         name: 'organize_tags',
-        description: 'Give tags a kind (one of list_tag_kinds) and/or nest them under a parent tag (created if needed; the tag takes the kind of its parent). Books keep their tags; searching a parent finds the books of its sub-tags, and books using a parent tag are flagged to get a sub-tag instead. Use parents for broad tags with several precise ones ("Fantasy" over "Urban Fantasy", "High Fantasy"). Up to 100 tags at once. Administrators only.',
+        description: 'Give tags a kind (one of list_tag_kinds) and/or nest them under a parent tag (created if needed; the tag takes the kind of its parent). Books keep their tags; searching a parent finds the books of its sub-tags, and in a kind of sub-tags only (see list_tag_kinds), books using a parent tag are flagged to get a sub-tag instead. Use parents for broad tags with several precise ones ("Fantasy" over "Urban Fantasy", "High Fantasy"). Up to 100 tags at once. Administrators only.',
     )]
     public function __invoke(
         #[Schema(

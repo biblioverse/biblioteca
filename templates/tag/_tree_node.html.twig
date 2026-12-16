@@ -3,7 +3,7 @@
     {% set link %}
         <a href="{{ path(explore|default('app_tags'), {tag: node.name}) }}" class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 text-sm {{ node.selected ? 'bg-accent font-medium' : 'hover:bg-accent/60' }}" {{ node.selected ? 'aria-current="page"' }} data-tag-link="{{ node.name }}">
             <span class="truncate">{{ node.name }}</span>
-            {% if librarian|default(false) and node.isParent and node.direct > 0 %}
+            {% if librarian|default(false) and node.subtagsOnly and node.direct > 0 %}
                 <span class="text-amber-600 dark:text-amber-400" title="{{ 'tags.used-directly'|trans({count: node.direct}) }}"><twig:ux:icon name="lucide:triangle-alert" class="size-3.5" /></span>
             {% endif %}
             <span class="ms-auto text-xs tabular-nums text-muted-foreground">{{ node.total }}</span>

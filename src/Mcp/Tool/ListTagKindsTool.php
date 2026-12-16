@@ -15,11 +15,11 @@ class ListTagKindsTool
     }
 
     /**
-     * @return list<array{kind: string, required: bool, single: bool, tags: int}>
+     * @return list<array{kind: string, required: bool, single: bool, subtags_only: bool, tags: int}>
      */
     #[McpTool(
         name: 'list_tag_kinds',
-        description: 'The kinds of tags of the library (genre, place, audience…) and their rules: "required" kinds need a tag on every book, "single" kinds at most one per book. Follow them when tagging books.',
+        description: 'The kinds of tags of the library (genre, place, audience…) and their rules: "required" kinds need a tag on every book, "single" kinds at most one per book, and "subtags_only" kinds want their most precise tags on books (never a tag that has sub-tags). Follow them when tagging books.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function __invoke(): array
@@ -31,6 +31,6 @@ class ListTagKindsTool
             }
         }
 
-        return array_values(array_map(static fn (array $kind): array => ['kind' => $kind['name'], 'required' => $kind['required'], 'single' => $kind['single'], 'tags' => $counts[$kind['id']] ?? 0], $this->catalog->kinds()));
+        return array_values(array_map(static fn (array $kind): array => ['kind' => $kind['name'], 'required' => $kind['required'], 'single' => $kind['single'], 'subtags_only' => $kind['leafOnly'], 'tags' => $counts[$kind['id']] ?? 0], $this->catalog->kinds()));
     }
 }

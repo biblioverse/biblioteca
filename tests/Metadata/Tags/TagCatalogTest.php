@@ -88,6 +88,28 @@ class TagCatalogTest extends KernelTestCase
         self::assertSame($genre->getId(), $catalog->kindOf('Zz Urban Fantasy'));
     }
 
+    public function testOnlyKindsOfSubTagsOnlyFlagParents(): void
+    {
+        $editor = $this->service(TagEditor::class);
+        $catalog = $this->service(TagCatalog::class);
+        $genre = $this->kind('Genre');
+        $place = $this->kind('Place');
+        self::assertTrue($genre->isLeafOnly());
+        self::assertFalse($place->isLeafOnly());
+
+        $editor->assign('Zz Fantasy', $genre, null);
+        $editor->assign('Zz Urban Fantasy', null, 'Zz Fantasy');
+        $editor->assign('Zz Europe', $place, null);
+        $editor->assign('Zz Paris', null, 'Zz Europe');
+
+        // "Europe" on a book is fine, "Fantasy" asks for a sub-genre
+        self::assertTrue($catalog->isParent('Zz Europe'));
+        self::assertFalse($catalog->mustUseSubtag('Zz Europe'));
+        self::assertTrue($catalog->mustUseSubtag('Zz Fantasy'));
+        self::assertSame(['parent'], array_column($catalog->issues(['Zz Fantasy', 'Zz Europe']), 'type'));
+        self::assertSame([], $catalog->issues(['Zz Urban Fantasy', 'Zz Europe']));
+    }
+
     public function testMergedTagsKeepTheirKindAndSubTags(): void
     {
         $editor = $this->service(TagEditor::class);
