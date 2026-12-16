@@ -5,21 +5,25 @@ namespace App\Tests\Mcp;
 use App\DataFixtures\UserFixture;
 use App\Entity\AuthorAlias;
 use App\Entity\Book;
+use App\Entity\Tag;
 use App\Entity\User;
 use App\Mcp\Tool\GetBookTool;
 use App\Mcp\Tool\ListAuthorsTool;
 use App\Mcp\Tool\ListBooksNeedingWorkTool;
 use App\Mcp\Tool\ListSeriesTool;
+use App\Mcp\Tool\ListTagKindsTool;
 use App\Mcp\Tool\ListTagsTool;
 use App\Mcp\Tool\MergeAuthorsTool;
 use App\Mcp\Tool\MergeSeriesTool;
 use App\Mcp\Tool\MergeTagsTool;
+use App\Mcp\Tool\OrganizeTagsTool;
 use App\Mcp\Tool\RemoveTagsTool;
 use App\Mcp\Tool\SearchBooksTool;
 use App\Mcp\Tool\UpdateMetadataTool;
 use App\Mcp\Tool\UpdateSummaryTool;
 use App\Mcp\Tool\UpdateTagsTool;
 use App\Metadata\Authors\AuthorAliases;
+use App\Metadata\Tags\TagCatalog;
 use App\Repository\BookRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -56,6 +60,9 @@ class McpToolsTest extends KernelTestCase
         // Merges remember the spellings they replace: forget them, the next tests merge again
         $em->createQueryBuilder()->delete(AuthorAlias::class, 'a')->getQuery()->execute();
         $this->service(AuthorAliases::class)->reset();
+        $em->createQueryBuilder()->update(Tag::class, 't')->set('t.parent', 'NULL')->getQuery()->execute();
+        $em->createQueryBuilder()->delete(Tag::class, 't')->getQuery()->execute();
+        $this->service(TagCatalog::class)->reset();
         parent::tearDown();
     }
 
@@ -143,6 +150,33 @@ class McpToolsTest extends KernelTestCase
         self::assertSame(self::SUMMARY, $result['summary']);
         $this->service(EntityManagerInterface::class)->clear();
         self::assertSame(self::SUMMARY, $this->odyssey()->getSummary());
+    }
+
+    public function testOrganizeTags(): void
+    {
+        $kinds = ($this->service(ListTagKindsTool::class))();
+        self::assertContains(['kind' => 'Genre', 'required' => true, 'single' => false, 'tags' => 0], $kinds);
+
+        $result = ($this->service(OrganizeTagsTool::class))([
+            ['tag' => 'zz cosy mystery', 'parent' => 'Zz Mystery'],
+            ['tag' => 'Zz Mystery', 'kind' => 'genre'],
+            ['tag' => 'Zz Other', 'kind' => 'Nope'],
+        ]);
+        self::assertSame([['tag' => 'Zz Cosy Mystery', 'kind' => null, 'parent' => 'Zz Mystery'], ['tag' => 'Zz Mystery', 'kind' => 'Genre', 'parent' => null]], $result['organized']);
+        self::assertSame([['tag' => 'Zz Other', 'reason' => 'unknown kind "nope"']], $result['refused']);
+
+        $tags = ($this->service(ListTagsTool::class))(kind: 'Genre');
+        self::assertContains(['tag' => 'Zz Cosy Mystery', 'books' => 0, 'kind' => 'Genre', 'parent' => 'Zz Mystery', 'is_parent' => false], $tags);
+        self::assertContains(['tag' => 'Zz Mystery', 'books' => 0, 'kind' => 'Genre', 'parent' => null, 'is_parent' => true], $tags);
+
+        // A parent tag on a book is reported, and the book is listed as needing work
+        $id = (int) $this->odyssey()->getId();
+        $answer = ($this->service(UpdateTagsTool::class))($id, ['Zz Mystery']);
+        self::assertSame(['"Zz Mystery" is a parent tag: replace it with one of its sub-tags (Zz Cosy Mystery)'], $answer['tag_issues']);
+        $work = ($this->service(ListBooksNeedingWorkTool::class))('tag_issues', 100);
+        self::assertIsArray($work['books']);
+        self::assertContains($id, array_column($work['books'], 'id'));
+        self::assertSame([], ($this->service(UpdateTagsTool::class))($id, ['Zz Cosy Mystery'])['tag_issues']);
     }
 
     public function testUpdateTagsAndMetadata(): void

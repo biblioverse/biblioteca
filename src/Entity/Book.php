@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Enum\AgeCategory;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
+use App\Metadata\Tags\TagCatalog;
 use App\Repository\BookRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -397,9 +398,17 @@ class Book
         return $this;
     }
 
+    /**
+     * How tags are spelled on books: "urban FANTASY" → "Urban Fantasy".
+     */
+    public static function normalizeTag(string $tag): string
+    {
+        return ucwords(strtolower(trim((string) preg_replace('/\s+/u', ' ', $tag))), self::UCWORDS_SEPARATORS);
+    }
+
     public function addTag(string $tag): static
     {
-        $tag = ucwords(strtolower($tag), self::UCWORDS_SEPARATORS);
+        $tag = self::normalizeTag($tag);
         if (null === $this->tags) {
             $this->tags = [];
         }
@@ -700,5 +709,34 @@ class Book
     public function isTagsEmpty(): bool
     {
         return $this->tags === null || array_filter($this->tags, static fn (string $tag): bool => trim($tag) !== '') === [];
+    }
+
+    /**
+     * Set when books are loaded or created (BookTagCatalogListener): what the library knows of tags, for the search index.
+     * Static so that books stay serializable (Live Components).
+     */
+    private static ?TagCatalog $tagCatalog = null;
+
+    public static function setTagCatalog(?TagCatalog $tagCatalog): void
+    {
+        self::$tagCatalog = $tagCatalog;
+    }
+
+    /**
+     * The tags and their parents: searching a parent tag finds the books of its sub-tags.
+     *
+     * @return list<string>
+     */
+    public function getTagPaths(): array
+    {
+        return self::$tagCatalog?->paths($this->tags ?? []) ?? array_values($this->tags ?? []);
+    }
+
+    /**
+     * @return list<string> see TagCatalog::marks()
+     */
+    public function getTagMarks(): array
+    {
+        return self::$tagCatalog?->marks($this->tags ?? []) ?? [];
     }
 }

@@ -1,0 +1,157 @@
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ 'tags.title'|trans }}{% endblock %}
+
+{% block body %}
+    {% set token = csrf_token('tags') %}
+    {% set input = 'h-8 rounded-md border bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50' %}
+    <p class="max-w-3xl text-sm text-muted-foreground">{{ 'tags.intro'|trans }}</p>
+
+    {% if reindexNeeded %}
+        <twig:Alert data-controller="tags-reindex" data-tags-reindex-url-value="{{ path('app_tags_reindex') }}" data-tags-reindex-token-value="{{ token }}" data-tags-reindex-total-value="{{ bookCount }}" data-tags-reindex-needed>
+            <twig:ux:icon name="lucide:refresh-cw" />
+            <twig:Alert:Title>{{ 'tags.reindex-needed'|trans }}</twig:Alert:Title>
+            <twig:Alert:Description>
+                <p>{{ 'tags.reindex-help'|trans }}</p>
+                <div class="mt-3 flex items-center gap-3">
+                    <twig:Button size="sm" data-action="tags-reindex#run" data-tags-reindex-target="button">{{ 'tags.reindex'|trans }}</twig:Button>
+                    <span class="text-xs tabular-nums text-muted-foreground" data-tags-reindex-target="status"></span>
+                </div>
+            </twig:Alert:Description>
+        </twig:Alert>
+    {% endif %}
+
+    {# Kinds #}
+    <details class="group rounded-xl border bg-card" data-tag-kinds {{ kinds is empty ? 'open' }}>
+        <summary class="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
+            {{ 'tags.kinds'|trans }}
+            <span class="font-normal text-muted-foreground">{{ kinds|map(k => k.name)|join(', ') }}</span>
+        </summary>
+        <form method="post" action="{{ path('app_tags_kinds') }}" class="flex flex-col gap-3 border-t p-4">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <p class="text-xs text-muted-foreground">{{ 'tags.kinds-help'|trans }}</p>
+            <div class="grid grid-cols-[minmax(0,16rem)_auto_auto_auto] items-center gap-x-4 gap-y-2 text-sm">
+                <span class="text-xs font-medium text-muted-foreground">{{ 'tags.kind-name'|trans }}</span>
+                <span class="text-xs font-medium text-muted-foreground" title="{{ 'tags.required-help'|trans }}">{{ 'tags.required'|trans }}</span>
+                <span class="text-xs font-medium text-muted-foreground" title="{{ 'tags.single-help'|trans }}">{{ 'tags.single'|trans }}</span>
+                <span class="text-xs font-medium text-muted-foreground">{{ 'tags.delete'|trans }}</span>
+                {% for kind in kinds %}
+                    <input type="text" name="kindName[{{ kind.id }}]" value="{{ kind.name }}" class="{{ input }}" aria-label="{{ 'tags.kind-name'|trans }}">
+                    <input type="checkbox" name="kindRequired[{{ kind.id }}]" value="1" class="size-4 accent-primary" {{ kind.required ? 'checked' }} aria-label="{{ 'tags.required'|trans }}">
+                    <input type="checkbox" name="kindSingle[{{ kind.id }}]" value="1" class="size-4 accent-primary" {{ kind.single ? 'checked' }} aria-label="{{ 'tags.single'|trans }}">
+                    <input type="checkbox" name="kindDelete[{{ kind.id }}]" value="1" class="size-4 accent-destructive" aria-label="{{ 'tags.delete'|trans }}">
+                {% endfor %}
+                <input type="text" name="newKindName" placeholder="{{ 'tags.add-kind'|trans }}" class="{{ input }}" data-new-kind>
+                <input type="checkbox" name="newKindRequired" value="1" class="size-4 accent-primary" aria-label="{{ 'tags.required'|trans }}">
+                <input type="checkbox" name="newKindSingle" value="1" class="size-4 accent-primary" aria-label="{{ 'tags.single'|trans }}">
+                <span></span>
+            </div>
+            <div><twig:Button type="submit" size="sm" variant="outline">{{ 'generic.save'|trans }}</twig:Button></div>
+        </form>
+    </details>
+
+    {# Views: tags to sort, then each kind #}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <nav class="inline-flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1 text-sm" data-tag-views>
+            {% set tabs = [{value: 'unsorted', label: 'tags.to-sort'|trans, count: unsortedCount}]|merge(kinds|map(k => {value: k.id, label: k.name, count: kindCounts[k.id] ?? 0})) %}
+            {% for tab in tabs %}
+                <a href="{{ path('app_tags', tab.value == 'unsorted' ? {} : {view: tab.value}) }}"
+                   class="rounded-md px-3 py-1 font-medium {{ view == tab.value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">
+                    {{ tab.label }} <span class="tabular-nums text-muted-foreground">{{ tab.count }}</span>
+                </a>
+            {% endfor %}
+        </nav>
+        <form method="get" class="flex gap-2">
+            {% if view != 'unsorted' %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+            <input type="search" name="q" value="{{ search }}" placeholder="{{ 'tags.search'|trans }}" class="{{ input }} w-56">
+        </form>
+    </div>
+
+    <datalist id="tag-parents">
+        {% for parent in parents %}<option value="{{ parent.name }}">{{ parent.kind }}</option>{% endfor %}
+    </datalist>
+
+    <form method="post" action="{{ path('app_tags_save') }}" class="flex flex-col gap-3" data-tag-list>
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="hidden" name="view" value="{{ view }}">
+        <input type="hidden" name="q" value="{{ search }}">
+        <input type="hidden" name="page" value="{{ page }}">
+        <p class="text-xs text-muted-foreground">{{ (view == 'unsorted' ? 'tags.to-sort-help' : 'tags.kind-help')|trans }}</p>
+        <div class="overflow-x-auto rounded-xl border bg-card">
+            <table class="w-full text-sm">
+                <thead class="border-b text-xs text-muted-foreground">
+                    <tr>
+                        <th class="px-4 py-2 text-start font-medium">{{ 'tags.tag'|trans }}</th>
+                        <th class="px-4 py-2 text-end font-medium">{{ 'tags.books'|trans }}</th>
+                        <th class="px-4 py-2 text-start font-medium">{{ 'tags.kind'|trans }}</th>
+                        <th class="px-4 py-2 text-start font-medium">{{ 'tags.parent'|trans }}</th>
+                        <th class="px-4 py-2"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% for row in rows %}
+                        <tr data-tag-row="{{ row.name }}">
+                            <td class="px-4 py-2">
+                                <input type="hidden" name="tag[{{ loop.index0 }}]" value="{{ row.name }}">
+                                <input type="hidden" name="origKind[{{ loop.index0 }}]" value="{{ row.kind }}">
+                                <input type="hidden" name="origParent[{{ loop.index0 }}]" value="{{ row.parent }}">
+                                <div class="flex flex-wrap items-center gap-2" style="padding-inline-start: {{ row.depth * 1.25 }}rem">
+                                    {% if row.depth > 0 %}<span class="text-muted-foreground">↳</span>{% endif %}
+                                    <a href="{{ filter_book_url({tags: [row.name]}) }}" class="font-medium hover:underline">{{ row.name }}</a>
+                                    {% if row.isParent %}
+                                        <twig:Badge variant="outline" data-tag-parent>{{ 'tags.parent-badge'|trans }}</twig:Badge>
+                                        {% if row.books > 0 %}
+                                            <a href="{{ path('app_allbooks', {filters: {tags: [row.name], attention: ['tags_parent']}}) }}" class="inline-flex items-center gap-1 text-xs text-amber-700 hover:underline dark:text-amber-400" data-tag-used-directly>
+                                                <twig:ux:icon name="lucide:triangle-alert" class="size-3.5" />{{ 'tags.used-directly'|trans({count: row.books}) }}
+                                            </a>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="px-4 py-2 text-end tabular-nums text-muted-foreground">{{ row.books }}</td>
+                            <td class="px-4 py-2">
+                                <select name="kind[{{ loop.index0 }}]" class="{{ input }} w-36" aria-label="{{ 'tags.kind'|trans }}">
+                                    <option value="">—</option>
+                                    {% for kind in kinds %}<option value="{{ kind.id }}" {{ row.kind == kind.id ? 'selected' }}>{{ kind.name }}</option>{% endfor %}
+                                </select>
+                            </td>
+                            <td class="px-4 py-2">
+                                <input type="text" name="parent[{{ loop.index0 }}]" value="{{ row.parent }}" list="tag-parents" class="{{ input }} w-48" aria-label="{{ 'tags.parent'|trans }}">
+                            </td>
+                            <td class="px-4 py-2 text-end">
+                                {% if row.kind is not null or row.parent is not null %}
+                                    <button type="submit" formaction="{{ path('app_tags_forget') }}" name="forget" value="{{ row.name }}" class="text-xs text-muted-foreground hover:text-destructive" title="{{ 'tags.forget-help'|trans }}">{{ 'tags.forget'|trans }}</button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="px-4 py-6 text-center text-muted-foreground" data-tags-empty>{{ (view == 'unsorted' ? 'tags.all-sorted' : 'tags.empty')|trans }}</td></tr>
+                    {% endfor %}
+                    {% if kind %}
+                        <tr class="bg-muted/30">
+                            <td class="px-4 py-2" colspan="2">
+                                <input type="hidden" name="newKind" value="{{ kind.id }}">
+                                <input type="text" name="newTag" placeholder="{{ 'tags.new-tag'|trans({kind: kind.name}) }}" class="{{ input }} w-full" data-new-tag>
+                            </td>
+                            <td class="px-4 py-2 text-xs text-muted-foreground">{{ kind.name }}</td>
+                            <td class="px-4 py-2"><input type="text" name="newParent" list="tag-parents" placeholder="{{ 'tags.parent'|trans }}" class="{{ input }} w-48"></td>
+                            <td></td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+            <twig:Button type="submit" size="sm" data-tags-save>{{ 'generic.save'|trans }}</twig:Button>
+            {% set last = view == 'unsorted' ? (total / perPage)|round(0, 'ceil') : 1 %}
+            {% if last > 1 %}
+                <nav class="flex items-center gap-4 text-sm">
+                    {% if page > 1 %}<a href="{{ path('app_tags', {q: search ?: null, page: page - 1}) }}" class="hover:underline">← {{ 'reader.previous'|trans }}</a>{% endif %}
+                    <span class="tabular-nums text-muted-foreground">{{ page }} / {{ last }}</span>
+                    {% if page < last %}<a href="{{ path('app_tags', {q: search ?: null, page: page + 1}) }}" class="hover:underline">{{ 'reader.next'|trans }} →</a>{% endif %}
+                </nav>
+            {% endif %}
+        </div>
+    </form>
+{% endblock %}

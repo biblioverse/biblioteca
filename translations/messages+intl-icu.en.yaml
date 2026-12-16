@@ -293,6 +293,7 @@ menu.search: Search
 menu.series: Series
 menu.series-cleanup: 'Series cleanup'
 menu.shelves: Shelves
+menu.tag-cleanup: 'Tags'
 menu.tags: Tags
 menu.timeline: Your timeline
 menu.useradmin: Users
@@ -371,6 +372,10 @@ relocation.moved: "{count, plural, one {# book moved} other {# books moved}}"
 relocation.rescan: 'Scan again'
 relocation.summary: '{books} books scanned at {time}: {misplaced} not where the naming format puts them, {missing} without file.'
 relocation.title: 'Relocation'
+search.flag.tags-missing: 'Required tag missing'
+search.flag.tags-parent: 'Parent tag used'
+search.flag.tags-several: 'Too many tags of a kind'
+search.flag.tags-unsorted: 'Tags without kind'
 search.records: records
 search.save-to-shelf: Save to a dynamic shelf
 search.search-for: What do you want to read?
@@ -467,6 +472,41 @@ shelf.order: Order
 shelf.parameters: Parameters
 shelf.query: Query
 shelf.shelves: Shelves
+tags.add-kind: 'New kind'
+tags.all-sorted: 'Every tag has a kind.'
+tags.books: 'Books'
+tags.delete: 'Delete'
+tags.empty: 'No tag of this kind yet.'
+tags.forget: 'Forget'
+tags.forget-help: 'Forget its kind and parent (books keep the tag, its sub-tags move up)'
+tags.intro: 'Give each tag a kind (genre, place, audience…) and nest tags under others. Books should get the most precise tags: a tag with sub-tags is a parent, books get one of its sub-tags instead. Searching a parent finds the books of its sub-tags.'
+tags.issue.missing: 'No {kind} tag'
+tags.issue.parent: '“{tag}” has sub-tags: use one of them ({subtags})'
+tags.issue.several: 'Several {kind} tags: {tags}'
+tags.issue.unsorted: 'Tags without kind: {tags}'
+tags.kind: 'Kind'
+tags.kind-help: 'Sub-tags are listed under their parent. A parent tag should not be used by books: use its sub-tags. Changing the parent moves the tag (it takes the kind of its new parent).'
+tags.kind-name: 'Name'
+tags.kinds: 'Kinds'
+tags.kinds-help: 'Required: every book should have a tag of this kind. Single: at most one per book. Deleting a kind leaves its tags without kind.'
+tags.kinds-saved: 'Kinds saved'
+tags.new-tag: 'New {kind} tag, e.g. a parent'
+tags.parent: 'Parent tag'
+tags.parent-badge: 'Parent'
+tags.reindex: 'Update the search index'
+tags.reindex-help: 'The required and single rules changed: update the search index so that the "needs attention" filters follow them.'
+tags.reindex-needed: 'The search does not know the new rules yet'
+tags.required: 'Required'
+tags.required-help: 'Every book should have a tag of this kind'
+tags.saved: '{count, plural, one {# tag saved} other {# tags saved}}'
+tags.search: 'Find a tag'
+tags.single: 'Single'
+tags.single-help: 'A book should have at most one tag of this kind'
+tags.tag: 'Tag'
+tags.title: 'Tags'
+tags.to-sort: 'To sort'
+tags.to-sort-help: 'Tags without kind, the most used first. Choose a kind, or a parent tag (the tag takes its kind), then save.'
+tags.used-directly: '{count, plural, one {used by # book} other {used by # books}}'
 timeline.empty: 'No finished books yet'
 timeline.empty-hint: 'Books you mark as finished appear here, by month.'
 timeline.loading: 'Loading…'

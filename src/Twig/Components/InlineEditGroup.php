@@ -4,6 +4,7 @@ namespace App\Twig\Components;
 
 use App\Entity\Book;
 use App\Metadata\Authors\AuthorAliases;
+use App\Metadata\Tags\TagEditor;
 use App\Repository\BookRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,7 +36,7 @@ class InlineEditGroup extends AbstractController
 
     public ?string $flashMessage = null;
 
-    public function __construct(private readonly BookRepository $bookRepository, private readonly EntityManagerInterface $entityManager, private readonly AuthorAliases $authorAliases)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly EntityManagerInterface $entityManager, private readonly AuthorAliases $authorAliases, private readonly TagEditor $tagEditor)
     {
     }
 
@@ -90,6 +91,9 @@ class InlineEditGroup extends AbstractController
             $this->authorAliases->remember([$this->existingValue], $this->fieldValue);
         }
         $this->entityManager->flush();
+        if ($this->field === 'tags') {
+            $this->tagEditor->merged([$this->existingValue], $this->fieldValue);
+        }
         $this->dispatchBrowserEvent('manager:flush');
         $this->isEditing = false;
         $this->flashMessage = ' book updated';

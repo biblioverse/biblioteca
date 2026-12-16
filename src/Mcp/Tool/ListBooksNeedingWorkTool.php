@@ -28,11 +28,11 @@ class ListBooksNeedingWorkTool
      */
     #[McpTool(
         name: 'list_books_needing_work',
-        description: 'Books whose summary is missing or has problems (chat preamble, refusal like "I could not find this book", wrong language), or that have no tags. Page through with "afterId".',
+        description: 'Books whose summary is missing or has problems (chat preamble, refusal like "I could not find this book", wrong language), that have no tags, or whose tags break the rules of list_tag_kinds (a parent tag instead of a sub-tag, a required kind missing, several tags of a single kind). Page through with "afterId".',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function __invoke(
-        #[Schema(enum: ['missing_summary', 'problematic_summary', 'missing_tags'])]
+        #[Schema(enum: ['missing_summary', 'problematic_summary', 'missing_tags', 'tag_issues'])]
         string $problem,
         #[Schema(minimum: 1, maximum: 100)]
         int $limit = 20,
@@ -73,6 +73,8 @@ class ListBooksNeedingWorkTool
         return match ($problem) {
             'missing_summary' => $book->isSummaryEmpty() ? ['empty'] : [],
             'missing_tags' => $book->isTagsEmpty() ? ['no tags'] : [],
+            // Tags without kind are the librarian's business (organize_tags), not the book's
+            'tag_issues' => array_values(array_filter($this->bookView->tagIssues($book), static fn (string $issue): bool => !str_starts_with($issue, 'tags without kind'))),
             default => $book->isSummaryEmpty() ? [] : array_values(array_map(
                 static fn (SummaryIssue $i) => $i->value,
                 array_filter(SummaryInspector::inspect($book->getSummary(), $this->languagePolicy->forBook($book)), static fn (SummaryIssue $i) => $i->needsRegeneration()),

@@ -37,7 +37,10 @@
                             {{ form_row(form.serie) }}
                             {{ form_row(form.serieIndex) }}
                         </div>
-                        {{ form_row(form.tagsString) }}
+                        <div class="flex flex-col gap-2">
+                            {{ form_row(form.tagsString) }}
+                            {{ include('ui/_tag_issues.html.twig', {issues: tag_issues(book.tags)}) }}
+                        </div>
                         <twig:Separator />
                         <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
                             {{ form_row(form.publisher) }}

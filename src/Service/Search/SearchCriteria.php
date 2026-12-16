@@ -23,6 +23,11 @@ final readonly class SearchCriteria
     ];
 
     /**
+     * Index field of a facet, when not the same: tags are filtered with their parents, so that a parent tag finds its sub-tags.
+     */
+    public const array INDEX_FIELDS = ['tags' => 'tag_paths'];
+
+    /**
      * Filters that aren't plain facet values: per-user reading status and metadata quality.
      * Each value maps to its translation key.
      */
@@ -40,6 +45,10 @@ final readonly class SearchCriteria
             'values' => [
                 'not_verified' => 'search.flag.not-verified',
                 'missing_tags' => 'search.flag.missing-tags',
+                'tags_parent' => 'search.flag.tags-parent',
+                'tags_missing' => 'search.flag.tags-missing',
+                'tags_several' => 'search.flag.tags-several',
+                'tags_unsorted' => 'search.flag.tags-unsorted',
                 'missing_summary' => 'search.flag.missing-summary',
             ],
         ],
@@ -51,6 +60,10 @@ final readonly class SearchCriteria
     private const array ATTENTION_CLAUSES = [
         'not_verified' => 'verified:false',
         'missing_tags' => 'tags_empty:true',
+        'tags_parent' => 'tag_marks:=[`parent`]',
+        'tags_missing' => 'tag_marks:=[`missing`]',
+        'tags_several' => 'tag_marks:=[`several`]',
+        'tags_unsorted' => 'tag_marks:=[`unsorted`]',
         'missing_summary' => 'summary_empty:true',
     ];
 
@@ -179,8 +192,9 @@ final readonly class SearchCriteria
      * Values of one facet are OR-ed, facets are AND-ed. Reading-status values are AND-ed.
      *
      * @param ?int $userId owner of the reading status; status filters are ignored without it
+     * @param ?\Closure(string): string $tagGroup group of a tag (its kind): tags of different groups are AND-ed
      */
-    public function toFilterBy(?int $userId = null): string
+    public function toFilterBy(?int $userId = null, ?\Closure $tagGroup = null): string
     {
         $clauses = [];
         foreach ($this->filters as $field => $values) {
@@ -202,7 +216,14 @@ final readonly class SearchCriteria
                 $clauses[] = count($attention) > 1 ? '('.implode(' || ', $attention).')' : $attention[0];
                 continue;
             }
-            $clauses[] = sprintf('%s:=[%s]', $field, implode(',', array_map(static fn (string $v) => '`'.$v.'`', $values)));
+            $groups = $field === 'tags' && $tagGroup instanceof \Closure ? array_values(array_reduce($values, static function (array $carry, string $v) use ($tagGroup): array {
+                $carry[$tagGroup($v)][] = $v;
+
+                return $carry;
+            }, [])) : [$values];
+            foreach ($groups as $group) {
+                $clauses[] = sprintf('%s:=[%s]', self::INDEX_FIELDS[$field] ?? $field, implode(',', array_map(static fn (string $v) => '`'.$v.'`', $group)));
+            }
         }
 
         return implode(' && ', $clauses);
@@ -235,13 +256,15 @@ final readonly class SearchCriteria
         $filters = [];
 
         // Facet values
-        $fields = implode('|', array_keys(self::FACETS));
+        $fields = implode('|', [...array_keys(self::FACETS), ...self::INDEX_FIELDS]);
         $value = '`[^`]*`';
         $facetClause = sprintf('(%s):=\s*(%s|\[\s*%s(?:\s*,\s*%s)*\s*\])', $fields, $value, $value, $value);
         $rest = preg_replace_callback('/'.$facetClause.'/', static function (array $match) use (&$filters): string {
             preg_match_all('/`([^`]*)`/', $match[2], $values);
+            $indexed = array_search($match[1], self::INDEX_FIELDS, true);
+            $field = is_string($indexed) ? $indexed : $match[1];
             foreach ($values[1] as $v) {
-                $filters[$match[1]][] = $v;
+                $filters[$field][] = $v;
             }
 
             return '';

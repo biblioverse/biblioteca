@@ -36,15 +36,27 @@ class LibrarianPrompts
             TXT];
     }
 
-    #[McpPrompt(name: 'tag_books', description: 'Tag the books that have no tags, reusing the tags of the library')]
+    #[McpPrompt(name: 'tag_books', description: 'Tag the books that have no tags or whose tags break the rules, reusing the tags of the library')]
     public function tagBooks(
         #[Schema(description: 'How many books to handle')]
         int $count = 20,
     ): array {
         return ['user' => <<<TXT
             You are helping to catalogue my ebook library (Biblioteca MCP server).
-            First call list_tags to learn the existing tags. Then call list_books_needing_work with problem "missing_tags" and handle {$count} books: for each one, call get_book and call update_tags with a genre and 3 to 6 tags about the themes, setting, period, form (novel, comic, manga, essay…) and audience.
+            First call list_tag_kinds to learn the kinds of tags and their rules, and list_tags with a high limit to learn the existing tags, their kind and their parent. Then call list_books_needing_work with problem "missing_tags", then with problem "tag_issues", and handle {$count} books: for each one, call get_book and call update_tags.
+            Give each book a tag of every required kind (only one of a single kind) and 2 to 5 more about the themes, setting, period, form (novel, comic, manga, essay…) and audience. Never give a parent tag (is_parent): give its most precise sub-tag. Check the tag_issues of the answer and fix them.
             Reuse existing tags with their exact spelling; create a new tag only when none fits. Write tags in the language get_book gives. Never use the title, the series or an author as a tag. Skip books you can't describe from the book file or a web search for this exact book.
+            TXT];
+    }
+
+    #[McpPrompt(name: 'organize_tags', description: 'Give the tags a kind and nest the precise ones under broader parents')]
+    public function organizeTags(): array
+    {
+        return ['user' => <<<'TXT'
+            You are helping to organise the tags of my ebook library (Biblioteca MCP server).
+            Call list_tag_kinds, then list_tags with kind "none" and a high limit: these tags have no kind yet. Give each one a kind with organize_tags, by batches. Then look at each kind with list_tags: when several precise tags share a broader subject ("Urban Fantasy", "High Fantasy"), nest them under a parent ("Fantasy") with organize_tags; a parent tag is for searching, books get its sub-tags. Keep the tree shallow (two levels, three at most) and don't create a parent for a single sub-tag.
+            Tags that mean the same thing should be merged (merge_tags), not nested. Leave a tag without kind when none fits and tell me.
+            First show me the plan (kinds, then the parents with their sub-tags) as tables and wait for my go before applying it. Finish with what you changed and the tags you left aside.
             TXT];
     }
 
