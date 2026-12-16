@@ -59,6 +59,10 @@ There is no built-in LLM client anymore: the app exposes an MCP server (`symfony
 - `Book::getDisplayTitle()` shows "Series #5" for titles that are only a volume number ("T05"): use it wherever a title is shown (web, Kobo, OPDS); it is indexed as `display_title`.
 - Read book files through `BookFiles\SafeEbook`, never `Kiwilan\Ebook\Ebook` directly: php-ebook deletes empty files it opens. `Metadata\FileMetadataComparison` compares a book with its file's metadata (EPUB, ComicInfo.xml).
 
+### Tags
+
+Books keep their tags as strings (`Book::normalizeTag()` spelling). The `tag` table (`Tag`, compared without case) gives a tag a kind (`TagKind`: required = every book needs one, single = at most one) and a parent tag; a tag with sub-tags is a parent and books should use its sub-tags. `Metadata/Tags/TagCatalog` reads all of it once per request (paths, issues, marks); `TagEditor` changes it and re-indexes the affected books (merges and renames go through `TagEditor::merged()`). The search index has `tag_paths` (tags + parents: the tags filter uses it, so a parent finds its sub-tags) and `tag_marks` (parent/missing/several/unsorted, for the "needs attention" filters), computed through the catalog that `BookTagCatalogListener` gives `Book` statically. Changing the required/single rules needs a re-index of every book (button on `/librarian/tags`). In search, tags of different kinds are AND-ed and each kind is its own facet. MCP: `list_tags`, `list_tag_kinds`, `organize_tags`, `list_books_needing_work` (`tag_issues`), prompts `tag_books` and `organize_tags`.
+
 ### Search
 
 Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. Index population: `bin/console biblioverse:typesense:populate`. Wrapper services live in `src/Service/Search/`. Embedding config is controlled by `TYPESENSE_EMBED_*` env vars.

@@ -28,7 +28,7 @@ class SearchCriteriaTest extends TestCase
         $criteria = new SearchCriteria('', ['tags' => ['A', 'B'], 'authors' => ['X']]);
 
         // Facet order is fixed, values of a facet are OR-ed
-        self::assertSame('authors:=[`X`] && tags:=[`A`,`B`]', $criteria->toFilterBy());
+        self::assertSame('authors:=[`X`] && tag_paths:=[`A`,`B`]', $criteria->toFilterBy());
         self::assertSame('', (new SearchCriteria())->toFilterBy());
     }
 

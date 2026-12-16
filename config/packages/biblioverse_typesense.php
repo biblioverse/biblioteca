@@ -80,6 +80,22 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                             'facet' => true,
                             'optional' => true,
                         ],
+                        // The tags and their parent tags: filtering on a parent finds the books of its sub-tags
+                        'tag_paths' => [
+                            'name' => 'tag_paths',
+                            'type' => 'string[]',
+                            'facet' => true,
+                            'optional' => true,
+                            'entity_attribute' => 'tagPaths',
+                        ],
+                        // What is wrong with the tags: parent, missing, several, unsorted (TagCatalog::marks())
+                        'tag_marks' => [
+                            'name' => 'tag_marks',
+                            'type' => 'string[]',
+                            'facet' => true,
+                            'optional' => true,
+                            'entity_attribute' => 'tagMarks',
+                        ],
                         'tags_empty' => [
                             'name' => 'tags_empty',
                             'type' => 'bool',

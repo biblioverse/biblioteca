@@ -1,5 +1,5 @@
 {# Facet value of the results page: `facet` (group) and `count` ({value, count, active}) #}
-<button type="button" aria-pressed="{{ count.active ? 'true' : 'false' }}"
+<button type="button" {% if count.indent ?? 0 %}style="padding-inline-start: {{ 0.5 + count.indent * 0.75 }}rem"{% endif %} aria-pressed="{{ count.active ? 'true' : 'false' }}"
         class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors {{ count.active ? 'bg-primary/10 font-medium text-primary' : 'text-foreground/80 hover:bg-muted hover:text-foreground' }}"
         data-action="live#action"
         data-live-action-param="toggleFilter"
