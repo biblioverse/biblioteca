@@ -18,6 +18,12 @@ final readonly class SearchCriteria
         'serie' => 'book.serie',
         'tags' => 'book.tags',
         'age' => 'book.age-category',
+    ];
+
+    /**
+     * Fields that can be filtered on (links from a book, the publishers page, saved shelves) without being shown as a facet.
+     */
+    public const array FILTERS = [
         'extension' => 'search.facet.extension',
         'publisher' => 'search.facet.publisher',
     ];
@@ -116,7 +122,7 @@ final readonly class SearchCriteria
     private function sanitizeFilters(array $filters): array
     {
         $result = [];
-        foreach ([...array_keys(self::FACETS), ...array_keys(self::FLAGS)] as $field) {
+        foreach ([...array_keys(self::FACETS), ...array_keys(self::FILTERS), ...array_keys(self::FLAGS)] as $field) {
             $values = $filters[$field] ?? [];
             if (!is_array($values)) {
                 $values = [$values];
@@ -185,7 +191,7 @@ final readonly class SearchCriteria
 
     public static function fieldLabelKey(string $field): string
     {
-        return self::FACETS[$field] ?? self::FLAGS[$field]['label'] ?? $field;
+        return self::FACETS[$field] ?? self::FILTERS[$field] ?? self::FLAGS[$field]['label'] ?? $field;
     }
 
     /**
@@ -256,7 +262,7 @@ final readonly class SearchCriteria
         $filters = [];
 
         // Facet values
-        $fields = implode('|', [...array_keys(self::FACETS), ...self::INDEX_FIELDS]);
+        $fields = implode('|', [...array_keys(self::FACETS), ...array_keys(self::FILTERS), ...self::INDEX_FIELDS]);
         $value = '`[^`]*`';
         $facetClause = sprintf('(%s):=\s*(%s|\[\s*%s(?:\s*,\s*%s)*\s*\])', $fields, $value, $value, $value);
         $rest = preg_replace_callback('/'.$facetClause.'/', static function (array $match) use (&$filters): string {
