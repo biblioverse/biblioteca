@@ -48,24 +48,6 @@ class LibrarianPrompts
             TXT];
     }
 
-    #[McpPrompt(name: 'classify_books', description: 'Classify the books that have no Thema code, with the book trade classification')]
-    public function classifyBooks(
-        #[Schema(description: 'How many books to handle')]
-        int $count = 50,
-    ): array {
-        return ['user' => <<<TXT
-            You are helping to classify my ebook library with Thema, the book trade classification (Biblioteca MCP server).
-            First learn the codes: call get_thema_outline with branch "F" (fiction) and branch "X" (comics, graphic novels, manga), depth 2, and get_thema_outline without branch to see the other subjects. Then call list_unclassified_books and handle {$count} books, by pages of 20 or so; for each page call classify_books once with all its books.
-            For each book:
-            - one to three subject codes, the most specific that fit, the main subject first: a police procedural is FFP, not just F or FF; a shōnen manga is XAMG; a non-fiction book takes the subject it is about;
-            - comics and manga: their form (XA…) and, when clear, their genre (XQ…);
-            - optional qualifiers, only when obvious: the place where the story takes place (1…), the period (3…), the interest age for children's and young adult books (5A…);
-            - when the title, tags and summary are not enough, call get_book; when unsure of a code, call find_thema_codes or get_thema_outline on its branch; skip the book rather than guess.
-            Use only codes the tools returned. Leave verified books alone.
-            At the end, give the number of books classified, the codes used most, and the books you skipped, with why.
-            TXT];
-    }
-
     #[McpPrompt(name: 'harmonize_tags', description: 'Merge duplicate tags (synonyms, translations, typos, singular/plural) and remove meaningless ones')]
     public function harmonizeTags(): array
     {

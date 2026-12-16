@@ -5,28 +5,21 @@ namespace App\Tests\Mcp;
 use App\DataFixtures\UserFixture;
 use App\Entity\AuthorAlias;
 use App\Entity\Book;
-use App\Entity\ThemaCode;
 use App\Entity\User;
-use App\Mcp\Tool\ClassifyBooksTool;
-use App\Mcp\Tool\FindThemaCodesTool;
 use App\Mcp\Tool\GetBookTool;
-use App\Mcp\Tool\GetThemaOutlineTool;
 use App\Mcp\Tool\ListAuthorsTool;
 use App\Mcp\Tool\ListBooksNeedingWorkTool;
 use App\Mcp\Tool\ListSeriesTool;
 use App\Mcp\Tool\ListTagsTool;
-use App\Mcp\Tool\ListUnclassifiedBooksTool;
 use App\Mcp\Tool\MergeAuthorsTool;
 use App\Mcp\Tool\MergeSeriesTool;
 use App\Mcp\Tool\MergeTagsTool;
 use App\Mcp\Tool\RemoveTagsTool;
 use App\Mcp\Tool\SearchBooksTool;
-use App\Mcp\Tool\SetThemaTool;
 use App\Mcp\Tool\UpdateMetadataTool;
 use App\Mcp\Tool\UpdateSummaryTool;
 use App\Mcp\Tool\UpdateTagsTool;
 use App\Metadata\Authors\AuthorAliases;
-use App\Metadata\Thema\ThemaScheme;
 use App\Repository\BookRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -150,73 +143,6 @@ class McpToolsTest extends KernelTestCase
         self::assertSame(self::SUMMARY, $result['summary']);
         $this->service(EntityManagerInterface::class)->clear();
         self::assertSame(self::SUMMARY, $this->odyssey()->getSummary());
-    }
-
-    public function testThemaCodes(): void
-    {
-        $em = $this->service(EntityManagerInterface::class);
-        // Made-up codes: Z is not used by Thema
-        $em->persist(new ThemaCode('Z', null, 'Test fiction', 'Fiction de test', 'Use for test books'));
-        $em->persist(new ThemaCode('ZF', 'Z', 'Test crime', 'Crime de test'));
-        $em->persist(new ThemaCode('9D', null, 'Test Europe', 'Europe de test'));
-        $em->flush();
-        $this->service(ThemaScheme::class)->reset();
-
-        try {
-            $found = ($this->service(FindThemaCodesTool::class))('test crime');
-            self::assertIsArray($found['codes']);
-            self::assertContains(['code' => 'ZF', 'heading' => 'Test crime', 'path' => 'Test fiction > Test crime', 'notes' => '', 'has_children' => false], $found['codes']);
-            $children = ($this->service(FindThemaCodesTool::class))(parent: 'z');
-            self::assertIsArray($children['codes']);
-            self::assertSame(['ZF'], array_column($children['codes'], 'code'));
-
-            $id = (int) $this->odyssey()->getId();
-            $result = ($this->service(SetThemaTool::class))($id, ['9d', 'zf']);
-            self::assertSame([['code' => 'ZF', 'heading' => 'Test crime'], ['code' => '9D', 'heading' => 'Test Europe']], $result['thema']);
-            self::assertSame(['ZF', '9D'], $this->odyssey()->getThema());
-            $book = ($this->service(GetBookTool::class))($id);
-            self::assertIsArray($book['thema']);
-            self::assertSame(['code' => 'ZF', 'heading' => 'Test crime'], $book['thema'][0]);
-
-            try {
-                ($this->service(SetThemaTool::class))($id, ['ZF', 'NOPE']);
-                self::fail('Unknown codes are refused');
-            } catch (ToolCallException $e) {
-                self::assertStringContainsString('NOPE', $e->getMessage());
-            }
-            $outline = ($this->service(GetThemaOutlineTool::class))();
-            self::assertIsString($outline['outline']);
-            self::assertStringContainsString("Z Test fiction\n  ZF Test crime", $outline['outline']);
-            $branch = ($this->service(GetThemaOutlineTool::class))('z', 1);
-            self::assertSame('ZF Test crime', $branch['outline']);
-
-            $this->odyssey()->setThema([]);
-            $em->flush();
-            $unclassified = ($this->service(ListUnclassifiedBooksTool::class))(limit: 50, includeVerified: true);
-            self::assertIsArray($unclassified['books']);
-            self::assertContains($id, array_column($unclassified['books'], 'id'));
-            $classified = ($this->service(ClassifyBooksTool::class))([
-                ['book_id' => $id, 'codes' => ['9d', 'zf']],
-                ['book_id' => $id, 'codes' => ['9D']],
-                ['book_id' => 999999, 'codes' => ['ZF']],
-            ]);
-            self::assertSame([['book_id' => $id, 'title' => 'The Odyssey', 'codes' => ['ZF', '9D']]], $classified['classified']);
-            self::assertIsArray($classified['refused']);
-            self::assertSame([$id, 999999], array_column($classified['refused'], 'book_id'));
-            $em->clear();
-            self::assertSame(['ZF', '9D'], $this->odyssey()->getThema());
-            $unclassified = ($this->service(ListUnclassifiedBooksTool::class))(limit: 50, includeVerified: true);
-            self::assertIsArray($unclassified['books']);
-            self::assertNotContains($id, array_column($unclassified['books'], 'id'));
-
-            $this->expectException(ToolCallException::class);
-            ($this->service(SetThemaTool::class))($id, ['9D']);
-        } finally {
-            $this->odyssey()->setThema([]);
-            $em->createQueryBuilder()->delete(ThemaCode::class, 't')->where('t.code IN (:codes)')->setParameter('codes', ['Z', 'ZF', '9D'])->getQuery()->execute();
-            $em->flush();
-            $this->service(ThemaScheme::class)->reset();
-        }
     }
 
     public function testUpdateTagsAndMetadata(): void
