@@ -36,6 +36,23 @@ docker-compose exec biblioteca bin/console cache:clear
 
 {{% /steps %}}
 
+## Tags, explorers and reader access
+
+This version adds kinds and nesting to tags, the series, authors and tags explorers, and replaces the age categories
+with allowed tags. After `doctrine:migrations:migrate`:
+
+- Books with an age category get the matching **Audience** tag (*All Ages*, *10+*, *13+*, *16+*, *Adults*), and users
+  limited to an age category get these tags as **allowed tags**. See [Users and access](../../guides/administrator/adding-users/).
+- Re-index once, so that the search knows the tags' parents and kinds:
+
+  ```bash
+  docker compose exec biblioteca bin/console biblioverse:typesense:populate
+  ```
+
+  Until then, the search falls back to exact tags, and limited users only find the books with one of their allowed tags.
+- Then sort your tags into kinds and trees on Librarian → [Tags](../../guides/administrator/tags/), or let an AI client
+  do it with the `organize_tags` prompt.
+
 ## Upgrading Typesense to v30
 
 Biblioteca now targets Typesense `30.2`. Change the image in your `docker-compose.yml`:

@@ -1,13 +1,26 @@
 ---
-title: Book interaction
+title: Your reading
+weight: 5
 ---
 
-You can mark any book as "Read", "Don't want to read" or "In my reading List" by using the buttons below the book cover 
-on the book's page.
+Each reader has their own status for every book, set on the book page under **My reading**:
 
-Books that you have marked as "Read" will appear in your reading timeline and bey greyed out in the lists. 
-You can access your reading timeline by clicking on the "Reading timeline" link in the navigation bar.
+- **Read status**: not started, currently reading or finished. Finished books appear in your
+  [timeline](#timeline) and are shown faded in the lists.
+- **Reading list**: *To read* puts the book in your reading list; *Ignored* hides it from the lists (you won't see it in
+  searches unless you ask for hidden books).
+- **Rating** and **favorite**.
+- The **shelves** the book is on.
 
-Books that you have marked as "Don't want to read" will be hidden from the lists and will not appear in your reading timeline.
+## Reading list
 
-Books that you have marked as "In my reading List" will appear on your homepage.
+Your reading list gathers the books you want to read next. When you finish a book of a series, the next volume you
+haven't read is added to your reading list automatically.
+
+![The reading list](/images/screenshots/reading-list.webp)
+
+## Timeline
+
+The timeline shows the books you finished, month by month. Filter it by year or by type (books, comics, PDF).
+
+![The timeline](/images/screenshots/timeline.webp)
