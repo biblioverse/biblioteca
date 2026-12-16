@@ -7,6 +7,8 @@ namespace App\Controller;
 use App\Entity\Book;
 use App\Entity\Tag;
 use App\Entity\User;
+use App\Metadata\Groups\BookGroups;
+use App\Metadata\Groups\GroupExplorer;
 use App\Metadata\Tags\TagCatalog;
 use App\Metadata\Tags\TagExplorer;
 use App\Metadata\Tags\TagUsage;
@@ -77,11 +79,42 @@ class GroupController extends AbstractController
         return $this->render('group/tags.html.twig', $parameters);
     }
 
+    /**
+     * Explore the series or the authors: by reading status and tags, with covers and progress.
+     */
+    #[Route('/serie', name: 'app_series_explore', defaults: ['type' => BookGroups::SERIES], priority: 1)]
+    #[Route('/authors', name: 'app_authors_explore', defaults: ['type' => BookGroups::AUTHORS], priority: 1)]
+    public function explore(Request $request, string $type, GroupExplorer $explorer): Response
+    {
+        $type = $type === BookGroups::SERIES ? BookGroups::SERIES : BookGroups::AUTHORS;
+        $query = $request->query;
+        $sort = $query->getString('sort');
+        $filters = [
+            'status' => in_array($query->getString('status'), GroupExplorer::STATUSES, true) ? $query->getString('status') : '',
+            'tag' => trim($query->getString('tag')),
+            'q' => trim($query->getString('q')),
+            // "All": the list, sorted by name
+            'sort' => in_array($sort, GroupExplorer::SORTS, true) ? $sort : ($query->getString('view') === 'all' ? 'name' : ''),
+        ];
+        $user = $this->getUser();
+
+        return $this->render('group/explorer.html.twig', [
+            'explore' => $type === BookGroups::SERIES ? 'app_series_explore' : 'app_authors_explore',
+            ...$explorer->explore($type, $user instanceof User ? $user : null, $filters, max(1, $query->getInt('page', 1)), $this->isGranted('ROLE_ADMIN')),
+        ]);
+    }
+
     #[Route('/{type}/{letter}', name: 'app_groups')]
     public function groups(Request $request, string $type, string $letter = 'a'): Response
     {
         if ($type === 'tags') {
             return $this->redirectToRoute('app_tags_explore', array_filter(['tag' => $request->query->getString('search')], static fn (string $value): bool => $value !== ''));
+        }
+        // The former pages by letter: the whole list
+        if (in_array($type, ['serie', 'authors'], true)) {
+            $search = $request->query->getString('search');
+
+            return $this->redirectToRoute($type === 'serie' ? 'app_series_explore' : 'app_authors_explore', $search !== '' ? ['q' => $search] : ['view' => 'all']);
         }
         $group = [];
         $letter = strtolower($letter);

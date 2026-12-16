@@ -5,6 +5,7 @@ namespace App\Service\Search\Group;
 use App\Entity\BookInteraction;
 use App\Entity\User;
 use App\Enum\ReadStatus;
+use App\Metadata\Groups\BookGroups;
 use App\Service\Search\SearchHelper;
 use Biblioverse\TypesenseBundle\Client\ClientInterface;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,6 +25,7 @@ class GroupSearch
         private readonly ClientInterface $client,
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger,
+        private readonly BookGroups $bookGroups,
     ) {
     }
 
@@ -38,6 +40,8 @@ class GroupSearch
         }
 
         $types = GroupType::cases();
+        // A reader limited to some tags only gets the authors and series of the books they may see
+        $limited = $user instanceof User && $user->isLimited();
         try {
             $response = $this->client->getMultiSearch()->perform(
                 ['searches' => array_map(static fn (GroupType $type) => ['collection' => $type->collectionName()], $types)],
@@ -53,7 +57,7 @@ class GroupSearch
                     'prioritize_exact_match' => true,
                     'text_match_type' => 'max_weight',
                     'sort_by' => '_text_match:desc,book_count:desc',
-                    'per_page' => $limit,
+                    'per_page' => $limited ? $limit * 5 : $limit,
                     'highlight_fields' => 'name',
                     'highlight_start_tag' => self::HIGHLIGHT_START,
                     'highlight_end_tag' => self::HIGHLIGHT_END,
@@ -69,12 +73,34 @@ class GroupSearch
         $result = [];
         foreach ($types as $index => $type) {
             $hits = $this->parseHits($type, $response['results'][$index] ?? null);
+            if ($limited) {
+                $hits = array_slice($this->visibleOnly($type, $hits, $user), 0, $limit);
+            }
             if ($hits !== []) {
                 $result[$type->value] = $user instanceof User ? $this->addReadCounts($type, $hits, $user) : $hits;
             }
         }
 
         return $result;
+    }
+
+    /**
+     * @param list<GroupHit> $hits
+     *
+     * @return list<GroupHit>
+     */
+    private function visibleOnly(GroupType $type, array $hits, User $user): array
+    {
+        $this->bookGroups->forReader($user);
+        $visible = [];
+        foreach ($hits as $hit) {
+            $group = $this->bookGroups->get($type === GroupType::Series ? BookGroups::SERIES : BookGroups::AUTHORS, $hit['name']);
+            if ($group !== null) {
+                $visible[] = ['bookCount' => $group['count'], 'cover' => $group['covers'][0] ?? ''] + $hit;
+            }
+        }
+
+        return $visible;
     }
 
     /**
