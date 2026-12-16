@@ -1,7 +1,7 @@
-{# Tags, age categories and publishers of a series or author: tags, ageCategories, publishers #}
+{# Tags and publishers of a series or author: tags, publishers #}
 {% set showTags = tags|length > 0 and app.user.isDisplayTags %}
 {% set showPublishers = publishers|length > 0 and app.user.isDisplayPublishers %}
-{% if showTags or ageCategories|length > 0 or showPublishers %}
+{% if showTags or showPublishers %}
     <twig:Card>
         <twig:Card:Content class="flex flex-col gap-5">
             {% if showTags %}
@@ -10,16 +10,6 @@
                     <div class="flex flex-wrap gap-1.5">
                         {% for tag, books in tags %}
                             <twig:Badge variant="secondary" as="a" href="{{ filter_book_url({tags: [tag]}) }}">{{ tag }}</twig:Badge>
-                        {% endfor %}
-                    </div>
-                </div>
-            {% endif %}
-            {% if ageCategories|length > 0 %}
-                <div class="flex flex-col gap-2">
-                    <h3 class="text-xs font-medium uppercase tracking-wide text-muted-foreground">{{ 'book.age-category'|trans }}</h3>
-                    <div class="flex flex-wrap gap-1.5">
-                        {% for ageCategory, books in ageCategories %}
-                            <twig:Badge variant="outline" as="a" href="{{ filter_book_url({age: ageCategory}) }}">{{ ageCategory|trans }}</twig:Badge>
                         {% endfor %}
                     </div>
                 </div>

@@ -41,7 +41,6 @@ author.standalone-books: 'Livres en dehors des séries'
 author.tags: Tags
 book.actions: Actions
 book.add-to-favorites: 'Ajouter à la listre de lecture'
-book.age-category: "Catégorie d'âge"
 book.all-books: 'Tous les livres'
 book.and-rename: 'et renommer'
 book.author: auteur
@@ -80,7 +79,6 @@ book.file-metadata.file: 'Fichier'
 book.file-metadata.same: 'Le fichier n’a rien de plus que le livre.'
 book.file-metadata.title: 'Métadonnées du fichier'
 book.file-metadata.unreadable: 'Les métadonnées de ce fichier n’ont pas pu être lues.'
-book.form.agecategory: "Catégorie d'âge"
 book.form.authorsstring: "Auteur(s)"
 book.form.close-without-saving: "Fermer sans enregistrer"
 book.form.delete: Supprimer
@@ -155,12 +153,6 @@ dashboard.stats.read-this-year: 'Lus en {year}'
 dashboard.stats.same-period-last-year: "Même période l'an dernier : {count}"
 dashboard.stats.to-read: 'À lire'
 dashboard.stats.to-read-hint: 'En attente dans votre liste de lecture'
-enum.agecategories.adults: Adultes
-enum.agecategories.everyone: 'Tout le monde'
-enum.agecategories.notset: 'Non défini'
-enum.agecategories.sixteenplus: '16+ ans'
-enum.agecategories.tenplus: '10+ ans'
-enum.agecategories.thirteenplus: '13+ ans'
 enum.readinglist.ignored: Ignoré
 enum.readinglist.notdefined: Aucune
 enum.readinglist.toread: 'A lire'
@@ -531,22 +523,26 @@ timeline.types.pdf: PDF
 timeline.years: 'Années'
 upload.limits: 'jusqu’à {file} par fichier, {total} au total'
 upload.too-large: 'Les fichiers dépassent la limite d’envoi ({limit}) : envoyez moins de fichiers ou des fichiers plus petits, ou augmentez PHP_POST_MAX_SIZE et PHP_UPLOAD_MAX_FILESIZE.'
-user.edit-user: "Modifier l'utilisateur"
 upload.form.file: Fichier
 upload.form.submit: Téléverser
+user.all-books: 'Tous'
+user.allowed-tags: 'Livres autorisés'
+user.edit-user: "Modifier l'utilisateur"
+user.form.allowedtags-help: 'Vide : tous les livres. Sinon l’utilisateur ne voit que les livres ayant un de ces tags ou un de leurs sous-tags, partout (recherche, Kobo, OPDS, outils IA).'
+user.form.allowedtagsstring: 'Tags autorisés'
+user.form.allowedwithoutkind: 'Aussi les livres sans tag du type'
+user.form.allowedwithoutkind-help: 'Avec des tags autorisés : les livres qui n’ont pas encore de tag de ce type sont aussi affichés (par exemple les livres dont le public n’est pas défini).'
+user.form.language: Langue
 user.form.language.english: English
 user.form.language.french: Français
-user.form.language: Langue
 user.form.leave-blank-to-keep-current-password: 'Laissez vide pour conserver votre mode de passe actuel'
-user.form.maxagecategory: "Catégorie d'âge maximale"
 user.form.plainpassword: 'Mot de passe'
+user.form.roles: Roles
 user.form.roles.admin: Administrateur
 user.form.roles.user: Utilisateur
-user.form.roles: Roles
 user.form.username: "Nom d'utilisateur(ice)"
 user.last-login: 'Dernière connexion'
 user.manage-users: 'Gérer les utilisateurs'
-user.max-age-category: "Catégorie d'âge maximale"
 user.new-user: 'Nouvel utilisateur(ice)'
 user.roles: Roles
 user.username: "Nom d'utilisateur(ice)"

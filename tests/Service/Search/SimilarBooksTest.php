@@ -4,6 +4,8 @@ namespace App\Tests\Service\Search;
 
 use App\Entity\Book;
 use App\Entity\User;
+use App\Metadata\Tags\TagCatalog;
+use App\Security\BookAccess;
 use App\Service\Search\SimilarBooks;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
 use Biblioverse\TypesenseBundle\Query\SearchQuery;
@@ -55,7 +57,7 @@ class SimilarBooksTest extends TestCase
             return $results;
         });
 
-        $similar = (new SimilarBooks($collection, new NullLogger()))->find($this->book(1, 'Dune `Saga`'), $this->user(5));
+        $similar = (new SimilarBooks($collection, new NullLogger(), new BookAccess(self::createStub(TagCatalog::class))))->find($this->book(1, 'Dune `Saga`'), $this->user(5));
 
         self::assertSame([3, 2], array_map(fn (Book $b) => $b->getId(), $similar));
         self::assertSame('embedding:([], id: 1)', $queries[0]['vector_query'] ?? null);
@@ -68,7 +70,7 @@ class SimilarBooksTest extends TestCase
         $collection = self::createMock(SearchCollectionInterface::class);
         $collection->expects(self::never())->method('search');
 
-        self::assertSame([], (new SimilarBooks($collection, new NullLogger()))->find($this->book(1, summary: null)));
+        self::assertSame([], (new SimilarBooks($collection, new NullLogger(), new BookAccess(self::createStub(TagCatalog::class))))->find($this->book(1, summary: null)));
     }
 
     public function testSearchErrorsAreSwallowed(): void
@@ -76,7 +78,7 @@ class SimilarBooksTest extends TestCase
         $collection = self::createStub(SearchCollectionInterface::class);
         $collection->method('search')->willThrowException(new SearchException('Field `embedding` not found'));
 
-        self::assertSame([], (new SimilarBooks($collection, new NullLogger()))->find($this->book(1, tags: ['sf'])));
+        self::assertSame([], (new SimilarBooks($collection, new NullLogger(), new BookAccess(self::createStub(TagCatalog::class))))->find($this->book(1, tags: ['sf'])));
     }
 
     public function testAtMostTwoBooksPerAuthor(): void
@@ -98,7 +100,7 @@ class SimilarBooksTest extends TestCase
             return $results;
         });
 
-        $similar = (new SimilarBooks($collection, new NullLogger()))->find($this->book(1), limit: 4);
+        $similar = (new SimilarBooks($collection, new NullLogger(), new BookAccess(self::createStub(TagCatalog::class))))->find($this->book(1), limit: 4);
 
         // 12 is skipped: it would be the third book by Patterson (names compared case-insensitively)
         self::assertSame([10, 11, 13, 14], array_map(fn (Book $b) => $b->getId(), $similar));

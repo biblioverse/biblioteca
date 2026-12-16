@@ -2,7 +2,6 @@
 
 namespace App\Entity;
 
-use App\Enum\AgeCategory;
 use App\Repository\UserRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -70,8 +69,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $birthday = null;
 
+    /**
+     * Tags the user is limited to: they only see the books with one of them (or one of their sub-tags). Empty: every book.
+     *
+     * @var list<string>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $allowedTags = null;
+
+    /**
+     * With allowed tags, the books without any tag of this kind (id of a TagKind) are allowed too, e.g. books whose audience isn't known yet.
+     * An id rather than a relation: the user is kept in the session.
+     */
     #[ORM\Column(nullable: true)]
-    private ?AgeCategory $maxAgeCategory = null;
+    private ?int $allowedWithoutKind = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $theme = null;
@@ -338,16 +349,59 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getMaxAgeCategory(): ?AgeCategory
+    /**
+     * @return list<string>
+     */
+    public function getAllowedTags(): array
     {
-        return $this->maxAgeCategory;
+        return $this->allowedTags ?? [];
     }
 
-    public function setMaxAgeCategory(?AgeCategory $maxAgeCategory): static
+    /**
+     * @param array<string> $allowedTags
+     */
+    public function setAllowedTags(array $allowedTags): static
     {
-        $this->maxAgeCategory = $maxAgeCategory;
+        $tags = [];
+        foreach ($allowedTags as $tag) {
+            $tag = Book::normalizeTag($tag);
+            if ($tag !== '' && !in_array(mb_strtolower($tag), array_map(mb_strtolower(...), $tags), true)) {
+                $tags[] = $tag;
+            }
+        }
+        $this->allowedTags = $tags === [] ? null : $tags;
 
         return $this;
+    }
+
+    public function getAllowedTagsString(): string
+    {
+        return implode(',', $this->getAllowedTags());
+    }
+
+    public function setAllowedTagsString(?string $tags): static
+    {
+        return $this->setAllowedTags(explode(',', (string) $tags));
+    }
+
+    public function getAllowedWithoutKind(): ?int
+    {
+        return $this->allowedWithoutKind;
+    }
+
+    public function setAllowedWithoutKind(?int $kind): static
+    {
+        $this->allowedWithoutKind = $kind;
+
+        return $this;
+    }
+
+    /**
+     * Whether the user only sees some books.
+     */
+    public function isLimited(): bool
+    {
+        return $this->getAllowedTags() !== [];
     }
 
     public function getTheme(): ?string

@@ -29,7 +29,6 @@
                     {{ component('InlineEditMultiple', {books: books, field:'authors', fieldValue:[]}) }}
                     {{ component('InlineEditMultiple', {books: books, field:'serie', fieldValue:[]}) }}
                     {{ component('InlineEditMultiple', {books: books, field:'tags', fieldValue:[]}) }}
-                    {{ component('InlineEditMultiple', {books: books, field:'ageCategory', fieldValue:[]}) }}
                 </div>
                 <form method="post" action="{{ path('app_notverified') }}" class="flex flex-wrap gap-2 border-t pt-4">
                     <input type="hidden" name="_token" value="{{ csrf_token('notverified_action') }}">
@@ -86,7 +85,7 @@
                                 <span class="text-muted-foreground">
                                     {% for author in book.authors %}<a href="{{ filter_book_url({authors: author}) }}" class="hover:text-foreground">{{ author }}</a>{{ not loop.last ? ', ' }}{% endfor %}
                                     {% if book.serie is not null %} · {{ book.serie }} #{{ book.serieIndex }}{% endif %}
-                                    {% if book.ageCategory is not null %} · {{ book.ageCategory.label|trans }}{% endif %}
+                                    
                                 </span>
                                 {{ component('FieldGuesser', {book: book}) }}
                                 <code class="w-fit break-all rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{{ book.bookPath }}{{ book.bookFilename }}</code>

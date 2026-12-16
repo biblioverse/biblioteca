@@ -97,7 +97,6 @@ class SearchCriteriaTest extends TestCase
     public function testFlagLabels(): void
     {
         self::assertSame('search.flag.unread', SearchCriteria::valueLabelKey('status', 'unread'));
-        self::assertSame('enum.agecategories.adult', SearchCriteria::valueLabelKey('age', 'enum.agecategories.adult'));
         self::assertNull(SearchCriteria::valueLabelKey('authors', 'Homer'));
         self::assertSame('search.facet.attention', SearchCriteria::fieldLabelKey('attention'));
     }

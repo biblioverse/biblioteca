@@ -151,6 +151,41 @@ class TagCatalog implements ResetInterface
     }
 
     /**
+     * The kinds a book's tags belong to, for the readers limited to some tags (BookAccess).
+     *
+     * @param array<string> $tags
+     *
+     * @return list<string> kind ids, as strings for the search index
+     */
+    public function kindIds(array $tags): array
+    {
+        $kinds = [];
+        foreach ($tags as $tag) {
+            $kind = $this->kindOf($tag);
+            if ($kind !== null) {
+                $kinds[$kind] = (string) $kind;
+            }
+        }
+
+        return array_values($kinds);
+    }
+
+    /**
+     * @return list<string> names of the tags of a kind
+     */
+    public function tagsOfKind(int $kind): array
+    {
+        $names = [];
+        foreach ($this->tags() as $entry) {
+            if ($entry['kind'] === $kind) {
+                $names[] = $entry['name'];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
      * Search marks of what is wrong with a book's tags (see issues()): "parent", "missing", "several", "unsorted".
      *
      * @param array<string> $tags

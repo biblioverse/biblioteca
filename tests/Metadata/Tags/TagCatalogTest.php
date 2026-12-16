@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Metadata\Tags;
 
+use App\DataFixtures\TagFixture;
 use App\Entity\Book;
 use App\Entity\Tag;
 use App\Entity\TagKind;
@@ -37,8 +38,9 @@ class TagCatalogTest extends KernelTestCase
             $book->setTags(null);
         }
         $em->flush();
-        $em->createQueryBuilder()->update(Tag::class, 't')->set('t.parent', 'NULL')->getQuery()->execute();
-        $em->createQueryBuilder()->delete(Tag::class, 't')->getQuery()->execute();
+        $em->createQueryBuilder()->update(Tag::class, 't')->set('t.parent', 'NULL')->where('t.nameKey NOT IN (:fixtures)')->setParameter('fixtures', TagFixture::NAME_KEYS)->getQuery()->execute();
+        // The fixtures' tags stay
+        $em->createQueryBuilder()->delete(Tag::class, 't')->where('t.nameKey NOT IN (:fixtures)')->setParameter('fixtures', TagFixture::NAME_KEYS)->getQuery()->execute();
         $em->createQueryBuilder()->delete(TagKind::class, 'k')->where('k.name LIKE :name')->setParameter('name', 'Test %')->getQuery()->execute();
         $this->service(TagCatalog::class)->reset();
         parent::tearDown();

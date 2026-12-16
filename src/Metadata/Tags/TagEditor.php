@@ -266,7 +266,7 @@ class TagEditor
         $documents = [];
         foreach ($rows as $row) {
             $tags = array_values($row['tags'] ?? []);
-            $documents[] = ['id' => (string) $row['id'], 'tag_paths' => $this->catalog->paths($tags), 'tag_marks' => $this->catalog->marks($tags)];
+            $documents[] = ['id' => (string) $row['id'], 'tag_paths' => $this->catalog->paths($tags), 'tag_marks' => $this->catalog->marks($tags), 'tag_kinds' => $this->catalog->kindIds($tags)];
         }
         try {
             $this->client->getCollection($this->collectionName())->documents->import($documents, ['action' => 'update']);

@@ -2,6 +2,7 @@
 
 namespace App\Tests\Mcp;
 
+use App\DataFixtures\TagFixture;
 use App\DataFixtures\UserFixture;
 use App\Entity\AuthorAlias;
 use App\Entity\Book;
@@ -60,8 +61,9 @@ class McpToolsTest extends KernelTestCase
         // Merges remember the spellings they replace: forget them, the next tests merge again
         $em->createQueryBuilder()->delete(AuthorAlias::class, 'a')->getQuery()->execute();
         $this->service(AuthorAliases::class)->reset();
-        $em->createQueryBuilder()->update(Tag::class, 't')->set('t.parent', 'NULL')->getQuery()->execute();
-        $em->createQueryBuilder()->delete(Tag::class, 't')->getQuery()->execute();
+        $em->createQueryBuilder()->update(Tag::class, 't')->set('t.parent', 'NULL')->where('t.nameKey NOT IN (:fixtures)')->setParameter('fixtures', TagFixture::NAME_KEYS)->getQuery()->execute();
+        // The fixtures' tags stay
+        $em->createQueryBuilder()->delete(Tag::class, 't')->where('t.nameKey NOT IN (:fixtures)')->setParameter('fixtures', TagFixture::NAME_KEYS)->getQuery()->execute();
         $this->service(TagCatalog::class)->reset();
         parent::tearDown();
     }

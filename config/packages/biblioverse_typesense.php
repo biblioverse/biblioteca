@@ -89,6 +89,13 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                             'entity_attribute' => 'tagPaths',
                         ],
                         // What is wrong with the tags: parent, missing, several, unsorted (TagCatalog::marks())
+                        // Kinds of the book's tags: readers limited to some tags may see the books without a tag of a kind (BookAccess)
+                        'tag_kinds' => [
+                            'name' => 'tag_kinds',
+                            'type' => 'string[]',
+                            'optional' => true,
+                            'entity_attribute' => 'tagKinds',
+                        ],
                         'tag_marks' => [
                             'name' => 'tag_marks',
                             'type' => 'string[]',
@@ -111,13 +118,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                         'updated' => [
                             'name' => 'updated',
                             'type' => 'int64',
-                        ],
-                        'age' => [
-                            'name' => 'age',
-                            'type' => 'string',
-                            'facet' => true,
-                            'optional' => true,
-                            'entity_attribute' => 'ageCategoryLabel',
                         ],
                         'user.read' => [
                             'name' => 'read',

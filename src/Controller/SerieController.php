@@ -38,7 +38,6 @@ class SerieController extends AbstractController
 
         $tags = [];
         $publishers = [];
-        $ageCategories = [];
         $serie = [];
         $serieMax = 0;
         foreach ($books as $book) {
@@ -57,10 +56,6 @@ class SerieController extends AbstractController
 
             if ($book->getPublisher() !== null) {
                 $publishers[$book->getPublisher()][] = $book;
-            }
-
-            if ($book->getAgeCategory() !== null) {
-                $ageCategories[$book->getAgeCategory()->label()][] = $book;
             }
 
             $index = $book->getSerieIndex();
@@ -87,7 +82,6 @@ class SerieController extends AbstractController
             'authors' => $authors,
             'firstUnreadBook' => $firstUnreadBook,
             'tags' => $tags,
-            'ageCategories' => $ageCategories,
             'publishers' => $publishers,
             'readBooks' => $stats['readBooks'],
             'hiddenBooks' => $stats['hiddenBooks'],

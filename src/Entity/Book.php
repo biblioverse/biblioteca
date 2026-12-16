@@ -2,7 +2,6 @@
 
 namespace App\Entity;
 
-use App\Enum\AgeCategory;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
 use App\Metadata\Tags\TagCatalog;
@@ -112,9 +111,6 @@ class Book
      */
     #[ORM\ManyToMany(targetEntity: Shelf::class, mappedBy: 'books', cascade: ['persist'])]
     private Collection $shelves;
-
-    #[ORM\Column(nullable: true, enumType: AgeCategory::class)]
-    private ?AgeCategory $ageCategory = null;
 
     /**
      * @var Collection<int, KoboSyncedBook>
@@ -580,23 +576,6 @@ class Book
         return $this;
     }
 
-    public function getAgeCategory(): ?AgeCategory
-    {
-        return $this->ageCategory;
-    }
-
-    public function setAgeCategory(?AgeCategory $ageCategory): static
-    {
-        $this->ageCategory = $ageCategory;
-
-        return $this;
-    }
-
-    public function getAgeCategoryLabel(): ?string
-    {
-        return $this->ageCategory?->label() ?? 'enum.agecategories.notset';
-    }
-
     public function getUuid(): string
     {
         if ($this->uuid === null) {
@@ -738,5 +717,13 @@ class Book
     public function getTagMarks(): array
     {
         return self::$tagCatalog?->marks($this->tags ?? []) ?? [];
+    }
+
+    /**
+     * @return list<string> ids of the kinds of the book's tags (see TagCatalog::kindIds())
+     */
+    public function getTagKinds(): array
+    {
+        return self::$tagCatalog?->kindIds($this->tags ?? []) ?? [];
     }
 }
