@@ -83,6 +83,17 @@ class SearchCriteriaTest extends TestCase
         self::assertSame(['favorite', 'read'], $criteria->withToggledFilter('status', 'read')->filters['status']);
     }
 
+    public function testPublisherAndFormatAreFiltersButNotFacets(): void
+    {
+        self::assertArrayNotHasKey('publisher', SearchCriteria::FACETS);
+        self::assertArrayNotHasKey('extension', SearchCriteria::FACETS);
+        self::assertSame('extension:=[`epub`]', (new SearchCriteria('', ['extension' => ['epub']]))->toFilterBy());
+        $criteria = new SearchCriteria('', ['publisher' => ['Penguin']]);
+        self::assertSame(['publisher' => ['Penguin']], $criteria->filters);
+        self::assertSame('publisher:=[`Penguin`]', $criteria->toFilterBy());
+        self::assertSame('search.facet.publisher', SearchCriteria::fieldLabelKey('publisher'));
+    }
+
     public function testFlagLabels(): void
     {
         self::assertSame('search.flag.unread', SearchCriteria::valueLabelKey('status', 'unread'));
