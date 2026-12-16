@@ -10,12 +10,13 @@ use App\Entity\Tag;
 use App\Entity\User;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
+use App\Security\BookAccess;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * How the books use the tags, read once per request: books per tag (directly, and with its sub-tags) and per kind.
- * For a reader (forReader()), only the books their age category allows, and the ones they finished or set aside.
+ * For a reader (forReader()), only the books they may see (BookAccess), and the ones they finished or set aside.
  */
 class TagUsage implements ResetInterface
 {
@@ -46,6 +47,7 @@ class TagUsage implements ResetInterface
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly TagCatalog $catalog,
+        private readonly BookAccess $bookAccess,
     ) {
     }
 
@@ -146,7 +148,7 @@ class TagUsage implements ResetInterface
         $done = [];
         if ($this->reader instanceof User) {
             foreach ([$books, $tagged] as $query) {
-                $query->andWhere('COALESCE(b.ageCategory,1) <= COALESCE(:ageCategory,10)')->setParameter('ageCategory', $this->reader->getMaxAgeCategory());
+                $this->bookAccess->restrict($query, 'b', $this->reader);
             }
             /** @var list<array{id: int|string}> $interactions */
             $interactions = $this->entityManager->createQueryBuilder()->select('IDENTITY(i.book) AS id')->from(BookInteraction::class, 'i')

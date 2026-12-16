@@ -40,7 +40,6 @@
         {% endif %}
         <dl class="search-palette__preview-fields">
             {% if book.publisher %}<dt>{{ 'search.facet.publisher'|trans }}</dt><dd>{{ book.publisher }}</dd>{% endif %}
-            {% if book.ageCategory %}<dt>{{ 'book.age-category'|trans }}</dt><dd>{{ book.ageCategoryLabel|trans }}</dd>{% endif %}
             {% if book.extension %}<dt>{{ 'search.facet.extension'|trans }}</dt><dd>{{ book.extension }}</dd>{% endif %}
         </dl>
     </template>

@@ -6,6 +6,7 @@ namespace App\Service\Search;
 
 use App\Entity\Book;
 use App\Entity\User;
+use App\Security\BookAccess;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
 use Biblioverse\TypesenseBundle\Query\SearchQuery;
 use Biblioverse\TypesenseBundle\Search\SearchCollectionInterface;
@@ -32,6 +33,7 @@ class SimilarBooks
     public function __construct(
         private readonly SearchCollectionInterface $searchBooks,
         private readonly LoggerInterface $logger,
+        private readonly BookAccess $bookAccess,
     ) {
     }
 
@@ -56,6 +58,10 @@ class SimilarBooks
         }
         if ($user instanceof User && $user->getId() !== null) {
             $filters[] = sprintf('hidden:!=[%d]', $user->getId());
+        }
+        $access = $this->bookAccess->filterBy($user);
+        if ($access !== null) {
+            $filters[] = $access;
         }
 
         $query = new SearchQuery(
