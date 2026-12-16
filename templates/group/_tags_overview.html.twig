@@ -1,0 +1,32 @@
+{% for section in sections %}
+    {% if section.roots is not empty %}
+        <div class="flex flex-col gap-3" data-tag-section="{{ section.kind.name }}">
+            <div class="flex items-baseline justify-between gap-2">
+                <h2 class="text-lg font-semibold">{{ section.kind.name }}</h2>
+                <a href="{{ path(explore, {kind: section.kind.id}) }}" class="text-sm hover:underline">{{ 'tags.see-all'|trans({count: kindStats[section.kind.id].tags}) }} →</a>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {% for tile in section.roots %}{{ include('tag/_tile.html.twig', {tile: tile}) }}{% endfor %}
+            </div>
+        </div>
+    {% endif %}
+{% endfor %}
+
+{% if topOthers is not empty %}
+    <div class="flex flex-col gap-3" data-tag-section="other">
+        <div class="flex items-baseline justify-between gap-2">
+            <h2 class="text-lg font-semibold">{{ (kinds is empty ? 'menu.tags' : 'tags.other')|trans }}</h2>
+            {% if otherCount > topOthers|length %}<a href="{{ path(explore, {view: 'other'}) }}" class="text-sm hover:underline">{{ 'tags.see-all'|trans({count: otherCount}) }} →</a>{% endif %}
+        </div>
+        {{ include('group/_tags_chips.html.twig', {chips: topOthers}) }}
+    </div>
+{% endif %}
+
+{% if sections|filter(s => s.roots is not empty) is empty and topOthers is empty %}
+    <twig:Empty class="flex-none border border-dashed">
+        <twig:Empty:Header>
+            <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:tag" /></twig:Empty:Media>
+            <twig:Empty:Description>{{ 'search.no-results'|trans }}</twig:Empty:Description>
+        </twig:Empty:Header>
+    </twig:Empty>
+{% endif %}

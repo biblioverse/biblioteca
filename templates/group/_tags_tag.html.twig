@@ -1,0 +1,47 @@
+<nav class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground" data-tag-breadcrumb>
+    {% if tag.kind %}
+        <a href="{{ path(explore, {kind: tag.kind.id}) }}" class="hover:text-foreground hover:underline">{{ tag.kind.name }}</a>
+    {% else %}
+        <a href="{{ path(explore, {view: 'other'}) }}" class="hover:text-foreground hover:underline">{{ (kinds is empty ? 'menu.tags' : 'tags.other')|trans }}</a>
+    {% endif %}
+    {% for ancestor in tag.ancestors %}
+        <twig:ux:icon name="lucide:chevron-right" class="size-3.5" />
+        <a href="{{ path(explore, {tag: ancestor}) }}" class="hover:text-foreground hover:underline">{{ ancestor }}</a>
+    {% endfor %}
+</nav>
+
+<div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex flex-col gap-2">
+        <h2 class="text-2xl font-semibold" data-tag-name>{{ tag.name }}</h2>
+        <div class="flex items-center gap-3 text-sm text-muted-foreground">
+            <span>{{ 'tags.book-count'|trans({count: tag.total}) }}</span>
+            {% if tag.total > 0 %}
+                <span class="w-24"><twig:Progress value="{{ (tag.finished * 100 / tag.total)|round }}" /></span>
+                <span data-tag-progress>{{ 'tags.read-progress'|trans({count: tag.finished, total: tag.total}) }}</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="flex gap-2">
+        {% if is_granted('ROLE_ADMIN') %}
+            <twig:Button as="a" variant="ghost" size="sm" href="{{ path('app_tags', {tag: tag.name}) }}" data-tag-organize-link><twig:ux:icon name="lucide:pencil" />{{ 'tags.organize'|trans }}</twig:Button>
+        {% endif %}
+        <twig:Button as="a" variant="outline" size="sm" href="{{ filter_book_url({tags: [tag.name]}) }}">{{ 'tags.see-books'|trans }}</twig:Button>
+    </div>
+</div>
+
+{% if tag.children is not empty %}
+    <div class="flex flex-col gap-3">
+        <h3 class="text-sm font-medium">{{ 'tags.subtags'|trans }}</h3>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tag-tiles>
+            {% for tile in tag.children %}{{ include('tag/_tile.html.twig', {tile: tile}) }}{% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+<div class="flex flex-col gap-3">
+    <div class="flex items-baseline justify-between gap-2">
+        <h3 class="text-sm font-medium">{{ 'tags.books'|trans }}</h3>
+        {% if tag.total > books|length %}<a href="{{ filter_book_url({tags: [tag.name]}) }}" class="text-sm hover:underline">{{ 'tags.see-all'|trans({count: tag.total}) }} →</a>{% endif %}
+    </div>
+    <div data-tag-books>{{ include('ui/book/_grid.html.twig', {books: books}) }}</div>
+</div>

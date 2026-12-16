@@ -7,21 +7,53 @@ namespace App\Metadata\Tags;
 use App\Entity\Book;
 use App\Entity\Tag;
 use App\Entity\TagKind;
-use Biblioverse\TypesenseBundle\Indexer\IndexerInterface;
+use Biblioverse\TypesenseBundle\Client\ClientInterface;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Changes the tag catalog (kinds, nesting) and re-indexes the books whose tags it changes.
  */
 class TagEditor
 {
-    private const int BATCH_SIZE = 100;
+    private const int BATCH_SIZE = 250;
+
+    /** @var array<string, string>|null tags to re-index at the end of deferred(), by key */
+    private ?array $pending = null;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly TagCatalog $catalog,
-        private readonly IndexerInterface $indexer,
+        private readonly ClientInterface $client,
+        private readonly LoggerInterface $logger,
     ) {
+    }
+
+    /**
+     * Runs several changes and re-indexes the affected books once at the end.
+     *
+     * @template T
+     *
+     * @param callable(): T $changes
+     *
+     * @return T
+     */
+    public function deferred(callable $changes): mixed
+    {
+        if ($this->pending !== null) {
+            return $changes();
+        }
+        $this->pending = [];
+        try {
+            $result = $changes();
+        } finally {
+            /** @var array<string, string> $pending filled by reindex() during the changes */
+            $pending = $this->pending;
+            $this->pending = null;
+        }
+        $this->reindex(array_values($pending));
+
+        return $result;
     }
 
     public function find(string $name): ?Tag
@@ -155,6 +187,13 @@ class TagEditor
      */
     public function reindex(array $tags): int
     {
+        if ($this->pending !== null) {
+            foreach ($tags as $tag) {
+                $this->pending[Tag::key($tag)] = $tag;
+            }
+
+            return 0;
+        }
         $keys = [];
         foreach ($tags as $tag) {
             $keys[Tag::key($tag)] = true;
@@ -165,23 +204,82 @@ class TagEditor
         if ($keys === []) {
             return 0;
         }
-        /** @var list<array{id: int, tags: array<string>|null}> $rows */
-        $rows = $this->entityManager->createQueryBuilder()->select('b.id', 'b.tags')->from(Book::class, 'b')->where('b.tags IS NOT NULL')->getQuery()->getArrayResult();
-        $ids = [];
-        foreach ($rows as $row) {
+        $affected = [];
+        foreach ($this->bookTags() as $row) {
             foreach ($row['tags'] ?? [] as $bookTag) {
                 if (isset($keys[Tag::key($bookTag)])) {
-                    $ids[] = $row['id'];
+                    $affected[] = $row;
                     break;
                 }
             }
         }
-        foreach (array_chunk($ids, self::BATCH_SIZE) as $batch) {
-            foreach ($this->entityManager->getRepository(Book::class)->findBy(['id' => $batch]) as $book) {
-                $this->indexer->indexEntity($book);
-            }
+        foreach (array_chunk($affected, self::BATCH_SIZE) as $batch) {
+            $this->updateIndex($batch);
         }
 
-        return count($ids);
+        return count($affected);
+    }
+
+    /**
+     * Re-indexes the tags of the books after this id (all the books, a batch at a time).
+     *
+     * @return array{done: int, last: ?int} last: the id to continue after, null when finished
+     */
+    public function reindexAll(int $after, int $limit): array
+    {
+        $rows = $this->bookTags($after, $limit);
+        $this->updateIndex($rows);
+        $last = $rows === [] ? null : $rows[array_key_last($rows)]['id'];
+
+        return ['done' => count($rows), 'last' => count($rows) < $limit ? null : $last];
+    }
+
+    /**
+     * @return list<array{id: int, tags: array<string>|null}>
+     */
+    private function bookTags(int $after = 0, ?int $limit = null): array
+    {
+        $query = $this->entityManager->createQueryBuilder()->select('b.id', 'b.tags')->from(Book::class, 'b');
+        if ($limit !== null) {
+            $query->where('b.id > :after')->setParameter('after', $after)->orderBy('b.id')->setMaxResults($limit);
+        } else {
+            $query->where('b.tags IS NOT NULL');
+        }
+
+        /** @var list<array{id: int, tags: array<string>|null}> $rows */
+        $rows = $query->getQuery()->getArrayResult();
+
+        return $rows;
+    }
+
+    /**
+     * Updates only the tag fields of the books' search documents, in one request: sending the whole document
+     * would compute its embedding again.
+     *
+     * @param list<array{id: int, tags: array<string>|null}> $rows
+     */
+    private function updateIndex(array $rows): void
+    {
+        if ($rows === []) {
+            return;
+        }
+        $documents = [];
+        foreach ($rows as $row) {
+            $tags = array_values($row['tags'] ?? []);
+            $documents[] = ['id' => (string) $row['id'], 'tag_paths' => $this->catalog->paths($tags), 'tag_marks' => $this->catalog->marks($tags)];
+        }
+        try {
+            $this->client->getCollection($this->collectionName())->documents->import($documents, ['action' => 'update']);
+        } catch (\Throwable $e) {
+            // The search index must never prevent organizing tags; the next populate fixes it
+            $this->logger->warning('Could not update the tags in the search index: {message}', ['message' => $e->getMessage(), 'exception' => $e]);
+        }
+    }
+
+    private function collectionName(): string
+    {
+        $env = $_SERVER['APP_ENV'] ?? $_ENV['APP_ENV'] ?? 'dev';
+
+        return $env === 'test' ? 'books_test' : 'books';
     }
 }
