@@ -7,6 +7,7 @@ namespace App\Metadata;
 use App\Entity\Book;
 use App\Entity\User;
 use App\Metadata\Authors\AuthorAliases;
+use App\Metadata\Tags\TagEditor;
 use App\Repository\BookRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -23,6 +24,7 @@ class BookListMerger
         private readonly Security $security,
         private readonly LoggerInterface $logger,
         private readonly AuthorAliases $authorAliases,
+        private readonly TagEditor $tagEditor,
     ) {
     }
 
@@ -35,7 +37,13 @@ class BookListMerger
      */
     public function mergeTags(array $tags, ?string $into, bool $dryRun = false): array
     {
-        return $this->merge('tags', $tags, $into, $dryRun, static fn (Book $b) => $b->getTags() ?? [], static fn (Book $b, array $v) => $b->setTags($v));
+        $books = $this->merge('tags', $tags, $into, $dryRun, static fn (Book $b) => $b->getTags() ?? [], static fn (Book $b, array $v) => $b->setTags($v));
+        if (!$dryRun) {
+            // The kept tag keeps the kind and nesting of the merged ones
+            $this->tagEditor->merged($tags, $into);
+        }
+
+        return $books;
     }
 
     /**

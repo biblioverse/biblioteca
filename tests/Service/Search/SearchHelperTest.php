@@ -3,6 +3,7 @@
 namespace App\Tests\Service\Search;
 
 use App\Entity\Book;
+use App\Metadata\Tags\TagCatalog;
 use App\Service\Search\SearchCriteria;
 use App\Service\Search\SearchHelper;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
@@ -77,7 +78,7 @@ class SearchHelperTest extends KernelTestCase
         $byField = array_column($groups, null, 'field');
         // No book matches both filters, yet both selected values are still listed (so they can be removed)
         self::assertSame(['value' => 'Homer', 'label' => 'Homer', 'translate' => false, 'count' => 0, 'active' => true], $byField['authors']['counts'][0] ?? null);
-        self::assertSame(['value' => 'Not a tag', 'label' => 'Not a tag', 'translate' => false, 'count' => 0, 'active' => true], $byField['tags']['counts'][0] ?? null);
+        self::assertSame(['value' => 'Not a tag', 'label' => 'Not a tag', 'translate' => false, 'count' => 0, 'active' => true, 'indent' => 0], $byField['tags']['counts'][0] ?? null);
     }
 
     public function testHighlightsAreKeyedByBookId(): void
@@ -116,7 +117,7 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger());
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog());
         $helper->prepareQuery('dragons')->execute();
 
         self::assertCount(2, $queries);
@@ -152,7 +153,7 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger());
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog());
         $helper->prepareQuery('dune')->execute();
 
         self::assertCount(2, $queries);
@@ -163,5 +164,13 @@ class SearchHelperTest extends KernelTestCase
         $facetBy = $helper->query?->toArray()['facet_by'] ?? null;
         self::assertIsString($facetBy);
         self::assertStringContainsString('read', $facetBy);
+    }
+
+    private function tagCatalog(): TagCatalog
+    {
+        $catalog = static::getContainer()->get(TagCatalog::class);
+        self::assertInstanceOf(TagCatalog::class, $catalog);
+
+        return $catalog;
     }
 }

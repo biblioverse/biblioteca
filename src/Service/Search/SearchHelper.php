@@ -3,6 +3,8 @@
 namespace App\Service\Search;
 
 use App\Entity\Book;
+use App\Entity\Tag;
+use App\Metadata\Tags\TagCatalog;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
 use Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface;
 use Biblioverse\TypesenseBundle\Query\SearchQuery;
@@ -53,13 +55,14 @@ class SearchHelper
         #[Autowire(param: 'TYPESENSE_EMBED_DISTANCE_THRESHOLD')]
         private readonly float $embedDistanceThreshold,
         private readonly LoggerInterface $logger,
+        private readonly TagCatalog $tagCatalog,
     ) {
     }
 
     /**
      * Fields faceted for the "status" and "needs attention" filters.
      */
-    private const array FLAG_FACET_FIELDS = ['read', 'favorite', 'verified', 'tags_empty', 'summary_empty'];
+    private const array FLAG_FACET_FIELDS = ['read', 'favorite', 'verified', 'tags_empty', 'summary_empty', 'tag_marks'];
 
     /**
      * Search as built in the UI: facet filters are converted to a Typesense filter here.
@@ -70,7 +73,7 @@ class SearchHelper
     public function prepareCriteria(SearchCriteria $criteria, int $perPage, int $page = 1, ?int $userId = null, bool $excludeHidden = true): SearchHelper
     {
         $filters = array_filter([
-            $criteria->toFilterBy($userId),
+            $criteria->toFilterBy($userId, $this->tagCatalog->filterGroup(...)),
             $excludeHidden && $userId !== null ? sprintf('hidden:!=[%d]', $userId) : '',
         ], static fn (string $filter) => $filter !== '');
 
@@ -95,6 +98,10 @@ class SearchHelper
             $sortBy = self::SORT_RELEVANCE;
         }
 
+        if (!$this->flagFacetsEnabled && $filterBy !== null) {
+            $filterBy = str_replace('tag_paths:', 'tags:', $filterBy);
+        }
+
         $this->query = new SearchQuery(
             q: $q,
             queryBy: implode(',', array_keys($fields)),
@@ -109,7 +116,8 @@ class SearchHelper
             page: $page,
             perPage: $perPage,
             excludeFields: 'embedding',
-            facetBy: implode(',', [...array_keys(SearchCriteria::FACETS), ...($this->flagFacetsEnabled ? self::FLAG_FACET_FIELDS : [])]),
+            // An index built before a field existed works without it (degrade()) until the next populate
+            facetBy: implode(',', [...array_map(fn (string $field): string => $this->flagFacetsEnabled ? SearchCriteria::INDEX_FIELDS[$field] ?? $field : $field, array_keys(SearchCriteria::FACETS)), ...($this->flagFacetsEnabled ? self::FLAG_FACET_FIELDS : [])]),
             highlightEndTag: self::HIGHLIGHT_END,
             highlightFields: implode(',', array_keys(self::QUERY_FIELDS)),
             highlightStartTag: self::HIGHLIGHT_START,
@@ -176,7 +184,7 @@ class SearchHelper
     private function degrade(SearchException $e): bool
     {
         // Index built before the reading-status filters existed: works without them until the next populate
-        if ($this->flagFacetsEnabled && str_contains($e->getMessage(), 'facet field')) {
+        if ($this->flagFacetsEnabled && (str_contains($e->getMessage(), 'facet field') || str_contains($e->getMessage(), 'tag_paths'))) {
             $this->logger->warning('The books index is outdated, run biblioverse:typesense:populate: {message}', ['message' => $e->getMessage()]);
             $this->flagFacetsEnabled = false;
 
@@ -305,7 +313,7 @@ class SearchHelper
      * Facet counts in display order, flagged with the values currently selected.
      * "label" is a translation key when "translate" is true.
      *
-     * @return list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool}>}>
+     * @return list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool, indent?: int}>}>
      */
     public function getFacetGroups(SearchCriteria $criteria, ?int $userId = null): array
     {
@@ -323,6 +331,10 @@ class SearchHelper
 
         $groups = [];
         foreach (array_keys(SearchCriteria::FACETS) as $field) {
+            if ($field === 'tags') {
+                $this->addTagGroups($groups, $criteria, $byField['tag_paths'] ?? $byField['tags'] ?? []);
+                continue;
+            }
             $counts = $byField[$field] ?? [];
             // Selected values are always shown, even when the current results don't contain them
             foreach (array_reverse($criteria->filters[$field] ?? []) as $value) {
@@ -345,6 +357,10 @@ class SearchHelper
         $this->addGroup($groups, $criteria, 'attention', [
             'not_verified' => $byField['verified']['false'] ?? 0,
             'missing_tags' => $byField['tags_empty']['true'] ?? 0,
+            'tags_parent' => $byField['tag_marks']['parent'] ?? 0,
+            'tags_missing' => $byField['tag_marks']['missing'] ?? 0,
+            'tags_several' => $byField['tag_marks']['several'] ?? 0,
+            'tags_unsorted' => $byField['tag_marks']['unsorted'] ?? 0,
             'missing_summary' => $byField['summary_empty']['true'] ?? 0,
         ]);
 
@@ -352,7 +368,60 @@ class SearchHelper
     }
 
     /**
-     * @param list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool}>}> $groups
+     * Tags as one group per kind (then the tags without kind), each a tree: sub-tags under their parent.
+     *
+     * @param list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool, indent?: int}>}> $groups
+     * @param array<int|string, int> $counts numeric tags become int keys
+     */
+    private function addTagGroups(array &$groups, SearchCriteria $criteria, array $counts): void
+    {
+        /** @var array<int|string, array{name: string, count: int}> $byKey numeric tags become int keys */
+        $byKey = [];
+        foreach ($counts as $tag => $count) {
+            $byKey[Tag::key((string) $tag)] = ['name' => (string) $tag, 'count' => $count];
+        }
+        // Selected tags are always shown, even when the current results don't contain them
+        foreach ($criteria->filters['tags'] ?? [] as $tag) {
+            $byKey[Tag::key($tag)] ??= ['name' => $tag, 'count' => 0];
+        }
+        $byGroup = [];
+        foreach ($byKey as $key => $entry) {
+            $byGroup[$this->tagCatalog->filterGroup($entry['name'])][(string) $key] = $entry;
+        }
+        $labels = [];
+        foreach ($this->tagCatalog->kinds() as $id => $kind) {
+            $labels['k'.$id] = $kind['name'];
+        }
+        $labels['other'] = SearchCriteria::fieldLabelKey('tags');
+        foreach ($labels as $group => $label) {
+            $entries = $byGroup[$group] ?? [];
+            if ($entries === []) {
+                continue;
+            }
+            $rows = [];
+            $add = function (array $keys, int $depth) use (&$add, &$rows, $entries, $criteria): void {
+                usort($keys, static fn (string $a, string $b): int => [$entries[$b]['count'], $a] <=> [$entries[$a]['count'], $b]);
+                foreach ($keys as $key) {
+                    $name = $entries[$key]['name'];
+                    $rows[] = ['value' => $name, 'label' => $name, 'translate' => false, 'count' => $entries[$key]['count'], 'active' => $criteria->hasFilter('tags', $name), 'indent' => $depth];
+                    $children = array_values(array_filter(array_map(Tag::key(...), $this->tagCatalog->children($name)), static fn (string $child): bool => isset($entries[$child])));
+                    if ($depth < 6) {
+                        $add($children, $depth + 1);
+                    }
+                }
+            };
+            // Roots: tags whose parent is not listed
+            $add(array_values(array_filter(array_map(strval(...), array_keys($entries)), function (string $key) use ($entries): bool {
+                $parent = $this->tagCatalog->get($entries[$key]['name'])['parent'] ?? null;
+
+                return $parent === null || !isset($entries[$parent]);
+            })), 0);
+            $groups[] = ['field' => 'tags', 'label' => $label, 'counts' => $rows];
+        }
+    }
+
+    /**
+     * @param list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool, indent?: int}>}> $groups
      * @param array<int|string, int> $counts numeric values become int keys
      */
     private function addGroup(array &$groups, SearchCriteria $criteria, string $field, array $counts): void

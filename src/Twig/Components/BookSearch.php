@@ -4,6 +4,7 @@ namespace App\Twig\Components;
 
 use App\Entity\Shelf;
 use App\Entity\User;
+use App\Metadata\Tags\TagCatalog;
 use App\Service\Search\Group\GroupSearch;
 use App\Service\Search\SearchCriteria;
 use App\Service\Search\SearchHelper;
@@ -55,7 +56,7 @@ class BookSearch
     public string $shelfname = '';
 
     /**
-     * @var array{books: array, facets: list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool}>}>, groups: array<string, list<array<string, mixed>>>, highlights: array<int, array<string, string>>, pagination: array, found: int}|null
+     * @var array{books: array, facets: list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool, indent?: int}>}>, groups: array<string, list<array<string, mixed>>>, highlights: array<int, array<string, string>>, pagination: array, found: int}|null
      */
     private ?array $results = null;
 
@@ -65,6 +66,7 @@ class BookSearch
         protected Security $security,
         protected EntityManagerInterface $manager,
         protected GroupSearch $groupSearch,
+        protected TagCatalog $tagCatalog,
     ) {
     }
 
@@ -111,7 +113,13 @@ class BookSearch
     #[LiveAction]
     public function toggleFilter(#[LiveArg] string $field, #[LiveArg] string $value): void
     {
-        $this->filters = $this->getCriteria()->withToggledFilter($field, $value)->filters;
+        $criteria = $this->getCriteria();
+        if ($field === 'tags' && !$criteria->hasFilter($field, $value)) {
+            // Drilling down: a sub-tag replaces its selected parents, a parent its selected sub-tags
+            $related = array_map(mb_strtolower(...), [...$this->tagCatalog->ancestors($value), ...$this->tagCatalog->descendants($value)]);
+            $criteria = new SearchCriteria($criteria->query, ['tags' => array_values(array_filter($criteria->filters['tags'] ?? [], static fn (string $tag): bool => !in_array(mb_strtolower($tag), $related, true)))] + $criteria->filters, $criteria->sort);
+        }
+        $this->filters = $criteria->withToggledFilter($field, $value)->filters;
         $this->page = 1;
     }
 
@@ -170,7 +178,7 @@ class BookSearch
     /**
      * Computed once per render, after all props and actions are applied.
      *
-     * @return array{books: array, facets: list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool}>}>, groups: array<string, list<array<string, mixed>>>, highlights: array<int, array<string, string>>, pagination: array, found: int}
+     * @return array{books: array, facets: list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool, indent?: int}>}>, groups: array<string, list<array<string, mixed>>>, highlights: array<int, array<string, string>>, pagination: array, found: int}
      */
     public function getResults(): array
     {
@@ -209,7 +217,7 @@ class BookSearch
         $shelf->setUser($user);
         // A non-null query string is what makes a shelf dynamic
         $shelf->setQueryString($criteria->query);
-        $shelf->setQueryFilter($criteria->toFilterBy($user->getId()));
+        $shelf->setQueryFilter($criteria->toFilterBy($user->getId(), $this->tagCatalog->filterGroup(...)));
         $shelf->setQueryOrder($criteria->sort === '' ? null : $criteria->sort);
         $this->manager->persist($shelf);
         $this->manager->flush();
