@@ -1,19 +1,28 @@
 ---
-title: Edit book metadata
+title: Editing books
+weight: 3
 ---
-
-There are different ways to edit the metadata of a book in Biblioteca.
 
 ## On the book page
 
-On the book page, for each editable field you can click on the pencil icon to make the field editable.
+Administrators find a **Librarian** panel on each book page:
 
-After you have made the changes, you can click on the checkmark icon to save the changes.
+- **Edit** opens the book form: title, summary, authors, series and volume number, tags, publisher, date, language.
+  Authors, series, tags and publishers are suggested from the library as you type; tags show their path and kind, and
+  the form tells you right away when the tags break the rules (a parent tag, a missing genre…).
+- **Verified** marks the book as checked (see [Verified books](../verified/)).
+- **Compare with the file** shows what the book file says (EPUB metadata, ComicInfo.xml) next to the library, and copies
+  the values you choose.
+- **Change cover** uploads another cover.
 
-## On the "All books" page
-On the top right of the list of books, you can change the mode to list mode instead of the gallery view.
-In list mode, you can edit the title, author and serie of a book.
+![Editing a book](/images/screenshots/book-edit.webp)
 
-## Multiple book edition at once
-On the top right of the list of books, you can change the mode to list mode instead of the gallery view.
-On top of the list of books, you can find a button to edit all displayed books at once for serie, author and tags.
+## Many books at once
+
+On the results page and on the books to verify, **Bulk actions on this page** edits the authors, series or tags of all
+the books shown. Filter first (for example *Needs attention → No tags*), then edit.
+
+## Library-wide changes
+
+To rename or merge an author, a series or a tag on every book, use the [cleanup pages](../library-cleanup/), the
+[tags page](../tags/), or an [AI client](../mcp/).

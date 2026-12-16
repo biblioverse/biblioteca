@@ -1,4 +1,5 @@
 ---
+weight: 8
 title: OPDS Catalog
 ---
 

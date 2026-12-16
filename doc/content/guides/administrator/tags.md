@@ -1,0 +1,62 @@
+---
+title: Organizing tags
+weight: 4
+---
+
+Books keep their tags as plain words, so nothing changes for Kobo, OPDS or your files. On top of them, Librarian →
+**Tags** lets you give each tag a **kind** and nest tags under others.
+
+![The tags page of the librarian](/images/screenshots/librarian-tags.webp)
+
+## Kinds
+
+A kind groups tags of the same nature. Three are created for you, and you can rename, add or delete them under
+**Kinds** on the overview:
+
+| Kind | Rule |
+|---|---|
+| **Genre** | *Required*: every book should have one |
+| **Place** | none |
+| **Audience** | *Single*: a book should have at most one |
+
+Each kind becomes its own filter in the search and its own tree on the [Tags page](../../user/exploring/#tags). The
+overview shows how many books have a tag of each kind.
+
+{{< callout type="info" >}}
+Changing the *required* or *single* rule of a kind asks for an update of the search index: a button appears at the top
+of the page and does it in the background, by batches.
+{{< /callout >}}
+
+## Nesting
+
+Put precise tags under a broader one: *Urban Fantasy* and *High Fantasy* under *Fantasy*, *London* and *Paris* under
+*Europe*. A nested tag takes the kind of its parent.
+
+- Searching a parent finds the books of all its sub-tags.
+- A tag with sub-tags is a **parent**: books should get one of its sub-tags instead. Books still using a parent are
+  flagged *needs attention* in the search, on the book page and in the edit dialog; the overview lists those parents.
+- The tag autocomplete on books only suggests the tags books should get (no parents), with their path and kind.
+
+## Working with tags
+
+Click a tag in the tree to open it:
+
+![A tag](/images/screenshots/librarian-tag.webp)
+
+- See its path, how many books use it directly and with its sub-tags, and a few of its books.
+- Add a **sub-tag**, even one no book uses yet: create the tree first, then tag the books.
+- Change its **kind** and **parent**.
+- **Rename or merge**: changes the tag on every book. Give the name of another tag to merge both; the kept tag keeps
+  its kind and sub-tags.
+- **Forget**: removes the tag from the tree (its sub-tags move up); books keep the tag.
+
+**To sort** lists the tags without a kind, the most used first: choose a kind or a parent for many tags at once, then
+save.
+
+![The tags to sort](/images/screenshots/librarian-sort.webp)
+
+## With an AI client
+
+The [MCP](../mcp/) tools `list_tag_kinds` and `organize_tags`, and the `organize_tags` prompt, let an AI client sort
+your existing tags for you: it proposes a kind and a parent for each tag. The `tag_books` prompt tags books following
+the kinds and their rules.
