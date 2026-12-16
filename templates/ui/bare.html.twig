@@ -17,7 +17,7 @@
     {% endif %}
     {% block stylesheets %}{{ encore_entry_link_tags('ui') }}{% endblock %}
 </head>
-<body class="min-h-svh {% block body_class %}{% endblock %}">
+<body class="min-h-svh {% block body_class %}{% endblock %}" data-error-labels="{{ {title: 'error.error-happened'|trans, reference: 'error.reference'|trans}|json_encode }}">
     {% block content %}{% endblock %}
     {% block javascripts %}{{ encore_entry_script_tags('ui') }}{% endblock %}
 </body>

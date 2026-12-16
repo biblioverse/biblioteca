@@ -13,6 +13,7 @@
 
 @source "../../templates";
 @source "../controllers";
+@source "../error-report.js";
 @source "../ReadEbook.vue";
 
 @custom-variant dark (&:is(.dark *));
