@@ -23,7 +23,7 @@
     </p>
 </div>
 
-{% if tag.isParent and tag.direct > 0 %}
+{% if tag.subtagsOnly and tag.direct > 0 %}
     <twig:Alert data-tag-used-directly>
         <twig:ux:icon name="lucide:triangle-alert" />
         <twig:Alert:Title>{{ 'tags.parent-used-warning'|trans({count: tag.direct}) }}</twig:Alert:Title>

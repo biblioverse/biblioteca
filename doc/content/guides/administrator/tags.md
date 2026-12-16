@@ -13,17 +13,22 @@ Books keep their tags as plain words, so nothing changes for Kobo, OPDS or your 
 A kind groups tags of the same nature. Three are created for you, and you can rename, add or delete them under
 **Kinds** on the overview:
 
-| Kind | Rule |
+| Kind | Rules |
 |---|---|
-| **Genre** | *Required*: every book should have one |
-| **Place** | none |
-| **Audience** | *Single*: a book should have at most one |
+| **Genre** | *Required*: every book should have one. *Sub-tags only*: books get the most precise genre |
+| **Place** | none: a book can be in *Europe* as well as in *Paris* |
+| **Audience** | *Single*: a book should have at most one. *Sub-tags only* |
+
+- **Required**: every book should have a tag of this kind.
+- **Single**: a book should have at most one tag of this kind.
+- **Sub-tags only**: a tag with sub-tags is only for searching; books should get one of its sub-tags (*Urban Fantasy*
+  rather than *Fantasy*).
 
 Each kind becomes its own filter in the search and its own tree on the [Tags page](../../user/exploring/#tags). The
 overview shows how many books have a tag of each kind.
 
 {{< callout type="info" >}}
-Changing the *required* or *single* rule of a kind asks for an update of the search index: a button appears at the top
+Changing the rules of a kind asks for an update of the search index: a button appears at the top
 of the page and does it in the background, by batches.
 {{< /callout >}}
 
@@ -33,9 +38,10 @@ Put precise tags under a broader one: *Urban Fantasy* and *High Fantasy* under *
 *Europe*. A nested tag takes the kind of its parent.
 
 - Searching a parent finds the books of all its sub-tags.
-- A tag with sub-tags is a **parent**: books should get one of its sub-tags instead. Books still using a parent are
-  flagged *needs attention* in the search, on the book page and in the edit dialog; the overview lists those parents.
-- The tag autocomplete on books only suggests the tags books should get (no parents), with their path and kind.
+- A tag with sub-tags is a **parent**. In a kind of *sub-tags only*, books should get one of its sub-tags instead:
+  books still using such a parent are flagged *needs attention* in the search, on the book page and in the edit
+  dialog, and the overview lists those parents.
+- The tag autocomplete on books only suggests the tags books should get, with their path and kind.
 
 ## Working with tags
 

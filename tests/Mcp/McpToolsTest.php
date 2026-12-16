@@ -157,7 +157,7 @@ class McpToolsTest extends KernelTestCase
     public function testOrganizeTags(): void
     {
         $kinds = ($this->service(ListTagKindsTool::class))();
-        self::assertContains(['kind' => 'Genre', 'required' => true, 'single' => false, 'tags' => 0], $kinds);
+        self::assertContains(['kind' => 'Genre', 'required' => true, 'single' => false, 'subtags_only' => true, 'tags' => 0], $kinds);
 
         $result = ($this->service(OrganizeTagsTool::class))([
             ['tag' => 'zz cosy mystery', 'parent' => 'Zz Mystery'],
@@ -168,8 +168,8 @@ class McpToolsTest extends KernelTestCase
         self::assertSame([['tag' => 'Zz Other', 'reason' => 'unknown kind "nope"']], $result['refused']);
 
         $tags = ($this->service(ListTagsTool::class))(kind: 'Genre');
-        self::assertContains(['tag' => 'Zz Cosy Mystery', 'books' => 0, 'kind' => 'Genre', 'parent' => 'Zz Mystery', 'is_parent' => false], $tags);
-        self::assertContains(['tag' => 'Zz Mystery', 'books' => 0, 'kind' => 'Genre', 'parent' => null, 'is_parent' => true], $tags);
+        self::assertContains(['tag' => 'Zz Cosy Mystery', 'books' => 0, 'kind' => 'Genre', 'parent' => 'Zz Mystery', 'is_parent' => false, 'use_subtags' => false], $tags);
+        self::assertContains(['tag' => 'Zz Mystery', 'books' => 0, 'kind' => 'Genre', 'parent' => null, 'is_parent' => true, 'use_subtags' => true], $tags);
 
         // A parent tag on a book is reported, and the book is listed as needing work
         $id = (int) $this->odyssey()->getId();
