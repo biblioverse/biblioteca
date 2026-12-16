@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { responseError, showError } from '../error-report.js';
 import { escapeHtml, loadRecents, loadState, saveRecent, saveState, toSearchParams } from '../search-state';
 
 const FACET_CHIPS_PER_FIELD = 3;
@@ -294,7 +295,7 @@ export default class extends Controller {
             signal: this.abortController.signal,
         });
         if (!response.ok) {
-            throw new Error(`Search failed: ${response.status}`);
+            throw await responseError(response);
         }
         return response.json();
     }
@@ -329,6 +330,7 @@ export default class extends Controller {
             if (error.name !== 'AbortError') {
                 this.resultsTarget.innerHTML = '';
                 this.emptyTarget.hidden = false;
+                showError(error);
             }
         } finally {
             this.loadingTarget.hidden = true;
@@ -342,8 +344,9 @@ export default class extends Controller {
             this.page += 1;
             this.resultsTarget.insertAdjacentHTML('beforeend', data.items.join(''));
             this.loadMoreTarget.hidden = !data.hasMore;
-        } catch {
+        } catch (error) {
             // keep the button: the user can retry
+            showError(error);
         } finally {
             this.loadMoreTarget.disabled = false;
         }

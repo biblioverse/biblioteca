@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { responseError, showError } from '../error-report.js';
 
 /*
  * Comic reader (templates/book/reader-files.html.twig): one page at a time, without reloading.
@@ -177,7 +178,11 @@ export default class extends Controller {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ page }),
-        }).catch(() => {});
+        }).then(async (response) => {
+            if (!response.ok) {
+                showError(await responseError(response));
+            }
+        }).catch(showError);
     }
 
     applyFit() {

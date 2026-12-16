@@ -95,6 +95,10 @@ Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. 
 - In lists of books, get the reader's interaction with `book_interaction(book)` (one query for the page, `BookInteractionLookup`), not `book.lastInteraction(app.user)` (one query per book).
 - Tests hook on `id`/`data-*` attributes (e.g. `data-book-card`, `#search-results-count`), not on styling classes.
 
+### Errors
+
+Users must be able to report errors: the error page (`templates/bundles/TwigBundle/Exception/error.html.twig`) shows the message, also of server errors, and a reference (`ErrorHandling/ErrorReference`, also added to the log records of the request as `error_reference`) with a "copy the details" button. XHR requests waiting for JSON get `{error, reference}`. Controllers that `fetch()` use `assets/error-report.js` (`responseError()`, `showError()`: a toast that stays) instead of failing silently.
+
 ### Config values
 
 `App\Config\ConfigValue` reads `InstanceConfiguration` (DB-stored settings) with env-var fallback. Many parameters in `config/services.yaml` follow the `env(FOO)` default pattern — check there before adding new env vars.
