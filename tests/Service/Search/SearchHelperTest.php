@@ -3,7 +3,6 @@
 namespace App\Tests\Service\Search;
 
 use App\Entity\Book;
-use App\Metadata\Thema\ThemaScheme;
 use App\Service\Search\SearchCriteria;
 use App\Service\Search\SearchHelper;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
@@ -13,10 +12,8 @@ use Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface;
 use Biblioverse\TypesenseBundle\Query\SearchQuery;
 use Biblioverse\TypesenseBundle\Search\Results\SearchResultsHydrated;
 use Biblioverse\TypesenseBundle\Search\SearchCollectionInterface;
-use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Translation\IdentityTranslator;
 
 class SearchHelperTest extends KernelTestCase
 {
@@ -74,21 +71,13 @@ class SearchHelperTest extends KernelTestCase
 
     public function testFacetGroupsKeepSelectedValues(): void
     {
-        $criteria = new SearchCriteria('', ['authors' => ['Homer'], 'serie' => ['Not a series']]);
+        $criteria = new SearchCriteria('', ['authors' => ['Homer'], 'tags' => ['Not a tag']]);
         $groups = $this->getHelper()->prepareCriteria($criteria, 10)->execute()->getFacetGroups($criteria);
 
         $byField = array_column($groups, null, 'field');
         // No book matches both filters, yet both selected values are still listed (so they can be removed)
         self::assertSame(['value' => 'Homer', 'label' => 'Homer', 'translate' => false, 'count' => 0, 'active' => true], $byField['authors']['counts'][0] ?? null);
-        self::assertSame(['value' => 'Not a series', 'label' => 'Not a series', 'translate' => false, 'count' => 0, 'active' => true], $byField['serie']['counts'][0] ?? null);
-    }
-
-    public function testTagsAreFilteredOnWithoutAFacet(): void
-    {
-        $criteria = new SearchCriteria('', ['tags' => ['Not a tag']]);
-        $helper = $this->getHelper()->prepareCriteria($criteria, 10);
-        self::assertSame('tags:=[`Not a tag`]', $helper->query?->toArray()['filter_by'] ?? null);
-        self::assertArrayNotHasKey('tags', array_column($helper->execute()->getFacetGroups($criteria), null, 'field'));
+        self::assertSame(['value' => 'Not a tag', 'label' => 'Not a tag', 'translate' => false, 'count' => 0, 'active' => true], $byField['tags']['counts'][0] ?? null);
     }
 
     public function testHighlightsAreKeyedByBookId(): void
@@ -127,7 +116,7 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), new ThemaScheme(self::createStub(EntityManagerInterface::class)), new IdentityTranslator());
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger());
         $helper->prepareQuery('dragons')->execute();
 
         self::assertCount(2, $queries);
@@ -163,11 +152,11 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), new ThemaScheme(self::createStub(EntityManagerInterface::class)), new IdentityTranslator());
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger());
         $helper->prepareQuery('dune')->execute();
 
         self::assertCount(2, $queries);
-        self::assertSame('authors,serie,age,extension,publisher', $queries[1]['facet_by'], 'Without the facets an old index lacks');
+        self::assertSame('authors,serie,tags,age,extension,publisher', $queries[1]['facet_by']);
 
         // Not sticky: the next search asks for them again (the index may have been rebuilt)
         $helper->prepareQuery('dune');

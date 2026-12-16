@@ -111,8 +111,6 @@ class SmokeTest extends WebTestCase
             '/librarian/authors' => [],
             '/librarian/series' => [],
             '/librarian/relocation' => [],
-            '/librarian/thema' => [],
-            '/classification' => [],
             '/librarian/series/edit?name=test' => [],
             '/timeline' => [],
             '/timeline?type=book' => [],

@@ -17,7 +17,6 @@ final readonly class SearchCriteria
         'authors' => 'book.authors',
         'serie' => 'book.serie',
         'tags' => 'book.tags',
-        'thema' => 'thema.facet',
         'age' => 'book.age-category',
         'extension' => 'search.facet.extension',
         'publisher' => 'search.facet.publisher',
@@ -149,21 +148,6 @@ final readonly class SearchCriteria
     public function withToggledFilter(string $field, string $value): self
     {
         $filters = $this->filters;
-        // Thema is a tree: a code replaces its parents and sub-codes, and removing a code goes back to its parent
-        if ($field === 'thema') {
-            $current = $filters['thema'] ?? [];
-            if (in_array($value, $current, true)) {
-                $up = substr($value, 0, -1);
-                $filters['thema'] = $up === '' ? [] : [$up];
-            } else {
-                $filters['thema'] = [...array_values(array_filter($current, static fn (string $v): bool => !str_starts_with($value, $v) && !str_starts_with($v, $value))), $value];
-            }
-            if ($filters['thema'] === []) {
-                unset($filters['thema']);
-            }
-
-            return new self($this->query, $filters, $this->sort);
-        }
         if ($this->hasFilter($field, $value)) {
             $filters[$field] = array_values(array_filter($filters[$field], static fn (string $v) => $v !== $value));
         } else {

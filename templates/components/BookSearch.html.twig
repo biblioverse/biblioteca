@@ -40,7 +40,7 @@
                         <button type="button" class="rounded-full p-0.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
                                 aria-label="{{ "search.remove-filter"|trans }}"
                                 data-action="live#action"
-                                data-live-action-param="{{ field == 'thema' ? 'removeFilter' : 'toggleFilter' }}"
+                                data-live-action-param="toggleFilter"
                                 data-live-field-param="{{ field }}"
                                 data-live-value-param="{{ value }}">
                             <twig:ux:icon name="lucide:x" class="size-3" />

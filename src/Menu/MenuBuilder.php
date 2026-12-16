@@ -80,7 +80,6 @@ final class MenuBuilder
             $librarian->addChild('menu.author-cleanup', ['route' => 'app_author_cleanup', ...$this->defaultAttr])->setExtra('icon', 'person-gear');
             $series = $librarian->addChild('menu.series-cleanup', ['route' => 'app_series_cleanup', ...$this->defaultAttr])->setExtra('icon', 'collection-gear');
             $series->addChild('series-editor', ['route' => 'app_series_editor'])->setDisplay(false);
-            $librarian->addChild('menu.thema', ['route' => 'app_thema', ...$this->defaultAttr])->setExtra('icon', 'list-checks');
             $librarian->addChild('menu.relocation', ['route' => 'app_relocation', ...$this->defaultAttr])->setExtra('icon', 'folder-sync');
 
             $admin = $menu->addChild('admin_divider', ['label' => 'menu.admin'])
@@ -154,7 +153,6 @@ final class MenuBuilder
                 $author->addChild('serie', ['route' => 'app_author_detail', 'routeParameters' => $params])->setDisplay(false);
             }
         }
-        $books->addChild('menu.classification', ['route' => 'app_classification', ...$this->defaultAttr])->setExtra('icon', 'diagram-3');
         if ($user->isDisplayTags()) {
             $books->addChild('menu.tags', ['route' => 'app_groups', 'routeParameters' => ['type' => 'tags'], ...$this->defaultAttr])->setExtra('icon', 'tags-fill');
         }
