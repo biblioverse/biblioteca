@@ -7,6 +7,7 @@ use App\Metadata\BookListMerger;
 use App\Metadata\FileMetadataComparison;
 use App\Metadata\Series\SeriesHealth;
 use App\Repository\BookRepository;
+use App\Service\Search\BookBulkIndexer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,6 +28,7 @@ class SeriesCleanupController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly TranslatorInterface $translator,
         private readonly BookListMerger $merger,
+        private readonly BookBulkIndexer $bulkIndexer,
         private readonly FileMetadataComparison $comparison,
     ) {
     }
@@ -95,24 +97,29 @@ class SeriesCleanupController extends AbstractController
         $this->checkToken($request, 'series_editor');
         $name = $request->getPayload()->getString('name');
         $values = $request->getPayload()->all('books');
-        $changed = 0;
-        foreach ($this->books($name) as $book) {
-            $value = $values[(string) $book->getId()] ?? null;
-            if (!is_array($value)) {
-                continue;
+        // The volumes are indexed by batches, not one request each
+        $changed = $this->bulkIndexer->deferred(function () use ($name, $values): int {
+            $changed = 0;
+            foreach ($this->books($name) as $book) {
+                $value = $values[(string) $book->getId()] ?? null;
+                if (!is_array($value)) {
+                    continue;
+                }
+                $title = is_string($value['title'] ?? null) ? trim($value['title']) : '';
+                $index = is_string($value['index'] ?? null) ? trim(str_replace(',', '.', $value['index'])) : '';
+                $before = [$book->getTitle(), $book->getSerieIndex()];
+                if ($title !== '') {
+                    $book->setTitle($title);
+                }
+                $book->setSerieIndex(is_numeric($index) ? (float) $index : null);
+                if ($before !== [$book->getTitle(), $book->getSerieIndex()]) {
+                    ++$changed;
+                }
             }
-            $title = is_string($value['title'] ?? null) ? trim($value['title']) : '';
-            $index = is_string($value['index'] ?? null) ? trim(str_replace(',', '.', $value['index'])) : '';
-            $before = [$book->getTitle(), $book->getSerieIndex()];
-            if ($title !== '') {
-                $book->setTitle($title);
-            }
-            $book->setSerieIndex(is_numeric($index) ? (float) $index : null);
-            if ($before !== [$book->getTitle(), $book->getSerieIndex()]) {
-                ++$changed;
-            }
-        }
-        $this->entityManager->flush();
+            $this->entityManager->flush();
+
+            return $changed;
+        });
         $this->addFlash('success', $this->translator->trans('series-editor.saved', ['count' => $changed]));
 
         return $this->redirectToRoute('app_serie_detail', ['name' => $name]);

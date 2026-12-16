@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Metadata\Authors\AuthorAliases;
 use App\Metadata\Tags\TagEditor;
 use App\Repository\BookRepository;
+use App\Service\Search\BookBulkIndexer;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -25,6 +26,7 @@ class BookListMerger
         private readonly LoggerInterface $logger,
         private readonly AuthorAliases $authorAliases,
         private readonly TagEditor $tagEditor,
+        private readonly BookBulkIndexer $bulkIndexer,
     ) {
     }
 
@@ -37,13 +39,18 @@ class BookListMerger
      */
     public function mergeTags(array $tags, ?string $into, bool $dryRun = false): array
     {
-        $books = $this->merge('tags', $tags, $into, $dryRun, static fn (Book $b) => $b->getTags() ?? [], static fn (Book $b, array $v) => $b->setTags($v));
-        if (!$dryRun) {
-            // The kept tag keeps the kind and nesting of the merged ones
-            $this->tagEditor->merged($tags, $into);
+        if ($dryRun) {
+            return $this->merge('tags', $tags, $into, true, static fn (Book $b) => $b->getTags() ?? [], static fn (Book $b, array $v) => $b->setTags($v));
         }
 
-        return $books;
+        // The books are indexed once, by batches, with the final kind and nesting of the kept tag
+        return $this->bulkIndexer->deferred(fn (): array => $this->tagEditor->deferred(function () use ($tags, $into): array {
+            $books = $this->merge('tags', $tags, $into, false, static fn (Book $b) => $b->getTags() ?? [], static fn (Book $b, array $v) => $b->setTags($v));
+            // The kept tag keeps the kind and nesting of the merged ones
+            $this->tagEditor->merged($tags, $into);
+
+            return $books;
+        }));
     }
 
     /**
@@ -57,12 +64,16 @@ class BookListMerger
             // Books added later with one of these spellings get $into too
             $this->authorAliases->remember($authors, $into);
         }
-        $books = $this->merge('authors', $authors, $into, $dryRun, static fn (Book $b) => $b->getAuthors(), static fn (Book $b, array $v) => $b->setAuthors($v));
-        if (!$dryRun) {
-            $this->entityManager->flush();
+        if ($dryRun) {
+            return $this->merge('authors', $authors, $into, true, static fn (Book $b) => $b->getAuthors(), static fn (Book $b, array $v) => $b->setAuthors($v));
         }
 
-        return $books;
+        return $this->bulkIndexer->deferred(function () use ($authors, $into): array {
+            $books = $this->merge('authors', $authors, $into, false, static fn (Book $b) => $b->getAuthors(), static fn (Book $b, array $v) => $b->setAuthors($v));
+            $this->entityManager->flush();
+
+            return $books;
+        });
     }
 
     /**
@@ -72,7 +83,9 @@ class BookListMerger
      */
     public function mergeSeries(array $series, string $into, bool $dryRun = false): array
     {
-        return $this->merge('serie', $series, $into, $dryRun, static fn (Book $b) => $b->getSerie() === null ? [] : [$b->getSerie()], static fn (Book $b, array $v) => $b->setSerie($v[0] ?? null));
+        $merge = fn (): array => $this->merge('serie', $series, $into, $dryRun, static fn (Book $b) => $b->getSerie() === null ? [] : [$b->getSerie()], static fn (Book $b, array $v) => $b->setSerie($v[0] ?? null));
+
+        return $dryRun ? $merge() : $this->bulkIndexer->deferred($merge);
     }
 
     /**

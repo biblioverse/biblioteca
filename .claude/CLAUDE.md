@@ -70,7 +70,7 @@ There are no age categories: a user may be limited to some tags (`User::getAllow
 
 ### Search
 
-Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. Index population: `bin/console biblioverse:typesense:populate`. Wrapper services live in `src/Service/Search/`. Embedding config is controlled by `TYPESENSE_EMBED_*` env vars.
+Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. Index population: `bin/console biblioverse:typesense:populate`. Books are indexed on save one request each (the bundle's `IndexCollectionSubscriber`, off in tests): changes on many books (merges, bulk edits, series editor) go through `BookBulkIndexer::deferred()`, which pauses it and imports the saved books by batches of 100 at the end. Wrapper services live in `src/Service/Search/`. Embedding config is controlled by `TYPESENSE_EMBED_*` env vars.
 
 ### Doctrine
 
