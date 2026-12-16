@@ -49,24 +49,27 @@ class OrganizeTagsTool
         }
         $done = [];
         $refused = [];
-        foreach (array_slice($tags, 0, self::MAX_TAGS) as $item) {
-            $name = is_string($item['tag'] ?? null) ? trim($item['tag']) : '';
-            $kindName = is_string($item['kind'] ?? null) ? mb_strtolower(trim($item['kind'])) : '';
-            $parent = is_string($item['parent'] ?? null) ? trim($item['parent']) : '';
-            if ($name === '') {
-                continue;
+        // The affected books are re-indexed once, at the end
+        $this->editor->deferred(function () use ($tags, $kinds, &$done, &$refused): void {
+            foreach (array_slice($tags, 0, self::MAX_TAGS) as $item) {
+                $name = is_string($item['tag'] ?? null) ? trim($item['tag']) : '';
+                $kindName = is_string($item['kind'] ?? null) ? mb_strtolower(trim($item['kind'])) : '';
+                $parent = is_string($item['parent'] ?? null) ? trim($item['parent']) : '';
+                if ($name === '') {
+                    continue;
+                }
+                if ($kindName !== '' && !isset($kinds[$kindName])) {
+                    $refused[] = ['tag' => $name, 'reason' => sprintf('unknown kind "%s"', $kindName)];
+                    continue;
+                }
+                try {
+                    $tag = $this->editor->assign($name, $kinds[$kindName] ?? null, $parent === '' ? null : $parent);
+                    $done[] = ['tag' => $tag->getName(), 'kind' => $tag->getKind()?->getName(), 'parent' => $tag->getParent()?->getName()];
+                } catch (\InvalidArgumentException $e) {
+                    $refused[] = ['tag' => $name, 'reason' => $e->getMessage()];
+                }
             }
-            if ($kindName !== '' && !isset($kinds[$kindName])) {
-                $refused[] = ['tag' => $name, 'reason' => sprintf('unknown kind "%s"', $kindName)];
-                continue;
-            }
-            try {
-                $tag = $this->editor->assign($name, $kinds[$kindName] ?? null, $parent === '' ? null : $parent);
-                $done[] = ['tag' => $tag->getName(), 'kind' => $tag->getKind()?->getName(), 'parent' => $tag->getParent()?->getName()];
-            } catch (\InvalidArgumentException $e) {
-                $refused[] = ['tag' => $name, 'reason' => $e->getMessage()];
-            }
-        }
+        });
         if ($done === [] && $refused !== []) {
             throw new ToolCallException('No tag changed: '.implode('; ', array_map(static fn (array $r): string => $r['tag'].': '.$r['reason'], $refused)));
         }
