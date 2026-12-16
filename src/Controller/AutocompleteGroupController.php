@@ -70,7 +70,7 @@ class AutocompleteGroupController extends AbstractController
      * @return list<array{value: string, text: string}>
      */
     /**
-     * @param bool $parents offer the parent tags too (allowed tags of a user), not only the ones books should get
+     * @param bool $parents offer every parent tag (allowed tags of a user), not only the tags books should get
      */
     private function tags(string $query, bool $create, bool $parents = false): array
     {
@@ -92,7 +92,7 @@ class AutocompleteGroupController extends AbstractController
         $results = [];
         $exact = false;
         foreach ($counts as $key => $entry) {
-            if ((!$parents && $this->tagCatalog->isParent($entry['name'])) || ($needle !== '' && !str_contains((string) $key, $needle))) {
+            if ((!$parents && $this->tagCatalog->mustUseSubtag($entry['name'])) || ($needle !== '' && !str_contains((string) $key, $needle))) {
                 continue;
             }
             $exact = $exact || (string) $key === $needle;

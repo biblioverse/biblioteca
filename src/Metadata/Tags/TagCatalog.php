@@ -11,10 +11,10 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * The tags the library knows, read once per request: their kind and the tag they are nested under.
- * Tags are compared without case. A tag with sub-tags is a parent: books should get a sub-tag instead.
+ * Tags are compared without case. A tag with sub-tags is a parent; in a kind of sub-tags only, books should get a sub-tag instead.
  *
  * @phpstan-type Entry array{name: string, kind: ?int, parent: ?string}
- * @phpstan-type Kind array{id: int, name: string, required: bool, single: bool}
+ * @phpstan-type Kind array{id: int, name: string, required: bool, single: bool, leafOnly: bool}
  * @phpstan-type Issue array{type: 'parent', tag: string, subtags: list<string>}|array{type: 'missing', kind: string}|array{type: 'several', kind: string, tags: list<string>}|array{type: 'unsorted', tags: list<string>}
  */
 class TagCatalog implements ResetInterface
@@ -40,7 +40,7 @@ class TagCatalog implements ResetInterface
         if ($this->kinds === null) {
             $this->kinds = [];
             foreach ($this->entityManager->getRepository(TagKind::class)->findBy([], ['position' => 'ASC', 'id' => 'ASC']) as $kind) {
-                $this->kinds[(int) $kind->getId()] = ['id' => (int) $kind->getId(), 'name' => $kind->getName(), 'required' => $kind->isRequired(), 'single' => $kind->isSingle()];
+                $this->kinds[(int) $kind->getId()] = ['id' => (int) $kind->getId(), 'name' => $kind->getName(), 'required' => $kind->isRequired(), 'single' => $kind->isSingle(), 'leafOnly' => $kind->isLeafOnly()];
             }
         }
 
@@ -74,6 +74,14 @@ class TagCatalog implements ResetInterface
     public function kindOf(string $tag): ?int
     {
         return $this->get($tag)['kind'] ?? null;
+    }
+
+    /**
+     * A parent tag of a kind of sub-tags only: books should get one of its sub-tags instead.
+     */
+    public function mustUseSubtag(string $tag): bool
+    {
+        return $this->isParent($tag) && ($this->kind($this->kindOf($tag))['leafOnly'] ?? false);
     }
 
     public function isParent(string $tag): bool
@@ -210,7 +218,7 @@ class TagCatalog implements ResetInterface
         $byKind = [];
         $unsorted = [];
         foreach ($tags as $tag) {
-            if ($this->isParent($tag)) {
+            if ($this->mustUseSubtag($tag)) {
                 $issues[] = ['type' => 'parent', 'tag' => $tag, 'subtags' => $this->children($tag)];
             }
             $kind = $this->kindOf($tag);

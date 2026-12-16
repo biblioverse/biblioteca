@@ -18,11 +18,11 @@ class ListTagsTool
     }
 
     /**
-     * @return list<array{tag: string, books: int, kind: ?string, parent: ?string, is_parent: bool}>
+     * @return list<array{tag: string, books: int, kind: ?string, parent: ?string, is_parent: bool, use_subtags: bool}>
      */
     #[McpTool(
         name: 'list_tags',
-        description: 'The tags of the library, most used first, with their kind (see list_tag_kinds) and parent tag. A tag with sub-tags ("is_parent") must not be given to books: give one of its sub-tags. Reuse these tags, with the same spelling, when tagging books. To clean them up, see merge_tags, remove_tags and organize_tags.',
+        description: 'The tags of the library, most used first, with their kind (see list_tag_kinds) and parent tag. A tag with sub-tags is a parent ("is_parent"); when its kind wants sub-tags only ("use_subtags"), never give it to books: give one of its sub-tags. Reuse these tags, with the same spelling, when tagging books. To clean them up, see merge_tags, remove_tags and organize_tags.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function __invoke(
@@ -51,7 +51,7 @@ class ListTagsTool
                 continue;
             }
             $ancestors = $this->catalog->ancestors($tag['tag']);
-            $result[] = $tag + ['kind' => $kindOf['name'] ?? null, 'parent' => $ancestors === [] ? null : end($ancestors), 'is_parent' => $this->catalog->isParent($tag['tag'])];
+            $result[] = $tag + ['kind' => $kindOf['name'] ?? null, 'parent' => $ancestors === [] ? null : end($ancestors), 'is_parent' => $this->catalog->isParent($tag['tag']), 'use_subtags' => $this->catalog->mustUseSubtag($tag['tag'])];
         }
         usort($result, static fn (array $a, array $b): int => $b['books'] <=> $a['books']);
 

@@ -12,8 +12,8 @@ use App\Entity\Tag;
  *
  * @phpstan-import-type Kind from TagCatalog
  *
- * @phpstan-type Node array{name: string, total: int, direct: int, finished: int, isParent: bool, selected: bool, open: bool, children: list<mixed>}
- * @phpstan-type Tile array{name: string, total: int, direct: int, finished: int, isParent: bool, children: list<string>, childCount: int}
+ * @phpstan-type Node array{name: string, total: int, direct: int, finished: int, isParent: bool, subtagsOnly: bool, selected: bool, open: bool, children: list<mixed>}
+ * @phpstan-type Tile array{name: string, total: int, direct: int, finished: int, isParent: bool, subtagsOnly: bool, children: list<string>, childCount: int}
  */
 class TagExplorer
 {
@@ -142,6 +142,7 @@ class TagExplorer
             'direct' => $this->usage->direct($name),
             'finished' => $this->usage->finished($name),
             'isParent' => $this->catalog->isParent($name),
+            'subtagsOnly' => $this->catalog->mustUseSubtag($name),
             'children' => array_slice($children, 0, 6),
             'childCount' => count($children),
         ];
@@ -211,6 +212,7 @@ class TagExplorer
             'direct' => $this->usage->direct($name),
             'finished' => $this->usage->finished($name),
             'isParent' => $this->catalog->isParent($name),
+            'subtagsOnly' => $this->catalog->mustUseSubtag($name),
             'selected' => $selected !== null && Tag::key($selected) === Tag::key($name),
             'open' => $open,
             'children' => $children,
