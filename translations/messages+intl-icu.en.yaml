@@ -197,6 +197,34 @@ generic.yes: Yes
 group.filter-placeholder: Filter...
 group.rename: Rename
 group.search: Search
+groups.all: 'All'
+groups.badge.series-issues: 'Volumes to check'
+groups.badge.similar-names: 'Similar names'
+groups.books: '{count, plural, one {# book} other {# books}}'
+groups.find-authors: 'Find an author'
+groups.find-series: 'Find a series'
+groups.found-authors: '{count, plural, one {# author} other {# authors}}'
+groups.found-series: '{count, plural, one {# series} other {# series}}'
+groups.next: 'Next: {title}'
+groups.overview: 'Overview'
+groups.reading: 'Your reading'
+groups.remove-filter: 'Remove this filter'
+groups.section.continue-series: 'Continue'
+groups.section.most-read: 'Authors you read most'
+groups.section.new-to-you: 'New to you'
+groups.section.recent: 'Recently added'
+groups.section.start-series: 'Ready to start'
+groups.section.waiting: 'Books waiting for you'
+groups.see-all: 'See all'
+groups.sort: 'Sort'
+groups.sort.activity: 'Recently read'
+groups.sort.added: 'Recently added'
+groups.sort.books: 'Most books'
+groups.sort.name: 'Name'
+groups.sort.progress: 'Progress'
+groups.status.finished: 'Finished'
+groups.status.in_progress: 'In progress'
+groups.status.not_started: 'Not started'
 inlineeditinteraction.edit: Edit Interaction
 inlineeditinteraction.favorites.add: Add to favorites
 inlineeditinteraction.favorites.remove: Remove from favorites

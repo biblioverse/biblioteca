@@ -5,14 +5,17 @@
     <twig:Card>
         <twig:Card:Content class="flex flex-col gap-5">
             {% if showTags %}
-                <div class="flex flex-col gap-2">
-                    <h3 class="text-xs font-medium uppercase tracking-wide text-muted-foreground">{{ 'author.tags'|trans }}</h3>
-                    <div class="flex flex-wrap gap-1.5">
-                        {% for tag, books in tags %}
-                            <twig:Badge variant="secondary" as="a" href="{{ filter_book_url({tags: [tag]}) }}">{{ tag }}</twig:Badge>
-                        {% endfor %}
+                {# By kind (genre, place…), each tag leading to the tags explorer #}
+                {% for group in tag_groups(tags|keys|map(t => t ~ '')) %}
+                    <div class="flex flex-col gap-2" data-group-tags="{{ group.kind ?? '' }}">
+                        <h3 class="text-xs font-medium uppercase tracking-wide text-muted-foreground">{{ group.kind ?? 'author.tags'|trans }}</h3>
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for tag in group.tags %}
+                                <twig:Badge variant="secondary" as="a" href="{{ path('app_tags_explore', {tag: tag}) }}">{{ tag }}</twig:Badge>
+                            {% endfor %}
+                        </div>
                     </div>
-                </div>
+                {% endfor %}
             {% endif %}
             {% if showPublishers %}
                 <div class="flex flex-col gap-2">
