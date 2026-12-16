@@ -157,7 +157,7 @@ class SearchHelperTest extends KernelTestCase
         $helper->prepareQuery('dune')->execute();
 
         self::assertCount(2, $queries);
-        self::assertSame('authors,serie,tags,age,extension,publisher', $queries[1]['facet_by']);
+        self::assertSame('authors,serie,tags,age', $queries[1]['facet_by']);
 
         // Not sticky: the next search asks for them again (the index may have been rebuilt)
         $helper->prepareQuery('dune');
