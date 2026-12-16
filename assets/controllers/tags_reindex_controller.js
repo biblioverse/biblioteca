@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { responseError, showError } from '../error-report.js';
 
 /*
  * Re-indexes every book by batches after the tag kinds' rules changed (templates/tag/index.html.twig).
@@ -18,7 +19,7 @@ export default class extends Controller {
                 body.append('after', after);
                 const response = await fetch(this.urlValue, { method: 'POST', body });
                 if (!response.ok) {
-                    throw new Error(`${response.status} ${response.statusText}`);
+                    throw await responseError(response);
                 }
                 const result = await response.json();
                 done += result.done;
@@ -27,7 +28,8 @@ export default class extends Controller {
             } while (after !== null);
             this.element.remove();
         } catch (error) {
-            this.statusTarget.textContent = error.message;
+            this.statusTarget.textContent = '';
+            showError(error);
             this.buttonTarget.disabled = false;
         }
     }

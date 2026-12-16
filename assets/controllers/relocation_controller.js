@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { responseError, showError } from '../error-report.js';
 
 /*
  * "Move all" on the relocation page (templates/relocation/index.html.twig): moves the books by batches, each call
@@ -21,7 +22,7 @@ export default class extends Controller {
                 skip.forEach((id) => body.append('skip[]', id));
                 const response = await fetch(this.urlValue, { method: 'POST', body });
                 if (!response.ok) {
-                    throw new Error(`${response.status} ${response.statusText}`);
+                    throw await responseError(response);
                 }
                 const result = await response.json();
                 moved += result.moved;
@@ -41,7 +42,7 @@ export default class extends Controller {
             }
         } catch (error) {
             const item = document.createElement('li');
-            item.textContent = error.message;
+            item.textContent = error.reference ? `${error.message} (${error.reference})` : error.message;
             this.errorsTarget.append(item);
         }
         if (skip.length === 0 && this.errorsTarget.children.length === 0) {

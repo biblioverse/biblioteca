@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { responseError, showError } from '../error-report.js';
 
 /*
  * Reading timeline (templates/default/timeline.html.twig): loads the next books when the bottom of the list
@@ -52,7 +53,7 @@ export default class extends Controller {
         try {
             const response = await fetch(this.nextValue, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             if (!response.ok) {
-                throw new Error(`${response.status}`);
+                throw await responseError(response);
             }
             const template = document.createElement('template');
             template.innerHTML = await response.text();
@@ -67,8 +68,9 @@ export default class extends Controller {
             }
             this.listTarget.append(template.content);
             this.nextValue = response.headers.get('X-Timeline-Next') || '';
-        } catch {
+        } catch (error) {
             // Keep the "more" link: it opens the next chunk as a page
+            showError(error);
             this.failed = true;
             this.observer?.disconnect();
         } finally {
