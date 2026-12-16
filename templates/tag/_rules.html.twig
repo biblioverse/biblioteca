@@ -1,0 +1,3 @@
+{# Badges of a kind's rules: kind #}
+{% if kind.required %}<twig:Badge variant="secondary" title="{{ 'tags.required-help'|trans }}">{{ 'tags.required'|trans }}</twig:Badge>{% endif %}
+{% if kind.single %}<twig:Badge variant="secondary" title="{{ 'tags.single-help'|trans }}">{{ 'tags.single'|trans }}</twig:Badge>{% endif %}

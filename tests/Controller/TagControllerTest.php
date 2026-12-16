@@ -59,7 +59,7 @@ class TagControllerTest extends WebTestCase
 
     public function testSortNestAndCheckTheBook(): void
     {
-        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags?q=zz');
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags?view=unsorted&q=zz');
         self::assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('[data-tag-row]'));
         $genre = $this->em()->getRepository(TagKind::class)->findOneBy(['name' => 'Genre']);
@@ -73,22 +73,50 @@ class TagControllerTest extends WebTestCase
             $values[sprintf('parent[%d]', $i)] = $name === 'Zz Space Opera' ? 'zz science fiction' : '';
         }
         $this->client->submit($form, $values);
-        self::assertResponseRedirects('/librarian/tags?q=zz');
+        self::assertResponseRedirects('/librarian/tags?view=unsorted&q=zz');
 
-        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags?view='.$genre->getId().'&q=zz');
-        self::assertSame(['Zz Science Fiction', 'Zz Space Opera'], $crawler->filter('[data-tag-row]')->each(static fn ($row): ?string => $row->attr('data-tag-row')));
-        self::assertCount(1, $crawler->filter('[data-tag-row="Zz Science Fiction"] [data-tag-parent]'));
-        // The book uses the parent: it is flagged, on the page and on the book
-        self::assertCount(1, $crawler->filter('[data-tag-row="Zz Science Fiction"] [data-tag-used-directly]'));
+        // The explorer shows the tree, the parent, its sub-tag and that a book uses the parent
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags?tag=zz%20science%20fiction');
+        self::assertSame('Zz Science Fiction', $crawler->filter('[data-tag-name]')->text());
+        self::assertStringContainsString('Genre', $crawler->filter('[data-tag-breadcrumb]')->text());
+        self::assertCount(1, $crawler->filter('[data-tag-panel] [data-tag-parent]'));
+        self::assertCount(1, $crawler->filter('[data-tag-panel] [data-tag-used-directly]'));
+        self::assertCount(1, $crawler->filter('[data-tag-tile="Zz Space Opera"]'));
+        self::assertCount(1, $crawler->filter('[data-tag-tree-kind="Genre"] [data-tag-node] [data-tag-link="Zz Space Opera"]'));
+        self::assertCount(1, $crawler->filter('[data-tag-books] [data-book-card]'));
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags?kind='.$genre->getId());
+        self::assertCount(1, $crawler->filter('[data-tag-tile="Zz Science Fiction"]'));
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags');
+        self::assertStringContainsString('Zz Science Fiction', $crawler->filter('[data-tag-parents-used]')->text());
         $crawler = $this->client->request(Request::METHOD_GET, '/books/1/'.$this->book()->getSlug());
         self::assertSame(['parent'], $crawler->filter('[data-book-tag-issues] [data-tag-issue]')->each(static fn ($issue): ?string => $issue->attr('data-tag-issue')));
         self::assertStringContainsString('Genre', $crawler->filter('[data-book-tags]')->text());
 
-        // Forgetting the parent moves the sub-tag up
-        $this->client->request(Request::METHOD_POST, '/librarian/tags/forget', ['_token' => $this->token(), 'forget' => 'Zz Science Fiction', 'view' => (string) $genre->getId()]);
-        self::assertResponseRedirects();
-        static::getContainer()->get(TagCatalog::class)->reset();
-        self::assertSame([], static::getContainer()->get(TagCatalog::class)->ancestors('Zz Space Opera'));
+        // A new sub-tag, from the parent's page
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags?tag=Zz%20Science%20Fiction');
+        $this->client->submit($crawler->filter('[data-tag-add-subtag]')->form(['newTag' => 'zz cyberpunk']));
+        self::assertResponseRedirects('/librarian/tags?tag=Zz%20Science%20Fiction');
+        $catalog = static::getContainer()->get(TagCatalog::class);
+        $catalog->reset();
+        self::assertSame(['Zz Science Fiction'], $catalog->ancestors('Zz Cyberpunk'));
+        self::assertSame($genre->getId(), $catalog->kindOf('Zz Cyberpunk'));
+
+        // Renamed on the books, it keeps its kind and sub-tags
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags?tag=Zz%20Science%20Fiction');
+        $this->client->submit($crawler->filter('[data-tag-rename]')->form(['into' => 'zz sci-fi']));
+        self::assertResponseRedirects('/librarian/tags?tag=Zz%20Sci-Fi');
+        self::assertSame(['Zz Space Opera', 'Zz Sci-Fi'], $this->book()->getTags());
+        $catalog = static::getContainer()->get(TagCatalog::class);
+        $catalog->reset();
+        self::assertSame(['Zz Sci-Fi'], $catalog->ancestors('Zz Space Opera'));
+        self::assertSame($genre->getId(), $catalog->kindOf('Zz Sci-Fi'));
+
+        // Forgetting the parent moves the sub-tags up
+        $this->client->request(Request::METHOD_POST, '/librarian/tags/forget', ['_token' => $this->token(), 'forget' => 'Zz Sci-Fi', 'back' => 'Zz Sci-Fi']);
+        self::assertResponseRedirects('/librarian/tags?tag=Zz%20Sci-Fi');
+        $catalog = static::getContainer()->get(TagCatalog::class);
+        $catalog->reset();
+        self::assertSame([], $catalog->ancestors('Zz Space Opera'));
     }
 
     public function testKindRulesAskForAReindex(): void
@@ -98,7 +126,7 @@ class TagControllerTest extends WebTestCase
         $form = $crawler->filter('[data-tag-kinds] form')->form(['newKindName' => 'Test Mood', 'newKindSingle' => '1']);
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();
-        self::assertStringContainsString('Test Mood', $crawler->filter('[data-tag-views]')->text());
+        self::assertStringContainsString('Test Mood', $crawler->filter('[data-tag-tree]')->text());
         self::assertCount(1, $crawler->filter('[data-tags-reindex-needed]'));
 
         $token = $crawler->filter('[data-tags-reindex-needed]')->attr('data-tags-reindex-token-value');
@@ -114,7 +142,7 @@ class TagControllerTest extends WebTestCase
 
     public function testForgedRequestsAreRefused(): void
     {
-        foreach (['/librarian/tags/save', '/librarian/tags/forget', '/librarian/tags/kinds', '/librarian/tags/reindex'] as $url) {
+        foreach (['/librarian/tags/save', '/librarian/tags/forget', '/librarian/tags/kinds', '/librarian/tags/reindex', '/librarian/tags/rename'] as $url) {
             $this->client->request(Request::METHOD_POST, $url, ['_token' => 'forged']);
             self::assertResponseStatusCodeSame(403);
         }
@@ -124,7 +152,7 @@ class TagControllerTest extends WebTestCase
     {
         $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags');
 
-        return (string) $crawler->filter('[data-tag-list] input[name=_token]')->attr('value');
+        return (string) $crawler->filter('[data-tag-kinds] input[name=_token]')->attr('value');
     }
 
     private function book(): Book

@@ -7,10 +7,12 @@ namespace App\Controller;
 use App\Entity\Book;
 use App\Entity\Tag;
 use App\Entity\TagKind;
+use App\Metadata\BookListMerger;
 use App\Metadata\Tags\TagCatalog;
 use App\Metadata\Tags\TagEditor;
+use App\Metadata\Tags\TagExplorer;
+use App\Metadata\Tags\TagUsage;
 use App\Repository\BookRepository;
-use Biblioverse\TypesenseBundle\Indexer\IndexerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -28,118 +30,95 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class TagController extends AbstractController
 {
     public const int PER_PAGE = 50;
-    public const int REINDEX_BATCH = 200;
+    private const int SAMPLE_BOOKS = 12;
+    public const int REINDEX_BATCH = 1000;
     /** Set when the kinds' rules changed: the "missing" and "several" search marks of every book are outdated */
     private const string REINDEX_NEEDED = 'tags.reindex_needed';
 
     public function __construct(
         private readonly TagCatalog $catalog,
         private readonly TagEditor $editor,
+        private readonly TagUsage $usage,
+        private readonly TagExplorer $explorer,
         private readonly BookRepository $bookRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly TranslatorInterface $translator,
         private readonly CacheItemPoolInterface $cache,
-        private readonly IndexerInterface $indexer,
+        private readonly BookListMerger $merger,
     ) {
     }
 
+    /**
+     * The tags explorer: kinds and their tag trees on the side; an overview, a kind, a tag or the tags to sort in the panel.
+     */
     #[Route('', name: 'app_tags', methods: ['GET'])]
     public function index(Request $request): Response
     {
         $kinds = $this->catalog->kinds();
-        $view = $request->query->getString('view', 'unsorted');
-        $kindId = ctype_digit($view) && isset($kinds[(int) $view]) ? (int) $view : null;
-        $search = mb_strtolower(trim($request->query->getString('q')));
-        $page = max(1, $request->query->getInt('page', 1));
+        $kindParam = $request->query->getString('kind');
+        $tagParam = trim($request->query->getString('tag'));
+        $kindId = ctype_digit($kindParam) && isset($kinds[(int) $kindParam]) ? (int) $kindParam : null;
 
-        // How many books use each tag, by key (numeric tags become int keys)
-        /** @var array<int|string, int> $counts */
-        $counts = [];
-        /** @var array<int|string, string> $names */
-        $names = [];
-        foreach ($this->bookRepository->getAllTags() as $item) {
-            if ($item['item'] === null || trim($item['item']) === '') {
-                continue;
-            }
-            $key = Tag::key($item['item']);
-            $counts[$key] = ($counts[$key] ?? 0) + $item['bookCount'];
-            $names[$key] ??= $item['item'];
-        }
-        foreach ($this->catalog->all() as $key => $entry) {
-            $names[$key] = $entry['name'];
+        $tags = $this->explorer->byKind();
+        $byKind = $tags['kinds'];
+        $unsorted = $tags['unsorted'];
+        $names = $unsorted;
+        foreach ($byKind as $inKind) {
+            $names += $inKind;
         }
 
-        $unsorted = [];
-        $byKind = [];
-        foreach ($names as $key => $name) {
-            $kind = $this->catalog->kindOf($name);
-            if ($kind !== null && isset($kinds[$kind])) {
-                $byKind[$kind][] = (string) $key;
-            } else {
-                $unsorted[] = (string) $key;
-            }
+        $tag = null;
+        if ($tagParam !== '' && isset($names[Tag::key($tagParam)])) {
+            $tag = $names[Tag::key($tagParam)];
         }
+        $view = match (true) {
+            $tag !== null => 'tag',
+            $kindId !== null => 'kind',
+            $request->query->getString('view') === 'unsorted' || $tagParam !== '' => 'unsorted',
+            default => 'overview',
+        };
+        $selectedKind = $kindId ?? ($tag !== null ? $this->catalog->kindOf($tag) : null);
 
-        /** @var list<array{name: string, books: int, depth: int, kind: ?int, parent: ?string, isParent: bool}> $rows */
-        $rows = [];
-        $total = 0;
-        if ($kindId === null) {
-            $keys = array_values(array_filter($unsorted, static fn (string $key): bool => $search === '' || str_contains($key, $search)));
-            usort($keys, static fn (string $a, string $b): int => [$counts[$b] ?? 0, $a] <=> [$counts[$a] ?? 0, $b]);
-            $total = count($keys);
-            foreach (array_slice($keys, ($page - 1) * self::PER_PAGE, self::PER_PAGE) as $key) {
-                $rows[] = $this->row($names[$key], $counts[$key] ?? 0, 0);
-            }
-        } else {
-            // The kind's tree: sub-tags under their parent
-            $keys = $byKind[$kindId] ?? [];
-            $inKind = array_flip($keys);
-            $add = function (array $level, int $depth) use (&$add, &$rows, $names, $counts, $inKind): void {
-                sort($level);
-                foreach ($level as $key) {
-                    $rows[] = $this->row($names[$key], $counts[$key] ?? 0, $depth);
-                    $add(array_values(array_filter(array_map(Tag::key(...), $this->catalog->children($names[$key])), static fn (string $child): bool => isset($inKind[$child]))), $depth + 1);
-                }
-            };
-            $add(array_values(array_filter($keys, function (string $key) use ($names, $inKind): bool {
-                $parent = $this->catalog->get($names[$key])['parent'] ?? null;
-
-                return $parent === null || !isset($inKind[$parent]);
-            })), 0);
-            if ($search !== '') {
-                $matching = [];
-                foreach ($rows as $row) {
-                    if (str_contains(mb_strtolower($row['name']), $search)) {
-                        $matching[] = $row;
-                    }
-                }
-                $rows = $matching;
-            }
-            $total = count($rows);
-        }
-
-        $parents = [];
-        foreach ($this->catalog->all() as $entry) {
-            if ($entry['kind'] !== null && isset($kinds[$entry['kind']])) {
-                $parents[] = ['name' => $entry['name'], 'kind' => $kinds[$entry['kind']]['name']];
-            }
-        }
-
-        return $this->render('tag/index.html.twig', [
+        $parameters = [
+            'view' => $view,
             'kinds' => $kinds,
-            'kindCounts' => array_map(count(...), $byKind),
+            'kindStats' => array_map(fn (array $kind): array => [
+                'tags' => count($byKind[$kind['id']] ?? []),
+                'books' => $this->usage->kindBooks($kind['id']),
+            ], $kinds),
+            'bookCount' => $this->usage->bookCount(),
             'unsortedCount' => count($unsorted),
-            'view' => $kindId ?? 'unsorted',
-            'kind' => $kindId !== null ? $kinds[$kindId] : null,
-            'rows' => $rows,
-            'total' => $total,
-            'page' => $page,
-            'perPage' => self::PER_PAGE,
-            'search' => $request->query->getString('q'),
-            'parents' => $parents,
+            'tree' => $this->explorer->tree($byKind, $tag),
+            'selectedKind' => $selectedKind,
+            'selectedTag' => $tag,
+            'parents' => $this->parentChoices($kinds),
             'reindexNeeded' => $this->cache->getItem(self::REINDEX_NEEDED)->isHit(),
-            'bookCount' => $this->bookRepository->count(),
-        ]);
+        ];
+
+        return $this->render('tag/index.html.twig', $parameters + match ($view) {
+            'tag' => $this->tagPanel((string) $tag),
+            'kind' => ['kind' => $kinds[(int) $kindId], 'roots' => $this->explorer->rootTiles($byKind[(int) $kindId] ?? [])],
+            'unsorted' => $this->unsortedPanel($request, $unsorted),
+            default => $this->overviewPanel($names),
+        });
+    }
+
+    /**
+     * Renames a tag on every book, or merges it into another one: the kept tag keeps its kind and sub-tags.
+     */
+    #[Route('/rename', name: 'app_tags_rename', methods: ['POST'])]
+    public function rename(Request $request): Response
+    {
+        $this->checkToken($request);
+        $tag = trim($request->getPayload()->getString('tag'));
+        $into = Book::normalizeTag($request->getPayload()->getString('into'));
+        if ($tag === '' || $into === '') {
+            return $this->redirectToRoute('app_tags', $tag === '' ? [] : ['tag' => $tag]);
+        }
+        $books = $this->editor->deferred(fn (): array => $this->merger->mergeTags([$tag], $into));
+        $this->addFlash('success', $this->translator->trans('tags.renamed', ['tag' => $tag, 'into' => $into, 'count' => count($books)]));
+
+        return $this->redirectToRoute('app_tags', ['tag' => $into]);
     }
 
     /**
@@ -151,19 +130,24 @@ class TagController extends AbstractController
         $this->checkToken($request);
         $payload = $request->getPayload()->all();
         $tags = is_array($payload['tag'] ?? null) ? $payload['tag'] : [];
-        $changed = 0;
-        foreach ($tags as $i => $name) {
-            $kind = $this->field($payload, 'kind', $i);
-            $parent = $this->field($payload, 'parent', $i);
-            if (!is_string($name) || ($kind === $this->field($payload, 'origKind', $i) && $parent === $this->field($payload, 'origParent', $i))) {
-                continue;
-            }
-            $changed += $this->assign($name, $kind, $parent) ? 1 : 0;
-        }
         $new = trim($request->getPayload()->getString('newTag'));
-        if ($new !== '') {
-            $changed += $this->assign($new, $request->getPayload()->getString('newKind'), $request->getPayload()->getString('newParent')) ? 1 : 0;
-        }
+        // One re-index of the affected books for the whole list
+        $changed = $this->editor->deferred(function () use ($tags, $payload, $new, $request): int {
+            $changed = 0;
+            foreach ($tags as $i => $name) {
+                $kind = $this->field($payload, 'kind', $i);
+                $parent = $this->field($payload, 'parent', $i);
+                if (!is_string($name) || ($kind === $this->field($payload, 'origKind', $i) && $parent === $this->field($payload, 'origParent', $i))) {
+                    continue;
+                }
+                $changed += $this->assign($name, $kind, $parent) ? 1 : 0;
+            }
+            if ($new !== '') {
+                $changed += $this->assign($new, $request->getPayload()->getString('newKind'), $request->getPayload()->getString('newParent')) ? 1 : 0;
+            }
+
+            return $changed;
+        });
         if ($changed > 0) {
             $this->addFlash('success', $this->translator->trans('tags.saved', ['count' => $changed]));
         }
@@ -234,40 +218,104 @@ class TagController extends AbstractController
     public function reindex(Request $request): JsonResponse
     {
         $this->checkToken($request);
-        $after = $request->getPayload()->getInt('after');
-        /** @var list<Book> $books */
-        $books = $this->entityManager->createQueryBuilder()->select('b')->from(Book::class, 'b')
-            ->where('b.id > :after')->setParameter('after', $after)
-            ->orderBy('b.id')->setMaxResults(self::REINDEX_BATCH)
-            ->getQuery()->getResult();
-        foreach ($books as $book) {
-            $this->indexer->indexEntity($book);
-        }
-        $last = $books === [] ? null : end($books)->getId();
-        if (count($books) < self::REINDEX_BATCH) {
+        $batch = $this->editor->reindexAll($request->getPayload()->getInt('after'), self::REINDEX_BATCH);
+        if ($batch['last'] === null) {
             $this->cache->deleteItem(self::REINDEX_NEEDED);
-            $last = null;
         }
 
-        return new JsonResponse(['done' => count($books), 'next' => $last]);
+        return new JsonResponse(['done' => $batch['done'], 'next' => $batch['last']]);
     }
 
     /**
-     * @return array{name: string, books: int, depth: int, kind: ?int, parent: ?string, isParent: bool}
+     * @return array<string, mixed>
      */
-    private function row(string $name, int $books, int $depth): array
+    private function tagPanel(string $name): array
     {
         $entry = $this->catalog->get($name);
+        $ids = $this->usage->bookIds($name, self::SAMPLE_BOOKS);
+        $books = $ids === [] ? [] : $this->bookRepository->findBy(['id' => $ids]);
+        usort($books, static fn (Book $a, Book $b): int => array_search($a->getId(), $ids, true) <=> array_search($b->getId(), $ids, true));
         $parent = $entry['parent'] ?? null;
 
         return [
-            'name' => $name,
+            'tag' => [
+                'name' => $name,
+                'kind' => $this->catalog->kind($entry['kind'] ?? null),
+                'parent' => $parent !== null ? $this->catalog->get($parent)['name'] ?? null : null,
+                'ancestors' => $this->catalog->ancestors($name),
+                'direct' => $this->usage->direct($name),
+                'total' => $this->usage->total($name),
+                'isParent' => $this->catalog->isParent($name),
+                'known' => $entry !== null,
+                'children' => $this->explorer->childTiles($name),
+            ],
             'books' => $books,
-            'depth' => $depth,
-            'kind' => $entry['kind'] ?? null,
-            'parent' => $parent !== null ? $this->catalog->get($parent)['name'] ?? null : null,
-            'isParent' => $this->catalog->isParent($name),
         ];
+    }
+
+    /**
+     * Tags without a kind, the most used first.
+     *
+     * @param array<string, string> $unsorted names by key
+     *
+     * @return array<string, mixed>
+     */
+    private function unsortedPanel(Request $request, array $unsorted): array
+    {
+        $search = mb_strtolower(trim($request->query->getString('q')));
+        $page = max(1, $request->query->getInt('page', 1));
+        $names = array_values(array_filter($unsorted, static fn (string $name): bool => $search === '' || str_contains(mb_strtolower($name), $search)));
+        usort($names, fn (string $a, string $b): int => [$this->usage->direct($b), $a] <=> [$this->usage->direct($a), $b]);
+        $rows = [];
+        foreach (array_slice($names, ($page - 1) * self::PER_PAGE, self::PER_PAGE) as $name) {
+            $entry = $this->catalog->get($name);
+            $parent = $entry['parent'] ?? null;
+            $rows[] = [
+                'name' => $name,
+                'books' => $this->usage->direct($name),
+                'kind' => $entry['kind'] ?? null,
+                'parent' => $parent !== null ? $this->catalog->get($parent)['name'] ?? null : null,
+                'isParent' => $this->catalog->isParent($name),
+            ];
+        }
+
+        return ['rows' => $rows, 'total' => count($names), 'page' => $page, 'perPage' => self::PER_PAGE, 'search' => $request->query->getString('q')];
+    }
+
+    /**
+     * @param array<int|string, string> $names every tag, by key
+     *
+     * @return array<string, mixed>
+     */
+    private function overviewPanel(array $names): array
+    {
+        // Parent tags the books still use: they should get one of the sub-tags
+        $parentsUsed = [];
+        foreach ($names as $name) {
+            if ($this->catalog->isParent($name) && $this->usage->direct($name) > 0) {
+                $parentsUsed[] = ['name' => $name, 'books' => $this->usage->direct($name)];
+            }
+        }
+        usort($parentsUsed, static fn (array $a, array $b): int => [$b['books'], $a['name']] <=> [$a['books'], $b['name']]);
+
+        return ['parentsUsed' => $parentsUsed];
+    }
+
+    /**
+     * @param array<int, array{id: int, name: string, required: bool, single: bool}> $kinds
+     *
+     * @return list<array{name: string, kind: string}>
+     */
+    private function parentChoices(array $kinds): array
+    {
+        $parents = [];
+        foreach ($this->catalog->all() as $entry) {
+            if ($entry['kind'] !== null && isset($kinds[$entry['kind']])) {
+                $parents[] = ['name' => $entry['name'], 'kind' => $kinds[$entry['kind']]['name']];
+            }
+        }
+
+        return $parents;
     }
 
     private function assign(string $name, string $kindId, string $parent): bool
@@ -298,9 +346,11 @@ class TagController extends AbstractController
     {
         $parameters = array_filter([
             'view' => $request->getPayload()->getString('view'),
+            'kind' => $request->getPayload()->getString('backKind'),
+            'tag' => $request->getPayload()->getString('back'),
             'q' => $request->getPayload()->getString('q'),
             'page' => $request->getPayload()->getInt('page', 1),
-        ], static fn (string|int $value): bool => !in_array($value, ['', 1, 'unsorted'], true));
+        ], static fn (string|int $value): bool => !in_array($value, ['', 1, 'overview'], true));
 
         return $this->redirectToRoute('app_tags', $parameters);
     }
