@@ -1,0 +1,25 @@
+{# A tag of an explorer tree and its sub-tags: node (see TagExplorer), explore (route of the explorer, default the librarian's), librarian (shows the problems) #}
+<li data-tag-node data-name="{{ node.name|lower }}">
+    {% set link %}
+        <a href="{{ path(explore|default('app_tags'), {tag: node.name}) }}" class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 text-sm {{ node.selected ? 'bg-accent font-medium' : 'hover:bg-accent/60' }}" {{ node.selected ? 'aria-current="page"' }} data-tag-link="{{ node.name }}">
+            <span class="truncate">{{ node.name }}</span>
+            {% if librarian|default(false) and node.isParent and node.direct > 0 %}
+                <span class="text-amber-600 dark:text-amber-400" title="{{ 'tags.used-directly'|trans({count: node.direct}) }}"><twig:ux:icon name="lucide:triangle-alert" class="size-3.5" /></span>
+            {% endif %}
+            <span class="ms-auto text-xs tabular-nums text-muted-foreground">{{ node.total }}</span>
+        </a>
+    {% endset %}
+    {% if node.children is not empty %}
+        <details {{ node.open or node.selected ? 'open' }}>
+            <summary class="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
+                <twig:ux:icon name="lucide:chevron-right" class="size-4 shrink-0 text-muted-foreground transition-transform [details[open]>summary>&]:rotate-90" />
+                {{ link }}
+            </summary>
+            <ul class="ms-2 flex flex-col border-s ps-1">
+                {% for child in node.children %}{{ include('tag/_tree_node.html.twig', {node: child}) }}{% endfor %}
+            </ul>
+        </details>
+    {% else %}
+        <div class="flex items-center"><span class="size-4 shrink-0"></span>{{ link }}</div>
+    {% endif %}
+</li>

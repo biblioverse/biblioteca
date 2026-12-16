@@ -1,0 +1,10 @@
+{# Tags as chips with their number of books: chips (tiles, see TagExplorer::tile()) #}
+<ul class="flex flex-wrap gap-2" data-tag-chips>
+    {% for chip in chips %}
+        <li>
+            <a href="{{ path(explore, {tag: chip.name}) }}" class="inline-flex items-center gap-2 rounded-md border bg-card px-2.5 py-1 text-sm transition-colors hover:bg-accent/60" data-tag-chip="{{ chip.name }}">
+                {{ chip.name }}<span class="text-xs tabular-nums text-muted-foreground">{{ chip.total }}</span>
+            </a>
+        </li>
+    {% endfor %}
+</ul>

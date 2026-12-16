@@ -1,0 +1,44 @@
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ 'menu.tags'|trans }}{% endblock %}
+
+{% block body %}
+    {% set explore = 'app_tags_explore' %}
+    {% set input = 'h-8 rounded-md border bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50' %}
+    <div class="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        {# The kinds and their tag trees #}
+        <aside class="flex flex-col gap-1 rounded-xl border bg-card p-2 lg:sticky lg:top-4 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto" data-controller="tag-tree" data-tag-tree>
+            <input type="search" placeholder="{{ 'tags.filter'|trans }}" class="{{ input }} mb-1 w-full" data-tag-tree-target="filter" data-action="input->tag-tree#filter" aria-label="{{ 'tags.filter'|trans }}">
+            {% set link = 'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm' %}
+            <a href="{{ path(explore) }}" class="{{ link }} {{ view == 'overview' ? 'bg-accent font-medium' : 'hover:bg-accent/60' }}">{{ 'tags.overview'|trans }}</a>
+            {% for section in tree %}
+                {% if section.nodes is not empty %}
+                    <div class="mt-2 flex flex-col" data-tag-tree-kind="{{ section.kind.name }}">
+                        <a href="{{ path(explore, {kind: section.kind.id}) }}" class="{{ link }} text-xs font-semibold uppercase tracking-wide {{ view == 'kind' and selectedKind == section.kind.id ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground' }}">
+                            {{ section.kind.name }}<span class="font-normal tabular-nums">{{ kindStats[section.kind.id].books }}</span>
+                        </a>
+                        <ul class="flex flex-col">
+                            {% for node in section.nodes %}{{ include('tag/_tree_node.html.twig', {node: node}) }}{% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+            {% endfor %}
+            {% if other is not empty %}
+                <details class="mt-2 flex flex-col" data-tag-tree-kind="other" {{ otherOpen ? 'open' }}>
+                    <summary class="{{ link }} cursor-pointer list-none text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-accent/60 hover:text-foreground [&::-webkit-details-marker]:hidden">
+                        <span class="flex items-center gap-1"><twig:ux:icon name="lucide:chevron-right" class="size-3.5 transition-transform [details[open]>summary_&]:rotate-90" />{{ (kinds is empty ? 'menu.tags' : 'tags.other')|trans }}</span>
+                        <span class="font-normal tabular-nums">{{ other|length }}</span>
+                    </summary>
+                    <ul class="flex flex-col">
+                        {% for node in other %}{{ include('tag/_tree_node.html.twig', {node: node}) }}{% endfor %}
+                    </ul>
+                </details>
+            {% endif %}
+            <p class="hidden px-2 py-3 text-sm text-muted-foreground" data-tag-tree-target="empty">{{ 'tags.no-match'|trans }}</p>
+        </aside>
+
+        <section class="flex min-w-0 flex-col gap-6" data-tag-panel="{{ view }}">
+            {{ include('group/_tags_' ~ view ~ '.html.twig') }}
+        </section>
+    </div>
+{% endblock %}
