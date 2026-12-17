@@ -48,9 +48,15 @@ class ListBooksNeedingWorkTool
             $query = $this->entityManager->getRepository(Book::class)->createQueryBuilder('b')
                 ->where('b.id > :lastId')->setParameter('lastId', $lastId)
                 ->orderBy('b.id')->setMaxResults(self::BATCH_SIZE);
-            if ($problem === 'not_verified') {
-                $query->andWhere('b.verified = false');
-            }
+            // The database narrows the books down; reasons() has the last word
+            match ($problem) {
+                'not_verified' => $query->andWhere('b.verified = false'),
+                'missing_summary' => $query->andWhere("b.summary IS NULL OR b.summary = ''"),
+                'problematic_summary' => $query->andWhere("b.summary IS NOT NULL AND b.summary <> ''"),
+                // No tag, or an empty or blank one: a quote right after the opening one, or spaces at the start of a tag
+                'missing_tags' => $query->andWhere("b.tags IS NULL OR b.tags NOT LIKE '%\"%' OR b.tags LIKE '%\"\"%' OR b.tags LIKE '%[\" %' OR b.tags LIKE '%,\" %' OR b.tags LIKE '%, \" %'"),
+                default => $query,
+            };
             /** @var list<Book> $batch */
             $batch = $query->getQuery()->getResult();
             foreach ($batch as $book) {

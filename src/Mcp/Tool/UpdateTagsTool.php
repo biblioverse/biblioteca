@@ -4,6 +4,7 @@ namespace App\Mcp\Tool;
 
 use App\Entity\Book;
 use App\Mcp\BookView;
+use App\Metadata\Tags\TagCatalog;
 use App\Repository\BookRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Capability\Attribute\McpTool;
@@ -18,6 +19,7 @@ class UpdateTagsTool
         private readonly BookRepository $bookRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly BookView $bookView,
+        private readonly TagCatalog $catalog,
     ) {
     }
 
@@ -59,8 +61,8 @@ class UpdateTagsTool
     {
         // The library's spelling wins: "science-fiction" becomes "Science-fiction" if that is how it is written
         $existing = [];
-        foreach ($this->bookRepository->getAllTags() as $tag) {
-            $existing[mb_strtolower((string) $tag['item'])] = (string) $tag['item'];
+        foreach ($this->catalog->all() as $key => $entry) {
+            $existing[(string) $key] = $entry['name'];
         }
         $forbidden = array_map(mb_strtolower(...), [...$book->getAuthors(), $book->getTitle(), (string) $book->getSerie()]);
 
@@ -71,6 +73,15 @@ class UpdateTagsTool
             if ($tag === '' || mb_strlen($tag) > 40 || in_array($key, $forbidden, true)) {
                 continue;
             }
+            $result[$key] = $tag;
+        }
+        // The tags of the books, only when some are unknown to the catalog: reading every book's tags is slow
+        if (array_diff_key($result, $existing) !== []) {
+            foreach ($this->bookRepository->getAllTags() as $tag) {
+                $existing[mb_strtolower((string) $tag['item'])] ??= (string) $tag['item'];
+            }
+        }
+        foreach ($result as $key => $tag) {
             $result[$key] = $existing[$key] ?? $tag;
         }
 

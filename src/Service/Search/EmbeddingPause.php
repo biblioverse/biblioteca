@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Search;
 
 use App\Config\ConfigValue;
-use Biblioverse\TypesenseBundle\EventSubscriber\IndexCollectionSubscriber;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -30,9 +28,6 @@ class EmbeddingPause implements ResetInterface
 
     public function __construct(
         private readonly ConfigValue $config,
-        private readonly IndexCollectionSubscriber $autoIndex,
-        #[Autowire(param: 'biblioverse_typesense.config.auto_update')]
-        private readonly bool $autoUpdate,
     ) {
     }
 
@@ -53,13 +48,11 @@ class EmbeddingPause implements ResetInterface
     {
         $this->set(self::PAUSED, true);
         $this->set(self::STALE, true);
-        $this->autoIndex->setEnabled(false);
     }
 
     public function resume(): void
     {
         $this->set(self::PAUSED, false);
-        $this->autoIndex->setEnabled($this->autoUpdate);
     }
 
     /**
