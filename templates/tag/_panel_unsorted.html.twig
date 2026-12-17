@@ -20,6 +20,7 @@
                     <th class="px-4 py-2 text-end font-medium">{{ 'tags.books'|trans }}</th>
                     <th class="px-4 py-2 text-start font-medium">{{ 'tags.kind'|trans }}</th>
                     <th class="px-4 py-2 text-start font-medium">{{ 'tags.parent'|trans }}</th>
+                    <th class="px-4 py-2"></th>
                 </tr>
             </thead>
             <tbody class="divide-y">
@@ -46,9 +47,16 @@
                         <td class="px-4 py-2">
                             <input type="text" name="parent[{{ loop.index0 }}]" value="{{ row.parent }}" list="tag-parents" class="{{ input }} w-48" aria-label="{{ 'tags.parent'|trans }}">
                         </td>
+                        <td class="px-4 py-2 text-end">
+                            <button type="submit" formaction="{{ path('app_tags_delete') }}" name="delete" value="{{ row.name }}" formnovalidate
+                                    data-controller="confirm" data-confirm-message-value="{{ 'tags.delete-confirm'|trans({tag: row.name, count: row.books}) }}" data-action="confirm#ask"
+                                    class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="{{ 'tags.delete-tag-help'|trans }}" data-tag-delete="{{ row.name }}">
+                                <twig:ux:icon name="lucide:trash-2" class="size-3.5" />{{ 'tags.delete-tag'|trans }}
+                            </button>
+                        </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="4" class="px-4 py-6 text-center text-muted-foreground" data-tags-empty>{{ 'tags.all-sorted'|trans }}</td></tr>
+                    <tr><td colspan="5" class="px-4 py-6 text-center text-muted-foreground" data-tags-empty>{{ 'tags.all-sorted'|trans }}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
