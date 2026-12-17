@@ -155,6 +155,25 @@ class TagController extends AbstractController
         return $this->redirectBack($request);
     }
 
+    /**
+     * Deletes a tag: removed from every book and from the tree (its sub-tags move up).
+     */
+    #[Route('/delete', name: 'app_tags_delete', methods: ['POST'])]
+    public function delete(Request $request): Response
+    {
+        $this->checkToken($request);
+        $tag = trim($request->getPayload()->getString('delete'));
+        if ($tag !== '') {
+            $books = $this->merger->mergeTags([$tag], null);
+            $this->editor->delete($tag);
+            $this->addFlash('success', $this->translator->trans('tags.deleted', ['tag' => $tag, 'count' => count($books)]));
+            // Not back to the page of the deleted tag
+            $request->request->remove('back');
+        }
+
+        return $this->redirectBack($request);
+    }
+
     #[Route('/forget', name: 'app_tags_forget', methods: ['POST'])]
     public function forget(Request $request): Response
     {

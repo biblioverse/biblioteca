@@ -15,6 +15,14 @@
     <div class="flex flex-wrap items-center gap-2">
         <h2 class="text-xl font-semibold" data-tag-name>{{ tag.name }}</h2>
         {% if tag.isParent %}<twig:Badge variant="outline" data-tag-parent>{{ 'tags.parent-badge'|trans }}</twig:Badge>{% endif %}
+        <form method="post" action="{{ path('app_tags_delete') }}" class="ms-auto">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <twig:Button type="submit" variant="outline" size="sm" name="delete" value="{{ tag.name }}"
+                         class="text-destructive hover:bg-destructive/10 hover:text-destructive" title="{{ 'tags.delete-tag-help'|trans }}"
+                         data-controller="confirm" data-confirm-message-value="{{ 'tags.delete-confirm'|trans({tag: tag.name, count: tag.direct}) }}" data-action="confirm#ask" data-tag-delete="{{ tag.name }}">
+                <twig:ux:icon name="lucide:trash-2" />{{ 'tags.delete-tag'|trans }}
+            </twig:Button>
+        </form>
     </div>
     <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         <span data-tag-direct>{{ 'tags.direct-books'|trans({count: tag.direct}) }}</span>

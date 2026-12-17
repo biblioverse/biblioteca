@@ -121,6 +121,27 @@ class TagControllerTest extends WebTestCase
         self::assertSame([], $catalog->ancestors('Zz Space Opera'));
     }
 
+    public function testDeleteATag(): void
+    {
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags?view=unsorted&q=zz');
+        self::assertCount(1, $crawler->filter('[data-tag-delete="Zz Space Opera"]'));
+        // The button sends the list to the delete action
+        $this->client->submit($crawler->filter('[data-tag-delete="Zz Space Opera"]')->form());
+        self::assertResponseRedirects('/librarian/tags?view=unsorted&q=zz');
+
+        self::assertSame(['Zz Science Fiction'], $this->book()->getTags());
+        $crawler = $this->client->followRedirect();
+        self::assertCount(0, $crawler->filter('[data-tag-row="Zz Space Opera"]'));
+    }
+
+    public function testDeleteAnOpenTag(): void
+    {
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags?tag=Zz%20Science%20Fiction');
+        $this->client->submit($crawler->filter('[data-tag-delete="Zz Science Fiction"]')->form());
+        self::assertResponseRedirects('/librarian/tags');
+        self::assertSame(['Zz Space Opera'], $this->book()->getTags());
+    }
+
     public function testKindRulesAskForAReindex(): void
     {
         $crawler = $this->client->request(Request::METHOD_GET, '/librarian/tags');
