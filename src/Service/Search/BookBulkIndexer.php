@@ -28,7 +28,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 class BookBulkIndexer
 {
     public const int BATCH_SIZE = 100;
-    private const string EMBEDDING_SOURCE = 'embedding_source';
 
     private int $depth = 0;
 
@@ -166,7 +165,7 @@ class BookBulkIndexer
                             if ($book->getId() !== null && $transformer->support($book)) {
                                 $document = $this->identifiers->getIdentifiersValue($book) + $transformer->transform($book);
                                 if ($keepEmbedding) {
-                                    unset($document[self::EMBEDDING_SOURCE]);
+                                    unset($document[EmbeddingPause::EMBEDDING_SOURCE]);
                                 }
                                 $data[] = $document;
                             }

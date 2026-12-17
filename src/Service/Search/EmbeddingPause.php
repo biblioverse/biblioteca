@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Service\Search;
 
 use App\Config\ConfigValue;
+use App\Entity\Book;
+use Biblioverse\TypesenseBundle\Client\ClientInterface;
+use Biblioverse\TypesenseBundle\Mapper\Locator\MapperLocatorInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -22,13 +26,47 @@ class EmbeddingPause implements ResetInterface
     /** Set when paused, cleared by a successful populate: embeddings miss the changes made meanwhile */
     private const string STALE = 'SEARCH_EMBEDDINGS_STALE';
     public const string POPULATE_COMMAND = 'biblioverse:typesense:populate';
+    public const string EMBEDDING_SOURCE = 'embedding_source';
 
     /** @var array<string, bool> */
     private array $values = [];
 
+    private ?bool $indexKeepsEmbeddings = null;
+
     public function __construct(
         private readonly ConfigValue $config,
+        private readonly ClientInterface $client,
+        private readonly MapperLocatorInterface $mappers,
+        private readonly LoggerInterface $logger,
     ) {
+    }
+
+    /**
+     * Whether the search index computes the embeddings from the embedding source only, so leaving it out keeps them.
+     * An index created before the embedding source existed computes them from the tags and the summary: every change
+     * of the books computes them again, paused or not, until a populate creates the index again.
+     */
+    public function indexKeepsEmbeddings(): bool
+    {
+        if ($this->indexKeepsEmbeddings === null) {
+            $this->indexKeepsEmbeddings = true;
+            foreach (array_keys($this->mappers->getEntityTransformers(Book::class)) as $collection) {
+                try {
+                    $schema = $this->client->getCollection($collection)->retrieve();
+                } catch (\Throwable $e) {
+                    // Unreachable index: nothing to say about it here
+                    $this->logger->warning('Could not read the search index schema: {message}', ['message' => $e->getMessage(), 'exception' => $e]);
+                    continue;
+                }
+                foreach ((array) ($schema['fields'] ?? []) as $field) {
+                    if (is_array($field) && is_array($field['embed'] ?? null) && ($field['embed']['from'] ?? null) !== [self::EMBEDDING_SOURCE]) {
+                        $this->indexKeepsEmbeddings = false;
+                    }
+                }
+            }
+        }
+
+        return $this->indexKeepsEmbeddings;
     }
 
     public function isPaused(): bool
@@ -77,6 +115,7 @@ class EmbeddingPause implements ResetInterface
     public function reset(): void
     {
         $this->values = [];
+        $this->indexKeepsEmbeddings = null;
     }
 
     private function flag(string $name): bool

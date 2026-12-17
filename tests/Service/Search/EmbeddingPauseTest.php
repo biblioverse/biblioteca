@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Search;
 
+use App\Config\ConfigValue;
 use App\DataFixtures\UserFixture;
 use App\Entity\Book;
 use App\Entity\User;
@@ -24,6 +25,7 @@ use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\HttpFoundation\Request;
+use Typesense\Collection;
 
 /**
  * Admins pause the embeddings for a lot of work on books: books stay indexed, and a warning shows until the next populate.
@@ -86,6 +88,23 @@ class EmbeddingPauseTest extends WebTestCase
         $this->service(EmbeddingPause::class)->onCommandEnd(new ConsoleTerminateEvent($command, new ArrayInput([]), new NullOutput(), Command::SUCCESS));
         $crawler = $this->client->request(Request::METHOD_GET, '/');
         self::assertCount(0, $crawler->filter('[data-search-index-warning]'));
+    }
+
+    public function testAnIndexOlderThanTheEmbeddingSourceIsReported(): void
+    {
+        $this->service(EmbeddingPause::class)->pause();
+        $crawler = $this->client->request(Request::METHOD_GET, '/');
+        self::assertCount(1, $crawler->filter('[data-search-index-warning="paused"]'));
+
+        // An index created before the embedding source computes the embeddings from the tags and the summary
+        foreach ([[['tags', 'summary'], false], [[EmbeddingPause::EMBEDDING_SOURCE], true]] as [$from, $keeps]) {
+            $collection = self::createStub(Collection::class);
+            $collection->method('retrieve')->willReturn(['fields' => [['name' => 'title'], ['name' => 'embedding', 'embed' => ['from' => $from]]]]);
+            $client = self::createStub(ClientInterface::class);
+            $client->method('getCollection')->willReturn($collection);
+            $pause = new EmbeddingPause($this->service(ConfigValue::class), $client, $this->service(MapperLocatorInterface::class), new NullLogger());
+            self::assertSame($keeps, $pause->indexKeepsEmbeddings());
+        }
     }
 
     public function testBooksStayIndexedWhilePaused(): void
