@@ -32,15 +32,5 @@ class InstanceConfigurationControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/configuration');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('BOOK_FOLDER_NAMING_FORMAT', $crawler->text());
-
-        $client->clickLink('Edit value');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
-        $client->submitForm('Update', [
-            'instance_configuration[value]' => 'my token',
-        ]);
-        $crawler = $client->followRedirect();
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('my token', $crawler->text());
     }
 }

@@ -3,7 +3,6 @@
 namespace App\DataFixtures;
 
 use App\Entity\Book;
-use App\Enum\AgeCategory;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
@@ -25,7 +24,6 @@ use Symfony\Component\Yaml\Yaml;
  *     bookFilename: string,
  *     serie?: string,
  *     serieIndex?: int,
- *     ageCategory?: int,
  *     pageNumber: int
  * }
  */
@@ -41,6 +39,8 @@ class BookFixture extends Fixture implements DependentFixtureInterface
     public const UUID_MOBY_DICK = 'b05b405f-8b90-4d66-9be6-61038d7c0e09';
 
     public const NUMBER_OF_OWNED_YAML_BOOKS = 20;
+    /** The books of the Kobo's shelf its owner, the child user, may see: all but Moby Dick (for adults) */
+    public const NUMBER_OF_SYNCED_BOOKS = 19;
     public const NUMBER_OF_UNOWNED_YAML_BOOKS = 1;
 
     #[\Override]
@@ -89,10 +89,6 @@ class BookFixture extends Fixture implements DependentFixtureInterface
             }
             if (array_key_exists('serieIndex', $bookData)) {
                 $book->setSerieIndex($bookData['serieIndex']);
-            }
-
-            if (array_key_exists('ageCategory', $bookData)) {
-                $book->setAgeCategory(AgeCategory::tryFrom($bookData['ageCategory']));
             }
 
             if (array_key_exists('tags', $bookData)) {

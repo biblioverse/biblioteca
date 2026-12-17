@@ -1,5 +1,1 @@
-{% form_theme form 'kobodevice_user/_form_theme.html.twig' %}
-{{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn btn-primary">{{ button_label|default('generic.save')|trans }}</button>
-{{ form_end(form) }}
+{{ include('ui/_form_card.html.twig', {formTheme: 'kobodevice_user/_form_theme.html.twig', back: path('app_kobodevice_user_index')}) }}

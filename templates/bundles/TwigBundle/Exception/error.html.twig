@@ -1,14 +1,41 @@
-{# templates/bundles/TwigBundle/Exception/error404.html.twig #}
-{% extends 'base.html.twig' %}
+{# Error page: no app shell, it may be the shell that failed. The message and reference let users report the error. #}
+{% extends 'ui/bare.html.twig' %}
 
-{% block title %}{{ status_text }}{% endblock %}
-{% block body %}
-    <h1>{{ "error.error-happened"|trans }}</h1>
-    <h2>{{ status_code }} {{ status_text }}</h2>
-    <h3>{{exception.message}}</h3>
-    <details>
-        <summary>{{ "error.stack-trace"|trans }}</summary>
-        {{ exception.traceAsString }}
-    </details>
+{% block title %}{{ status_code }} {{ status_text }}{% endblock %}
 
+{% block content %}
+    {% set reference = error_reference() %}
+    {% set message = exception.message is defined and exception.message ? exception.message : status_text %}
+    {% set details -%}
+{{ status_code }} {{ status_text }}
+{{ message }}
+{{ 'error.url'|trans }}: {{ app.request.uri }}
+{{ 'error.time'|trans }}: {{ 'now'|date('Y-m-d H:i:s T') }}
+{% if reference %}{{ 'error.reference'|trans }}: {{ reference }}{% endif %}
+    {%- endset %}
+    <div class="flex min-h-svh items-center justify-center p-4" data-error-page data-error-status="{{ status_code }}">
+        <div class="flex w-full max-w-lg flex-col items-center gap-4 text-center">
+            <span class="text-6xl font-semibold tracking-tight text-primary tabular-nums">{{ status_code }}</span>
+            <h1 class="text-xl font-semibold">{{ status_text }}</h1>
+            <p class="text-sm text-muted-foreground">{{ "error.error-happened"|trans }}</p>
+            <p class="w-full break-words rounded-lg border bg-muted/40 px-4 py-3 text-sm" data-error-message>{{ message }}</p>
+            {% if reference %}
+                <p class="text-xs text-muted-foreground">{{ 'error.reference'|trans }} <span class="font-mono text-foreground" data-error-reference>{{ reference }}</span></p>
+            {% endif %}
+            {% if status_code >= 500 %}
+                <p class="text-xs text-muted-foreground">{{ 'error.report'|trans }}</p>
+            {% endif %}
+            <div class="flex flex-wrap justify-center gap-2" data-controller="clipboard">
+                <twig:Button as="a" href="{{ path('app_dashboard') }}"><twig:ux:icon name="lucide:house" />Biblioteca</twig:Button>
+                <twig:Button variant="outline" data-action="clipboard#copy" data-clipboard-target="button" data-clipboard-done-param="{{ 'error.copied'|trans }}">{{ 'error.copy'|trans }}</twig:Button>
+                <textarea class="sr-only h-32 w-full rounded-md border bg-background p-2 font-mono text-xs" readonly data-clipboard-target="source" data-error-details>{{ details }}</textarea>
+            </div>
+            {% if app.debug %}
+                <details class="w-full text-start">
+                    <summary class="cursor-pointer text-xs text-muted-foreground">{{ "error.stack-trace"|trans }}</summary>
+                    <pre class="mt-2 max-h-96 overflow-auto rounded-lg bg-muted p-3 text-xs">{{ exception.traceAsString }}</pre>
+                </details>
+            {% endif %}
+        </div>
+    </div>
 {% endblock %}

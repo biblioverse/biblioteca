@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
 use App\Kobo\SyncToken\SyncTokenInterface;
+use App\Security\BookAccess;
 use App\Service\ShelfManager;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
@@ -31,6 +32,7 @@ class BookRepository extends ServiceEntityRepository
         private readonly Security $security,
         private readonly ShelfManager $shelfManager,
         private readonly LoggerInterface $koboSyncLogger,
+        private readonly BookAccess $bookAccess,
     ) {
         parent::__construct($registry, Book::class);
     }
@@ -43,32 +45,7 @@ class BookRepository extends ServiceEntityRepository
             ->leftJoin('book.bookInteractions', 'bookInteraction', 'WITH', 'bookInteraction.user=:user')
             ->setParameter('user', $user);
 
-        if ($user instanceof User) {
-            $qb->andWhere('COALESCE(book.ageCategory,1) <= COALESCE(:ageCategory,10)');
-            $qb->setParameter('ageCategory', $user->getMaxAgeCategory());
-        }
-
-        return $qb;
-    }
-
-    public function getReadBooks(?string $year, string $type): QueryBuilder
-    {
-        $qb = $this->createQueryBuilder('book')
-            ->select('book')
-            ->leftJoin('book.bookInteractions', 'bookInteraction', 'WITH', 'bookInteraction.user=:user')
-            ->where('bookInteraction.readStatus = :readStatus')
-            ->setParameter('readStatus', ReadStatus::Finished)
-            ->orderBy('bookInteraction.finishedDate', 'DESC')
-            ->setParameter('user', $this->security->getUser());
-
-        if ($year === null) {
-            $qb->andWhere('bookInteraction.finishedDate is null');
-        } else {
-            $qb->andWhere('YEAR(bookInteraction.finishedDate) = :year')
-                ->setParameter('year', $year);
-        }
-        $qb->andWhere('book.extension in(:type)')
-            ->setParameter('type', self::extensionsFromType($type));
+        $this->bookAccess->restrict($qb, 'book', $user instanceof User ? $user : null);
 
         return $qb;
     }
@@ -118,25 +95,6 @@ class BookRepository extends ServiceEntityRepository
         }
 
         return $types;
-    }
-
-    public function getReadYears(): array
-    {
-        $qb = $this->createQueryBuilder('book')
-            ->select('YEAR(bookInteraction.finishedDate) as year')
-            ->distinct(true)
-            ->leftJoin('book.bookInteractions', 'bookInteraction', 'WITH', 'bookInteraction.user=:user')
-            ->where('bookInteraction.readStatus = :read_status')
-            ->setParameter('read_status', ReadStatus::Finished)
-            ->orderBy('bookInteraction.finishedDate', 'DESC')
-            ->setParameter('user', $this->security->getUser());
-
-        $results = $qb->getQuery()->getResult();
-        if (!is_array($results)) {
-            return [];
-        }
-
-        return array_column($results, 'year');
     }
 
     public function countBooks(bool $group = false): array
@@ -256,10 +214,7 @@ class BookRepository extends ServiceEntityRepository
         }
 
         $user = $this->security->getUser();
-        if ($user instanceof User) {
-            $qb->andWhere('COALESCE(book.ageCategory,1) <= COALESCE(:ageCategory,10)');
-            $qb->setParameter('ageCategory', $user->getMaxAgeCategory());
-        }
+        $this->bookAccess->restrict($qb, 'book', $user instanceof User ? $user : null);
 
         $qb->leftJoin('book.bookInteractions', 'bookInteractions');
         $qb->addSelect('bookInteractions');
@@ -279,13 +234,12 @@ class BookRepository extends ServiceEntityRepository
         $qb->andWhere('book.serie=:serie');
         $qb->setParameter('serie', $serie);
 
-        $qb->orderBy('book.serieIndex', 'ASC');
+        // Reading order: numbered volumes, then the books without a number (null or 0)
+        $qb->addSelect('CASE WHEN book.serieIndex IS NULL OR book.serieIndex <= 0 THEN 1 ELSE 0 END AS HIDDEN unnumbered');
+        $qb->orderBy('unnumbered', 'ASC')->addOrderBy('book.serieIndex', 'ASC')->addOrderBy('book.title', 'ASC');
 
         $user = $this->security->getUser();
-        if ($user instanceof User) {
-            $qb->andWhere('COALESCE(book.ageCategory,1) <= COALESCE(:ageCategory,10)');
-            $qb->setParameter('ageCategory', $user->getMaxAgeCategory());
-        }
+        $this->bookAccess->restrict($qb, 'book', $user instanceof User ? $user : null);
 
         $qb->leftJoin('book.bookInteractions', 'bookInteractions');
         $qb->addSelect('bookInteractions');
@@ -313,7 +267,7 @@ class BookRepository extends ServiceEntityRepository
                 throw new \RuntimeException('Invalid user');
             }
             $li = $book->getLastInteraction($user);
-            if ($li === null || !$li->isFinished()) {
+            if ($li === null || $li->getReadStatus() !== ReadStatus::Finished) {
                 $firstUnreadBook = $book;
                 break;
             }
@@ -534,6 +488,8 @@ class BookRepository extends ServiceEntityRepository
             ->setParameter('koboDeviceId', $koboDevice->getId())
             ->setParameter('extension', 'epub') // Pdf is not supported by kobo sync
             ->groupBy('book.id');
+        // Only the books the device's owner may see
+        $this->bookAccess->restrict($qb, 'book', $koboDevice->getUser());
 
         // We sync
         // - Book already synced with the bigOr Condition
@@ -689,6 +645,33 @@ class BookRepository extends ServiceEntityRepository
         }
 
         return $dynamicBooksIds;
+    }
+
+    /**
+     * Books of the series after the given index, that the user may see, with their interactions.
+     *
+     * @return Book[]
+     */
+    public function findNextInSerie(string $serie, float $serieIndex, User $user): array
+    {
+        $qb = $this->createQueryBuilder('book')
+            ->select('book')
+            ->leftJoin('book.bookInteractions', 'bookInteractions')
+            ->addSelect('bookInteractions')
+            ->where('book.serie = :serie')
+            ->andWhere('book.serieIndex > :serieIndex')
+            ->setParameter('serie', $serie)
+            ->setParameter('serieIndex', $serieIndex)
+            ->orderBy('book.serieIndex', 'ASC')
+            ->addOrderBy('book.id', 'ASC');
+
+        // Same rule as BookVoter::VIEW
+        $this->bookAccess->restrict($qb, 'book', $user);
+
+        /** @var Book[] $result */
+        $result = $qb->getQuery()->getResult();
+
+        return $result;
     }
 
     public function deleteByTitle(string $title): int

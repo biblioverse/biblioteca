@@ -34,6 +34,10 @@ class SyncControllerTest extends KoboControllerTestCase
     #[\Override]
     protected function tearDown(): void
     {
+        // Leave the database as the fixtures made it
+        $this->deleteAllSyncedBooks();
+        $this->getKoboDevice()->setLastSyncToken(null);
+        $this->getEntityManager()->flush();
         parent::tearDown();
     }
 
@@ -45,12 +49,12 @@ class SyncControllerTest extends KoboControllerTestCase
         $response = self::getJsonResponse();
         self::assertResponseIsSuccessful();
         self::assertThat($response, new JSONIsValidSyncResponse([
-            'NewEntitlement' => BookFixture::NUMBER_OF_OWNED_YAML_BOOKS,
+            'NewEntitlement' => BookFixture::NUMBER_OF_SYNCED_BOOKS,
             'NewTag' => 1,
         ]), 'Response is not a valid sync response');
 
         $count = $this->getEntityManager()->getRepository(KoboSyncedBook::class)->count(['koboDevice' => 1]);
-        self::assertSame(BookFixture::NUMBER_OF_OWNED_YAML_BOOKS, $count, 'Number of synced book is invalid');
+        self::assertSame(BookFixture::NUMBER_OF_SYNCED_BOOKS, $count, 'Number of synced book is invalid');
     }
 
     public function testSyncControllerWithoutForce(): void
@@ -61,12 +65,12 @@ class SyncControllerTest extends KoboControllerTestCase
         $response = self::getJsonResponse();
         self::assertResponseIsSuccessful();
         self::assertThat($response, new JSONIsValidSyncResponse([
-            'NewEntitlement' => BookFixture::NUMBER_OF_OWNED_YAML_BOOKS,
+            'NewEntitlement' => BookFixture::NUMBER_OF_SYNCED_BOOKS,
             'NewTag' => 1,
         ]), 'Response is not a valid sync response');
 
         $count = $this->getEntityManager()->getRepository(KoboSyncedBook::class)->count(['koboDevice' => 1]);
-        self::assertSame(BookFixture::NUMBER_OF_OWNED_YAML_BOOKS, $count, 'Number of synced book is invalid');
+        self::assertSame(BookFixture::NUMBER_OF_SYNCED_BOOKS, $count, 'Number of synced book is invalid');
     }
 
     /**
@@ -77,7 +81,7 @@ class SyncControllerTest extends KoboControllerTestCase
         $client = static::getClient();
 
         $perPage = 7;
-        $numberOfPages = (int) ceil(BookFixture::NUMBER_OF_OWNED_YAML_BOOKS / $perPage);
+        $numberOfPages = (int) ceil(BookFixture::NUMBER_OF_SYNCED_BOOKS / $perPage);
 
         $syncToken = new SyncTokenV1();
         $syncToken->lastCreated = new \DateTimeImmutable('now');
@@ -85,7 +89,7 @@ class SyncControllerTest extends KoboControllerTestCase
         $headers = $this->getService(KoboSyncTokenExtractor::class)->getTestHeader($syncToken);
 
         $count = $this->getService(BookRepository::class)->getChangedBooksCount($this->getKoboDevice(), $syncToken);
-        self::assertSame(BookFixture::NUMBER_OF_OWNED_YAML_BOOKS, $count, 'We expect to have 20 books to sync');
+        self::assertSame(BookFixture::NUMBER_OF_SYNCED_BOOKS, $count, 'We expect to have 19 books to sync');
 
         foreach (range(1, $numberOfPages) as $pageNum) {
             $client?->request('GET', '/kobo/'.KoboFixture::ACCESS_KEY.'/v1/library/sync?per_page='.$perPage, [], [], $headers);
@@ -93,7 +97,7 @@ class SyncControllerTest extends KoboControllerTestCase
             $response = self::getJsonResponse();
             self::assertResponseIsSuccessful();
 
-            // We have 20 books, with 7 book per page, we do 3 calls that have respectively 7, 7 and 6 books
+            // We have 19 books, with 7 book per page, we do 3 calls that have respectively 7, 7 and 5 books
             self::assertThat($response, new JSONIsValidSyncResponse(match ($pageNum) {
                 1 => [
                     'NewTag' => 1,
@@ -103,7 +107,7 @@ class SyncControllerTest extends KoboControllerTestCase
                     'NewEntitlement' => 7,
                 ],
                 3 => [
-                    'NewEntitlement' => 6,
+                    'NewEntitlement' => 5,
                 ],
                 default => [],
             }, $pageNum), 'Response is not a valid sync response for page '.$pageNum);
@@ -113,7 +117,7 @@ class SyncControllerTest extends KoboControllerTestCase
         }
 
         $count = $this->getEntityManager()->getRepository(KoboSyncedBook::class)->count(['koboDevice' => 1]);
-        self::assertSame(BookFixture::NUMBER_OF_OWNED_YAML_BOOKS, $count, 'Number of synced book is invalid');
+        self::assertSame(BookFixture::NUMBER_OF_SYNCED_BOOKS, $count, 'Number of synced book is invalid');
     }
 
     /**
@@ -124,7 +128,7 @@ class SyncControllerTest extends KoboControllerTestCase
         $client = static::getClient();
 
         $perPage = 7;
-        $numberOfPages = (int) ceil(BookFixture::NUMBER_OF_OWNED_YAML_BOOKS / $perPage);
+        $numberOfPages = (int) ceil(BookFixture::NUMBER_OF_SYNCED_BOOKS / $perPage);
 
         $syncToken = new SyncTokenV1();
         $syncToken->lastCreated = new \DateTimeImmutable('now');
@@ -135,7 +139,7 @@ class SyncControllerTest extends KoboControllerTestCase
         $this->getEntityManager()->flush();
 
         $count = $this->getService(BookRepository::class)->getChangedBooksCount($this->getKoboDevice(), $syncToken);
-        self::assertSame(BookFixture::NUMBER_OF_OWNED_YAML_BOOKS, $count, 'We expect to have 20 books to sync');
+        self::assertSame(BookFixture::NUMBER_OF_SYNCED_BOOKS, $count, 'We expect to have 19 books to sync');
 
         foreach (range(1, $numberOfPages) as $pageNum) {
             $client?->request('GET', '/kobo/'.KoboFixture::ACCESS_KEY.'/v1/library/sync?per_page='.$perPage);
@@ -143,7 +147,7 @@ class SyncControllerTest extends KoboControllerTestCase
             $response = self::getJsonResponse();
             self::assertResponseIsSuccessful();
 
-            // We have 20 books, with 7 book per page, we do 3 calls that have respectively 7, 7 and 6 books
+            // We have 19 books, with 7 book per page, we do 3 calls that have respectively 7, 7 and 5 books
 
             self::assertThat($response, new JSONIsValidSyncResponse(match ($pageNum) {
                 1 => [
@@ -154,7 +158,7 @@ class SyncControllerTest extends KoboControllerTestCase
                     'NewEntitlement' => 7,
                 ],
                 3 => [
-                    'NewEntitlement' => 6,
+                    'NewEntitlement' => 5,
                 ],
                 default => [],
             }, $pageNum), 'Response is not a valid sync response for page '.$pageNum);
@@ -164,7 +168,7 @@ class SyncControllerTest extends KoboControllerTestCase
         }
 
         $count = $this->getEntityManager()->getRepository(KoboSyncedBook::class)->count(['koboDevice' => 1]);
-        self::assertSame(BookFixture::NUMBER_OF_OWNED_YAML_BOOKS, $count, 'Number of synced book is invalid');
+        self::assertSame(BookFixture::NUMBER_OF_SYNCED_BOOKS, $count, 'Number of synced book is invalid');
 
         // Calling one more time should have an empty result
         $headers = $this->getService(KoboSyncTokenExtractor::class)->getTestHeader($syncToken);
@@ -264,7 +268,7 @@ class SyncControllerTest extends KoboControllerTestCase
         $response = self::getJsonResponse();
         self::assertResponseIsSuccessful();
         self::assertThat($response, new JSONIsValidSyncResponse([
-            'NewEntitlement' => BookFixture::NUMBER_OF_OWNED_YAML_BOOKS,
+            'NewEntitlement' => BookFixture::NUMBER_OF_SYNCED_BOOKS,
             'NewTag' => 1,
             'DeletedTag' => 1,
         ]), 'Response is not a valid sync response');
@@ -339,7 +343,7 @@ class SyncControllerTest extends KoboControllerTestCase
 
         $firstResponse = self::getJsonResponse();
         self::assertThat($firstResponse, new JSONIsValidSyncResponse([
-            'NewEntitlement' => BookFixture::NUMBER_OF_OWNED_YAML_BOOKS,
+            'NewEntitlement' => BookFixture::NUMBER_OF_SYNCED_BOOKS,
             'NewTag' => 1,
         ]), 'First sync: all books should be NewEntitlement');
 

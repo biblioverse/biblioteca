@@ -1,0 +1,28 @@
+{% set stats = kindStats[kind.id] %}
+<div class="flex flex-col gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-xl font-semibold">{{ kind.name }}</h2>
+        {{ include('tag/_rules.html.twig', {kind: kind}) }}
+    </div>
+    <div class="flex max-w-md flex-col gap-1.5">
+        <twig:Progress value="{{ bookCount > 0 ? (stats.books * 100 / bookCount)|round : 0 }}" />
+        <span class="text-xs text-muted-foreground">{{ 'tags.tag-count'|trans({count: stats.tags}) }} · {{ 'tags.coverage'|trans({count: stats.books, total: bookCount}) }}</span>
+    </div>
+</div>
+
+{% if roots is not empty %}
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tag-tiles>
+        {% for tile in roots %}{{ include('tag/_tile.html.twig', {tile: tile}) }}{% endfor %}
+    </div>
+{% else %}
+    <p class="text-sm text-muted-foreground" data-tags-empty>{{ 'tags.empty'|trans }}</p>
+{% endif %}
+
+<form method="post" action="{{ path('app_tags_save') }}" class="flex flex-wrap items-center gap-2" data-tag-add>
+    <input type="hidden" name="_token" value="{{ token }}">
+    <input type="hidden" name="backKind" value="{{ kind.id }}">
+    <input type="hidden" name="newKind" value="{{ kind.id }}">
+    <input type="text" name="newTag" placeholder="{{ 'tags.new-tag'|trans({kind: kind.name}) }}" class="{{ input }} w-72" data-new-tag required>
+    <input type="text" name="newParent" list="tag-parents" placeholder="{{ 'tags.parent'|trans }}" class="{{ input }} w-48">
+    <twig:Button type="submit" size="sm" variant="outline"><twig:ux:icon name="lucide:plus" />{{ 'tags.add'|trans }}</twig:Button>
+</form>

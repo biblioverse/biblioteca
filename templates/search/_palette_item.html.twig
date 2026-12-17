@@ -1,0 +1,46 @@
+{# @var book App\Entity\Book #}
+{% set url = path('app_book', {'slug': book.slug, 'book': book.id}) %}
+{% if book.imageFilename is not null %}
+    {% set cover = asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('thumb') %}
+{% else %}
+    {% set cover = asset('images/blank.jpg')|imagine_filter('thumb') %}
+{% endif %}
+{% set meta = book.authors|join(', ') ~ (book.serie ? ' · ' ~ book.serie ~ (book.serieIndex >= 1 ? ' #' ~ book.serieIndex : '') : '') %}
+{% set snippetField = ['summary', 'tags', 'serie']|filter(f => highlights[f] is defined)|first %}
+<a href="{{ url }}" class="search-palette__result" role="option"
+   data-recent-title="{{ book.displayTitle }}" data-recent-url="{{ url }}" data-recent-cover="{{ cover }}" data-recent-meta="{{ meta }}">
+    <img class="search-palette__cover" src="{{ cover }}" alt="" loading="lazy">
+    <span class="search-palette__result-body">
+        <span class="search-palette__result-title">{{ highlights.title is defined and not book.hasVolumeOnlyTitle ? highlights.title|raw : book.displayTitle }}</span>
+        <span class="search-palette__result-meta">{{ highlights.authors is defined ? highlights.authors|raw : book.authors|join(', ') }}{% if book.serie %} · {{ book.serie }}{% if book.serieIndex >= 1 %} #{{ book.serieIndex }}{% endif %}{% endif %}</span>
+        {% if snippetField and snippetField != 'serie' %}
+            <span class="search-palette__result-snippet">{{ highlights[snippetField]|raw }}</span>
+        {% endif %}
+    </span>
+    {% if book.extension %}<span class="search-palette__badge">{{ book.extension }}</span>{% endif %}
+    <template class="search-palette__preview-template">
+        <div class="search-palette__preview-header">
+            <img class="search-palette__preview-cover" src="{{ cover }}" alt="">
+            <div>
+                <div class="search-palette__preview-title">{{ book.displayTitle }}</div>
+                <div class="search-palette__preview-meta">{{ book.authors|join(', ') }}</div>
+                {% if book.serie %}
+                    <div class="search-palette__preview-meta"><twig:ux:icon name="lucide:layers" class="inline size-3.5 align-[-2px]" /> {{ book.serie }}{% if book.serieIndex >= 1 %} #{{ book.serieIndex }}{% endif %}</div>
+                {% endif %}
+            </div>
+        </div>
+        {% if book.summary %}
+            {% set summary = book.summary|striptags|trim %}
+            <p class="search-palette__preview-summary">{{ summary|length > 500 ? summary|slice(0, 500) ~ '…' : summary }}</p>
+        {% endif %}
+        {% if book.tags is not empty %}
+            <div class="search-palette__preview-tags">
+                {% for tag in book.tags|slice(0, 10) %}<span class="search-palette__tag">{{ tag }}</span>{% endfor %}
+            </div>
+        {% endif %}
+        <dl class="search-palette__preview-fields">
+            {% if book.publisher %}<dt>{{ 'search.facet.publisher'|trans }}</dt><dd>{{ book.publisher }}</dd>{% endif %}
+            {% if book.extension %}<dt>{{ 'search.facet.extension'|trans }}</dt><dd>{{ book.extension }}</dd>{% endif %}
+        </dl>
+    </template>
+</a>

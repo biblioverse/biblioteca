@@ -1,4 +1,5 @@
 ---
+weight: 9
 title: Sending Books to E-readers via Email
 ---
 

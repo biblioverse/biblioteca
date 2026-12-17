@@ -4,9 +4,9 @@ namespace App\Service;
 
 use App\Entity\Book;
 use App\Security\Voter\RelocationVoter;
-use Archive7z\Archive7z;
-use Kiwilan\Ebook\Ebook;
-use Kiwilan\Ebook\EbookCover;
+use App\Service\BookFiles\BookImageExtractor;
+use App\Service\BookFiles\ComicArchive;
+use App\Service\BookFiles\ExtractedImage;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Filesystem\Filesystem;
@@ -21,7 +21,7 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
         '*.epub', '*.cbr', '*.cbz', '*.pdf', '*.mobi',
     ];
 
-    public const VALID_COVER_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    public const VALID_COVER_EXTENSIONS = ComicArchive::IMAGE_EXTENSIONS;
 
     public function __construct(
         private readonly Security $security,
@@ -30,6 +30,7 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
         private readonly string $bookFileNamingFormat,
         private readonly SluggerInterface $slugger,
         private readonly LoggerInterface $logger,
+        private readonly BookImageExtractor $imageExtractor,
     ) {
         if ($this->bookFolderNamingFormat === '') {
             throw new \RuntimeException('Could not get filename format');
@@ -348,6 +349,19 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
         return $empty;
     }
 
+    /**
+     * Removes a folder and its parents while they are empty, up to (not including) the root.
+     */
+    private function removeEmptyFolders(string $folder, string $root): void
+    {
+        $root = rtrim($root, '/');
+        $folder = rtrim($folder, '/');
+        while ($folder !== $root && str_starts_with($folder, $root.'/') && is_dir($folder) && scandir($folder) === ['.', '..']) {
+            rmdir($folder);
+            $folder = dirname($folder);
+        }
+    }
+
     public function uploadBookCover(UploadedFile $file, Book $book): Book
     {
         $filesystem = new Filesystem();
@@ -383,446 +397,42 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
     {
         $filesystem = new Filesystem();
         $filesystem->remove($this->getBooksDirectory().$book->getBookPath().$book->getBookFilename());
-        $this->removeEmptySubFolders($this->getBooksDirectory().$book->getBookPath());
+        $this->removeEmptyFolders($this->getBooksDirectory().$book->getBookPath(), $this->getBooksDirectory());
 
         if ($book->getImageFilename() !== null && $book->getImageFilename() !== '') {
             $filesystem->remove($this->getCoverDirectory().$book->getImagePath().$book->getImageFilename());
-            $this->removeEmptySubFolders($this->getCoverDirectory().$book->getImagePath());
+            $this->removeEmptyFolders($this->getCoverDirectory().$book->getImagePath(), $this->getCoverDirectory());
         }
     }
 
     #[\Override]
     public function extractCover(Book $book): Book
     {
-        $filesystem = new Filesystem();
-        $bookFile = $this->getBookFile($book);
-        switch ($book->getExtension()) {
-            case 'epub':
-                $ebook = Ebook::read($bookFile->getRealPath());
-                if (!$ebook instanceof Ebook) {
-                    break;
-                }
-                $cover = $ebook->getCover();
-
-                if (!$cover instanceof EbookCover || $cover->getPath() === null) {
-                    break;
-                }
-                $coverContent = $cover->getContents();
-
-                $coverFileName = explode('/', $cover->getPath());
-                $coverFileName = end($coverFileName);
-                $ext = explode('.', $coverFileName);
-                $book->setImageExtension(end($ext));
-
-                $coverPath = $this->getCalculatedImagePath($book, true);
-                $coverFileName = $this->getCalculatedImageName($book);
-
-                $filesystem = new Filesystem();
-                $filesystem->mkdir($coverPath);
-
-                $coverFile = file_put_contents($coverPath.$coverFileName, $coverContent);
-
-                if (false !== $coverFile) {
-                    $book->setImagePath($this->getCalculatedImagePath($book, false));
-                    $book->setImageFilename($coverFileName);
-                }
-                break;
-            case 'cbr':
-            case 'cbz':
-                $return = shell_exec('unrar lb '.escapeshellarg($bookFile->getRealPath()));
-
-                if (!is_string($return)) {
-                    $book = $this->extractCoverFromGeneralArchive($bookFile, $book);
-                    break;
-                }
-                $book = $this->extractCoverFromRarArchive($bookFile, $book);
-
-                break;
-            case 'pdf':
-                $checksum = md5(''.time());
-
-                try {
-                    $im = new \Imagick($bookFile->getRealPath().'[0]'); // 0-first page, 1-second page
-                } catch (\Exception $e) {
-                    $this->logger->error('Could not extract cover', ['book' => $bookFile->getRealPath(), 'exception' => $e->getMessage()]);
-                    break;
-                }
-
-                $im->setImageColorspace(\Imagick::COLORSPACE_RGB); // prevent image colors from inverting
-                $im->setImageFormat('jpeg');
-                $im->thumbnailImage(300, 460); // width and height
-                $book->setImageExtension('jpg');
-                $filesystem->mkdir($this->getCalculatedImagePath($book, true));
-                $im->writeImage($this->getCalculatedImagePath($book, true).$this->getCalculatedImageName($book, $checksum));
-                $im->clear();
-                $im->destroy();
-                $book->setImagePath($this->getCalculatedImagePath($book, false));
-                $book->setImageFilename($this->getCalculatedImageName($book, $checksum));
-
-                break;
-            default:
-                throw new \RuntimeException('Extension not implemented');
-        }
-
-        return $book;
-    }
-
-    #[\Override]
-    public function extractFilesToRead(Book $book): array
-    {
-        $bookFile = $this->getBookFile($book);
-        $files = [];
-        switch ($book->getExtension()) {
-            case 'cbr':
-            case 'cbz':
-                $return = shell_exec('unrar lb '.escapeshellarg($bookFile->getRealPath()));
-
-                if (!is_string($return)) {
-                    $files = $this->extractFilesFromGeneralArchive($bookFile, $book);
-                    break;
-                }
-                $files = $this->extractFilesFromRarArchive($bookFile, $book);
-
-                break;
-            case 'pdf':
-                $files = $this->extractFilesFromPdf($bookFile, $book);
-                break;
-            default:
-                throw new \RuntimeException('Extension not implemented');
-        }
-
-        return $files;
-    }
-
-    private function extractCoverFromRarArchive(\SplFileInfo $bookFile, Book $book): Book
-    {
-        $return = shell_exec('unrar lb '.escapeshellarg($bookFile->getRealPath()));
-
-        if (!is_string($return)) {
-            $this->logger->error('not a string', ['book' => $bookFile->getRealPath(), 'return' => $return]);
-
+        $image = $this->imageExtractor->cover($this->getBookFile($book), $book->getExtension());
+        if (!$image instanceof ExtractedImage) {
             return $book;
         }
-        $entries = explode(PHP_EOL, $return);
 
-        sort($entries);
-
-        $entries = array_values(array_filter($entries, static function ($entry) {
-            foreach (self::VALID_COVER_EXTENSIONS as $extension) {
-                if (str_ends_with(strtolower($entry), '.'.$extension)) {
-                    return true;
-                }
+        $book->setImageExtension($image->extension);
+        // EPUB covers keep their plain name; the other ones are prefixed with their checksum
+        $checksum = '';
+        if ($book->getExtension() !== 'epub') {
+            try {
+                $checksum = $this->getFileChecksum(new \SplFileInfo($image->path));
+            } catch (\RuntimeException $e) {
+                $this->logger->error('Could not calculate the cover checksum', ['exception' => $e->getMessage()]);
+                $checksum = md5(microtime());
             }
-
-            return false;
-        }));
-        if ($entries === []) {
-            $this->logger->error('no errors');
-
-            return $book;
         }
-        $cover = current($entries);
-        $expl = explode('.', $cover);
-        $ext = end($expl);
-
-        $expl = explode('.', $cover);
-        $ext = end($expl);
-        $book->setImageExtension($ext);
 
         $filesystem = new Filesystem();
-        $filesystem->mkdir('/tmp/cover');
-
-        shell_exec('unrar e -ep '.escapeshellarg($bookFile->getRealPath()).' '.escapeshellarg($cover).' -op"/tmp/cover" -y');
-
-        $finder = new Finder();
-        $finder->in('/tmp/cover')->name('*')->files();
-
-        $file = null;
-        foreach ($finder->getIterator() as $item) {
-            $filesystem->rename(
-                $item->getRealPath(),
-                '/tmp/cover/cover.'.$ext,
-                true
-            );
-            $file = new \SplFileInfo('/tmp/cover/cover.'.$ext);
-        }
-
-        if (!$file instanceof \SplFileInfo) {
-            return $book;
-        }
-
         $filesystem->mkdir($this->getCalculatedImagePath($book, true));
-        try {
-            $checksum = $this->getFileChecksum($file);
-        } catch (\Exception $e) {
-            $this->logger->error('Could not calculate checksum', ['book' => $bookFile->getRealPath(), 'exception' => $e->getMessage()]);
-            $checksum = md5(''.time());
-        }
-        $filesystem->rename(
-            $file->getRealPath(),
-            $this->getCalculatedImagePath($book, true).$this->getCalculatedImageName($book, $checksum),
-            true
-        );
+        $filesystem->rename($image->path, $this->getCalculatedImagePath($book, true).$this->getCalculatedImageName($book, $checksum), true);
 
         $book->setImagePath($this->getCalculatedImagePath($book, false));
         $book->setImageFilename($this->getCalculatedImageName($book, $checksum));
 
         return $book;
-    }
-
-    private function extractCoverFromGeneralArchive(\SplFileInfo $bookFile, Book $book): Book
-    {
-        $archive = new Archive7z($bookFile->getRealPath());
-
-        if (!$archive->isValid()) {
-            return $book;
-        }
-
-        $entries = [];
-        foreach ($archive->getEntries() as $entry) {
-            foreach (self::VALID_COVER_EXTENSIONS as $extension) {
-                if (str_ends_with(strtolower($entry->getPath()), '.'.$extension)) {
-                    $entries[] = $entry->getPath();
-                }
-            }
-        }
-        sort($entries);
-
-        if ($entries === []) {
-            return $book;
-        }
-
-        $filesystem = new Filesystem();
-
-        $filesystem->remove('/tmp/cover');
-        $filesystem->mkdir('/tmp/cover');
-
-        $archive->setOutputDirectory('/tmp/cover')->extractEntry($entries[0]); // extract the archive
-
-        $finder = new Finder();
-        $finder->in('/tmp/cover')->name('*')->files();
-
-        $file = null;
-
-        foreach ($finder->getIterator() as $item) {
-            $file = $item;
-        }
-
-        if ($file === null) {
-            return $book;
-        }
-        $filesystem->rename($file->getRealPath(), '/tmp/cover/cover.jpg', true);
-
-        $finder->in('/tmp/cover')->name('cover.jpg')->files();
-
-        $file = $finder->getIterator()->current();
-
-        $filesystem->mkdir($this->getCalculatedImagePath($book, true));
-        $checksum = $this->getFileChecksum($file);
-        $filesystem->rename(
-            $file->getRealPath(),
-            $this->getCalculatedImagePath($book, true).$this->getCalculatedImageName($book, $checksum),
-            true
-        );
-
-        $book->setImagePath($this->getCalculatedImagePath($book, false));
-        $book->setImageFilename($this->getCalculatedImageName($book, $checksum));
-        $book->setImageExtension('jpg');
-
-        return $book;
-    }
-
-    private function getReaderFolder(): string
-    {
-        $user = $this->security->getUser();
-
-        return $this->publicDir.'/tmp/reader/'.$user?->getUserIdentifier();
-    }
-
-    private function isCurrentBookInReaderFolder(\SplFileInfo $bookFile): bool
-    {
-        $filesystem = new Filesystem();
-        if (!$filesystem->exists($this->getReaderFolder())) {
-            $filesystem->mkdir($this->getReaderFolder());
-
-            return false;
-        }
-
-        $finder = new Finder();
-        $iterator = $finder->in($this->getReaderFolder())->name('book.txt')->files();
-        foreach ($iterator->getIterator() as $item) {
-            $content = file_get_contents($item->getRealPath());
-            if ($bookFile->getRealPath() === $content) {
-                return true;
-            }
-        }
-
-        $filesystem->remove($this->getReaderFolder());
-        $filesystem->mkdir($this->getReaderFolder());
-        $filesystem->touch($this->getReaderFolder().'/book.txt');
-        file_put_contents($this->getReaderFolder().'/book.txt', $bookFile->getRealPath());
-
-        return false;
-    }
-
-    private function listReaderFiles(): array
-    {
-        $finder = new Finder();
-        $fileIterator = $finder->in($this->getReaderFolder())->name('*')->files()->getIterator();
-        $files = iterator_to_array($fileIterator);
-        $return = [];
-        foreach ($files as $file) {
-            if (!in_array($file->getExtension(), self::VALID_COVER_EXTENSIONS, true)) {
-                continue;
-            }
-            $return[] = str_replace($this->publicDir, '', $file->getRealPath());
-        }
-
-        sort($return);
-
-        return $return;
-    }
-
-    private function extractFilesFromRarArchive(\SplFileInfo $bookFile, Book $book): array
-    {
-        if ($this->isCurrentBookInReaderFolder($bookFile)) {
-            return $this->listReaderFiles();
-        }
-        $return = shell_exec('unrar lb '.escapeshellarg($bookFile->getRealPath()));
-
-        if (!is_string($return)) {
-            $this->logger->error('not a string', ['book' => $bookFile->getRealPath(), 'return' => $return]);
-
-            return [];
-        }
-        $entries = explode(PHP_EOL, $return);
-
-        sort($entries);
-
-        $entries = array_values(array_filter($entries, static function ($entry) {
-            foreach (self::VALID_COVER_EXTENSIONS as $extension) {
-                if (str_ends_with(strtolower($entry), '.'.$extension)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }));
-        if ($entries === []) {
-            $this->logger->error('no errors');
-
-            return [];
-        }
-
-        $filesystem = new Filesystem();
-        $finder = new Finder();
-
-        foreach ($entries as $key => $entry) {
-            shell_exec('unrar e -ep '.escapeshellarg($bookFile->getRealPath()).' '.escapeshellarg($entry).' -op"'.$this->getReaderFolder().'" -y');
-            $entryFolder = '';
-            $entryFileName = $entry;
-            if (str_contains($entry, '/')) {
-                $entry = explode('/', $entry);
-                $entryFolder = '/'.$entry[0];
-                $entryFileName = $entry[1];
-            }
-            foreach ($finder->in($this->getReaderFolder().$entryFolder)->name($entryFileName)->files()->getIterator() as $entryFile) {
-                $filesystem->rename(
-                    $entryFile->getRealPath(),
-                    $this->getReaderFolder().'/'.$this->getFileExtractedName($book, $key, $entryFile),
-                    true
-                );
-            }
-        }
-
-        return $this->listReaderFiles();
-    }
-
-    public function getFileExtractedName(Book $book, int $key, \SplFileInfo|string $file): string
-    {
-        $ext = strtolower(is_string($file) ? $file : $file->getExtension());
-
-        return $book->getSlug().'-'.$book->getId().'-'.str_pad(''.$key, 3, '0', STR_PAD_LEFT).'.'.$ext;
-    }
-
-    private function extractFilesFromGeneralArchive(\SplFileInfo $bookFile, Book $book): array
-    {
-        if ($this->isCurrentBookInReaderFolder($bookFile)) {
-            return $this->listReaderFiles();
-        }
-        $archive = new Archive7z($bookFile->getRealPath());
-
-        if (!$archive->isValid()) {
-            return [];
-        }
-
-        $entries = [];
-        foreach ($archive->getEntries() as $entry) {
-            foreach (self::VALID_COVER_EXTENSIONS as $extension) {
-                if (str_ends_with(strtolower($entry->getPath()), '.'.$extension)) {
-                    $entries[] = $entry->getPath();
-                }
-            }
-        }
-        sort($entries);
-
-        if ($entries === []) {
-            return [];
-        }
-
-        $filesystem = new Filesystem();
-        $finder = new Finder();
-
-        foreach ($entries as $key => $entry) {
-            $archive->setOutputDirectory($this->getReaderFolder())->extractEntry($entry); // extract the archive
-            $entryFolder = '';
-            $entryFileName = $entry;
-            if (str_contains($entry, '/')) {
-                $entry = explode('/', $entry);
-                $entryFolder = '/'.$entry[0];
-                $entryFileName = $entry[1];
-            }
-            foreach ($finder->in($this->getReaderFolder().$entryFolder)->name($entryFileName)->files()->getIterator() as $entryFile) {
-                $filesystem->rename(
-                    $entryFile->getRealPath(),
-                    $this->getReaderFolder().'/'.$this->getFileExtractedName($book, $key, $entryFile),
-                    true
-                );
-            }
-        }
-
-        return $this->listReaderFiles();
-    }
-
-    private function extractFilesFromPdf(\SplFileInfo $bookFile, Book $book): array
-    {
-        if ($this->isCurrentBookInReaderFolder($bookFile)) {
-            return $this->listReaderFiles();
-        }
-
-        // try {
-        $im = new \Imagick($bookFile->getRealPath()); // 0-first page, 1-second page
-        $num_page = $im->getNumberImages();
-        $im->clear();
-        $im->destroy();
-        for ($i = 0; $i < $num_page; $i++) {
-            $im = new \Imagick($bookFile->getRealPath().'['.$i.']'); // 0-first page, 1-second page
-
-            $im->setImageColorspace(\Imagick::COLORSPACE_RGB); // prevent image colors from inverting
-            $im->setImageFormat('jpeg');
-            $im->thumbnailImage(1000, 1000, true);
-
-            $im->writeImage($this->getReaderFolder().'/'.$this->getFileExtractedName($book, $i, 'jpg'));
-            $im->clear();
-            $im->destroy();
-        }
-
-        /*} catch (\Exception $e) {
-            $this->logger->error('Could not extract pdf', ['book' => $bookFile->getRealPath(), 'exception' => $e->getMessage()]);
-            return [];
-        }*/
-
-        return $this->listReaderFiles();
     }
 
     /**
@@ -832,15 +442,10 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
     public function uploadFilesToConsumeDirectory(array $files): void
     {
         $destination = $this->getBooksDirectory().'consume';
-
-        if (!mkdir($destination, 0777, true) && !is_dir($destination)) {
-            throw new \RuntimeException(sprintf('Directory "%s" was not created', $destination));
-        }
+        (new Filesystem())->mkdir($destination);
 
         foreach ($files as $file) {
-            $originalName = $file->getClientOriginalName();
-            $explode = explode('.', $originalName);
-            $ext = end($explode);
+            $ext = strtolower(pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION));
             if (!in_array('*.'.$ext, self::ALLOWED_FILE_EXTENSIONS, true)) {
                 throw new \InvalidArgumentException('File type not allowed');
             }

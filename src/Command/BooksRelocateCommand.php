@@ -2,9 +2,7 @@
 
 namespace App\Command;
 
-use App\Repository\BookRepository;
-use App\Service\BookFileSystemManagerInterface;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\BookFiles\Relocation;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
@@ -16,14 +14,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[AsCommand(
     name: 'books:relocate',
-    description: 'Add a short description for your command',
+    description: 'Move book files to the path built from the naming formats (dry run unless --force)',
 )]
 class BooksRelocateCommand extends Command
 {
+    private const int BATCH = 50;
+
     public function __construct(
-        private readonly BookFileSystemManagerInterface $fileSystemManager,
-        private readonly BookRepository $bookRepository,
-        private readonly EntityManagerInterface $entityManager,
+        private readonly Relocation $relocation,
         #[Autowire(param: 'ALLOW_BOOK_RELOCATION')]
         private readonly bool $allowBookRelocation,
     ) {
@@ -36,9 +34,6 @@ class BooksRelocateCommand extends Command
         $this->addOption('force', 'f', InputOption::VALUE_NONE, 'Execute the relocation. By default only a dry run is done');
     }
 
-    /**
-     * @throws \Exception
-     */
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
@@ -50,49 +45,36 @@ class BooksRelocateCommand extends Command
             return Command::FAILURE;
         }
 
-        $allBooks = $this->bookRepository->findAll();
+        $start = microtime(true);
+        $scan = $this->relocation->scan(refresh: true);
+        $io->writeln(sprintf('Scanned %d books in %.1f s: %d to move, %d with a missing file', $scan['books'], microtime(true) - $start, count($scan['misplaced']), count($scan['missing'])));
 
         $executeChanges = (bool) $input->getOption('force');
-
         if (!$executeChanges) {
-            $io->warning('This is a dry run. Use --force to execute the relocation');
-        }
-
-        $progressBar = new ProgressBar($output, count($allBooks));
-        $progressBar->start();
-        $relocationCounter = 0;
-        foreach ($allBooks as $book) {
-            $progressBar->advance();
-            try {
-                $calculatedPath = $this->fileSystemManager->getCalculatedFilePath($book, false).$this->fileSystemManager->getCalculatedFileName($book);
-                $needsRelocation = $this->fileSystemManager->getCalculatedFilePath($book, false) !== $book->getBookPath();
-
-                if ($needsRelocation) {
-                    $relocationCounter++;
-
-                    $io->writeln('Book '.$book->getTitle().': '.$book->getBookPath().'=>'.$calculatedPath);
-                }
-                if ($executeChanges) {
-                    $book = $this->fileSystemManager->renameFiles($book);
-                }
-                $this->entityManager->persist($book);
-            } catch (\Exception $e) {
-                $io->error($e->getMessage());
-                continue;
+            foreach ($scan['misplaced'] as $book) {
+                $io->writeln(sprintf('Book %s: %s => %s', $book['title'], $book['current'], $book['expected']));
             }
+            $io->warning('This is a dry run. Use --force to execute the relocation');
+
+            return Command::SUCCESS;
         }
-        $io->success('Relocated '.$relocationCounter.' books');
-        if ($executeChanges) {
-            $this->entityManager->flush();
+
+        $progressBar = new ProgressBar($output, count($scan['misplaced']));
+        $progressBar->start();
+        $moved = 0;
+        foreach (array_chunk(array_column($scan['misplaced'], 'id'), self::BATCH) as $ids) {
+            $result = $this->relocation->relocate($ids);
+            $moved += $result['moved'];
+            foreach ($result['failed'] as $failure) {
+                $io->error($failure['title'].': '.$failure['error']);
+            }
+            $progressBar->advance(count($ids));
         }
         $progressBar->finish();
-
-        if ($executeChanges) {
-            $io->writeln('');
-            $io->writeln('Remove empty folders');
-            $this->fileSystemManager->removeEmptySubFolders($this->fileSystemManager->getBooksDirectory());
-            $this->fileSystemManager->removeEmptySubFolders($this->fileSystemManager->getCoverDirectory());
-        }
+        $io->newLine();
+        $io->writeln('Remove empty folders');
+        $this->relocation->removeEmptyFolders();
+        $io->success('Relocated '.$moved.' books');
 
         return Command::SUCCESS;
     }

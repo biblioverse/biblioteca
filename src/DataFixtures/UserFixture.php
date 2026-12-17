@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\DataFixtures;
 
 use App\Entity\User;
-use App\Enum\AgeCategory;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -46,9 +45,11 @@ class UserFixture extends Fixture
         $user->setUsername(self::CHILD_USERNAME);
         $user->setBirthday(new \DateTimeImmutable('1990-01-01'));
         $user->setLanguage('en');
-        $user->setMaxAgeCategory(AgeCategory::TenPlus);
         $user->setPassword($this->passwordHasher->hashPassword($user, self::CHILD_PASSWORD));
         $user->setRoles(['ROLE_USER']);
+        // Like a former "10+" limit: books for all ages, and the ones whose audience isn't set (not Moby Dick, for adults)
+        $user->setAllowedTags([TagFixture::ALL_AGES]);
+        $user->setAllowedWithoutKind(TagFixture::audience($manager)->getId());
 
         $manager->persist($user);
         $manager->flush();

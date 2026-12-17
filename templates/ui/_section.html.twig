@@ -1,0 +1,9 @@
+{# Section heading of the new UI: title, optional link {href, label} #}
+<div class="flex items-end justify-between gap-4">
+    <h2 class="text-lg font-semibold tracking-tight">{{ title }}</h2>
+    {% if link is defined and link %}
+        <a href="{{ link.href }}" class="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
+            {{ link.label }}<twig:ux:icon name="lucide:chevron-right" class="size-4" />
+        </a>
+    {% endif %}
+</div>

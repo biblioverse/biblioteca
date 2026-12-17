@@ -3,11 +3,15 @@
 namespace App\Controller\Kobo\Api\V1;
 
 use App\Controller\Kobo\AbstractKoboController;
+use App\Entity\Book;
 use App\Entity\KoboDevice;
 use App\Entity\Shelf;
 use App\Kobo\Proxy\KoboStoreProxy;
 use App\Kobo\Request\TagDeleteRequest;
+use App\Kobo\Request\TagDeleteRequestItem;
+use App\Repository\BookRepository;
 use App\Repository\ShelfRepository;
+use App\Security\Voter\BookVoter;
 use GuzzleHttp\Exception\GuzzleException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
@@ -23,6 +27,7 @@ class TagController extends AbstractKoboController
 {
     public function __construct(
         protected ShelfRepository $shelfRepository,
+        protected BookRepository $bookRepository,
         protected KoboStoreProxy $koboStoreProxy,
         protected SerializerInterface $serializer,
         protected LoggerInterface $koboSyncLogger,
@@ -70,19 +75,44 @@ class TagController extends AbstractKoboController
         return new JsonResponse($shelfId, Response::HTTP_CREATED);
     }
 
+    /**
+     * Add books to a shelf, the body is like the delete request: {"Items": [{"RevisionId": "<book uuid>", "Type": "ProductRevisionTagItem"}]}.
+     *
+     * @throws GuzzleException
+     */
+    #[Route('/{shelfId}/items', methods: ['POST'])]
+    public function addItems(Request $request, KoboDevice $koboDevice, string $shelfId): Response
+    {
+        $shelf = $this->shelfRepository->findByKoboAndUuid($koboDevice, $shelfId);
+
+        if ($this->koboStoreProxy->isEnabled() && !$shelf instanceof Shelf) {
+            return $this->koboStoreProxy->proxy($request);
+        }
+
+        if (!$shelf instanceof Shelf) {
+            throw $this->createNotFoundException(sprintf('Shelf with uuid %s not found', $shelfId));
+        }
+
+        /** @var TagDeleteRequest $itemsRequest */
+        $itemsRequest = $this->serializer->deserialize($request->getContent(false), TagDeleteRequest::class, 'json');
+        $this->addItemsToShelf($shelf, $itemsRequest);
+
+        return new JsonResponse($shelfId, Response::HTTP_CREATED);
+    }
+
     #[Route('/')]
     #[Route('/{tagId}')]
     public function tags(Request $request, KoboDevice $koboDevice, ?string $tagId = null): Response
     {
         try {
             $content = $request->getContent();
-            /** @var array<string,string|null>|null $data */
+            /** @var array<string,mixed>|null $data */
             $data = trim($content) === '' ? null : json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw new BadRequestException('Invalid JSON', $e->getCode(), $e);
         }
-        $name = (string) ($data['Name'] ?? null);
-        $name = trim($name) === '' ? null : $name;
+        $name = $data['Name'] ?? null;
+        $name = is_string($name) && trim($name) !== '' ? $name : null;
         $shelf = $this->findShelfByNameOrTagId($koboDevice, $name, $tagId);
 
         if ($request->isMethod('DELETE')) {
@@ -104,10 +134,36 @@ class TagController extends AbstractKoboController
             throw new NotFoundHttpException(sprintf('Shelf %s not found', $name ?? $tagId));
         }
 
-        // TODO Add items to shelf
-        // $data["Items"];
+        if (is_array($data) && array_key_exists('Items', $data)) {
+            /** @var TagDeleteRequest $itemsRequest */
+            $itemsRequest = $this->serializer->deserialize($request->getContent(false), TagDeleteRequest::class, 'json');
+            $this->addItemsToShelf($shelf, $itemsRequest);
+        }
 
         return new JsonResponse($shelf->getId(), Response::HTTP_CREATED);
+    }
+
+    private function addItemsToShelf(Shelf $shelf, TagDeleteRequest $itemsRequest): void
+    {
+        // Dynamic shelves are driven by their search query, books cannot be added to them by hand
+        if ($shelf->isDynamic()) {
+            $this->koboSyncLogger->debug('Ignoring items added to dynamic shelf', ['shelf' => $shelf->getId()]);
+
+            return;
+        }
+
+        foreach ($itemsRequest->items as $item) {
+            if ($item->revisionId === null || $item->type !== TagDeleteRequestItem::TYPE_REVISION_TAG_ITEM) {
+                continue;
+            }
+            $book = $this->bookRepository->findByUuid($item->revisionId);
+            if (!$book instanceof Book || !$this->isGranted(BookVoter::VIEW, $book)) {
+                $this->koboSyncLogger->debug('Book {uuid} not found or not visible, not added to shelf', ['uuid' => $item->revisionId]);
+                continue;
+            }
+            $shelf->addBook($book);
+        }
+        $this->shelfRepository->flush();
     }
 
     private function findShelfByNameOrTagId(KoboDevice $koboDevice, ?string $name, ?string $tagId): ?Shelf

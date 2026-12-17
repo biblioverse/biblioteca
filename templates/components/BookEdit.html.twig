@@ -1,0 +1,67 @@
+{# Book edition (admins): a button opening a dialog with the book form #}
+{% set dialogId = 'book-edit-' ~ book.id %}
+<div{{ attributes }}>
+    <twig:Dialog id="{{ dialogId }}">
+        <twig:Dialog:Trigger>
+            <twig:Button variant="outline" {{ ...dialog_trigger_attrs }}>
+                <twig:ux:icon name="lucide:pencil" />{{ "book.edition"|trans }}
+            </twig:Button>
+        </twig:Dialog:Trigger>
+        <twig:Dialog:Content class="max-h-[90svh] grid-rows-[auto_minmax(0,1fr)_auto] p-0 sm:max-w-4xl">
+            {% form_theme form 'form/ui_layout.html.twig' %}
+            <twig:Dialog:Header class="border-b px-6 py-4">
+                <twig:Dialog:Title class="pe-8">{{ book.title }}</twig:Dialog:Title>
+            </twig:Dialog:Header>
+
+            {{ form_start(form, {attr: {
+                'data-action': 'live#action:prevent',
+                'data-live-action-param': 'save',
+                autocomplete: 'off',
+                id: dialogId ~ '-form',
+                class: 'overflow-y-auto px-6 py-5',
+            }}) }}
+                <div class="grid gap-6 md:grid-cols-[10rem_minmax(0,1fr)]">
+                    <div class="hidden md:block">
+                        {% if book.imageFilename is not null %}
+                            <a href="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('big') }}" target="_blank">
+                                <img class="w-full rounded-md shadow-sm ring-1 ring-foreground/10" src="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('thumb') }}" alt="" />
+                            </a>
+                        {% endif %}
+                    </div>
+                    <div class="flex min-w-0 flex-col gap-4">
+                        {{ form_errors(form) }}
+                        {{ form_row(form.title) }}
+                        {{ form_row(form.summary) }}
+                        {{ form_row(form.authorsString) }}
+                        <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+                            {{ form_row(form.serie) }}
+                            {{ form_row(form.serieIndex) }}
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            {{ form_row(form.tagsString) }}
+                            {{ include('ui/_tag_issues.html.twig', {issues: tag_issues(book.tags)}) }}
+                        </div>
+                        <twig:Separator />
+                        <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                            {{ form_row(form.publisher) }}
+                            {{ form_row(form.publishDate) }}
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            {{ form_row(form.pageNumber) }}
+                            {{ form_row(form.language) }}
+                        </div>
+                        {{ form_rest(form) }}
+                    </div>
+                </div>
+            {{ form_end(form) }}
+
+            <div class="flex flex-col gap-3 rounded-b-xl border-t bg-muted/50 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <span class="min-w-0 break-all text-xs text-muted-foreground">{{ 'book.book-path'|trans }}: <code>{{ book.bookPath }}{{ book.bookFilename }}</code></span>
+                <div class="flex shrink-0 gap-2">
+                    <twig:Button variant="outline" command="close" commandfor="dialog-{{ dialogId }}" data-action="click->dialog#close">{{ "book.form.close-without-saving"|trans }}</twig:Button>
+                    <twig:Button type="submit" form="{{ dialogId }}-form">{{ "book.form.save-book"|trans }}</twig:Button>
+                </div>
+            </div>
+        </twig:Dialog:Content>
+    </twig:Dialog>
+</div>

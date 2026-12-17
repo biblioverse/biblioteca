@@ -2,9 +2,9 @@
 
 namespace App\Entity;
 
-use App\Enum\AgeCategory;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
+use App\Metadata\Tags\TagCatalog;
 use App\Repository\BookRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -112,20 +112,11 @@ class Book
     #[ORM\ManyToMany(targetEntity: Shelf::class, mappedBy: 'books', cascade: ['persist'])]
     private Collection $shelves;
 
-    #[ORM\Column(nullable: true, enumType: AgeCategory::class)]
-    private ?AgeCategory $ageCategory = null;
-
     /**
      * @var Collection<int, KoboSyncedBook>
      */
     #[ORM\OneToMany(targetEntity: KoboSyncedBook::class, mappedBy: 'book', cascade: ['remove'], orphanRemoval: true)]
     private Collection $koboSyncedBooks;
-
-    /**
-     * @var Collection<int, Suggestion>
-     */
-    #[ORM\OneToMany(targetEntity: Suggestion::class, mappedBy: 'book', orphanRemoval: true)]
-    private Collection $suggestions;
 
     public function __construct()
     {
@@ -134,7 +125,6 @@ class Book
         $this->uuid = $this->generateUuid();
         $this->koboSyncedBooks = new ArrayCollection();
         $this->bookmarkUsers = new ArrayCollection();
-        $this->suggestions = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -145,6 +135,38 @@ class Book
     public function getTitle(): string
     {
         return $this->title;
+    }
+
+    /**
+     * Whether the title is only the volume number ("T05", "Tome 5", "Vol. 5", "#5", "05"), meaningless without the series.
+     */
+    public function hasVolumeOnlyTitle(): bool
+    {
+        return self::isVolumeOnlyTitle($this->title);
+    }
+
+    public static function isVolumeOnlyTitle(string $title): bool
+    {
+        return preg_match('/^\s*(?:t|tome|vol\.?|volume|book|livre|band|n[°o]\.?|#)?\s*\d{1,3}(?:[.,]\d+)?\s*$/iu', $title) === 1;
+    }
+
+    /**
+     * The title to show: "Series #5" instead of a volume-only title, the title otherwise.
+     */
+    public function getDisplayTitle(): string
+    {
+        if ($this->serie === null || trim($this->serie) === '' || !$this->hasVolumeOnlyTitle()) {
+            return $this->title;
+        }
+
+        if ($this->serieIndex !== null) {
+            $volume = rtrim(rtrim(number_format($this->serieIndex, 2, '.', ''), '0'), '.');
+        } else {
+            preg_match('/\d+(?:[.,]\d+)?/', $this->title, $matches);
+            $volume = ltrim(str_replace(',', '.', $matches[0] ?? ''), '0');
+        }
+
+        return trim($this->serie).($volume === '' ? '' : ' #'.$volume);
     }
 
     public function setTitle(string $title): self
@@ -350,8 +372,9 @@ class Book
 
     public function addAuthor(string $author): static
     {
-        if (!in_array($author, $this->authors, true) && '' !== $author) {
-            $this->authors[] = ucwords(strtolower($author), self::UCWORDS_SEPARATORS);
+        $author = ucwords(strtolower(trim($author)), self::UCWORDS_SEPARATORS);
+        if ('' !== $author && !in_array($author, $this->authors, true)) {
+            $this->authors[] = $author;
         }
         $this->authors = array_values($this->authors);
 
@@ -371,9 +394,17 @@ class Book
         return $this;
     }
 
+    /**
+     * How tags are spelled on books: "urban FANTASY" → "Urban Fantasy".
+     */
+    public static function normalizeTag(string $tag): string
+    {
+        return ucwords(strtolower(trim((string) preg_replace('/\s+/u', ' ', $tag))), self::UCWORDS_SEPARATORS);
+    }
+
     public function addTag(string $tag): static
     {
-        $tag = ucwords(strtolower($tag), self::UCWORDS_SEPARATORS);
+        $tag = self::normalizeTag($tag);
         if (null === $this->tags) {
             $this->tags = [];
         }
@@ -483,7 +514,8 @@ class Book
 
     public function setTagsString(?string $tags): static
     {
-        $this->tags = explode(',', (string) $tags);
+        // An empty field means no tag, not one empty tag (which breaks search filters)
+        $this->tags = array_values(array_unique(array_filter(array_map(trim(...), explode(',', (string) $tags)), static fn (string $tag) => $tag !== '')));
 
         return $this;
     }
@@ -542,23 +574,6 @@ class Book
         }
 
         return $this;
-    }
-
-    public function getAgeCategory(): ?AgeCategory
-    {
-        return $this->ageCategory;
-    }
-
-    public function setAgeCategory(?AgeCategory $ageCategory): static
-    {
-        $this->ageCategory = $ageCategory;
-
-        return $this;
-    }
-
-    public function getAgeCategoryLabel(): ?string
-    {
-        return $this->ageCategory?->label() ?? 'enum.agecategories.notset';
     }
 
     public function getUuid(): string
@@ -672,49 +687,54 @@ class Book
 
     public function isTagsEmpty(): bool
     {
-        return $this->tags === null || $this->tags === [];
-    }
-
-    public function getPromptString(): string
-    {
-        $title = $this->getTitle();
-
-        if (preg_match('/T\d+/', $title) > 0) {
-            $bookString = 'a book by '.implode(' and ', $this->getAuthors());
-        } else {
-            $bookString = '"'.$this->getTitle().'" by '.implode(' and ', $this->getAuthors());
-        }
-
-        if ($this->getSerie() !== null) {
-            $bookString .= ' number '.$this->getSerieIndex().' in the series "'.$this->getSerie().'"';
-        }
-
-        return $bookString;
+        return $this->tags === null || array_filter($this->tags, static fn (string $tag): bool => trim($tag) !== '') === [];
     }
 
     /**
-     * @return Collection<int, Suggestion>
+     * Set when books are loaded or created (BookTagCatalogListener): what the library knows of tags, for the search index.
+     * Static so that books stay serializable (Live Components).
      */
-    public function getSuggestions(): Collection
+    private static ?TagCatalog $tagCatalog = null;
+
+    public static function setTagCatalog(?TagCatalog $tagCatalog): void
     {
-        return $this->suggestions;
+        self::$tagCatalog = $tagCatalog;
     }
 
-    public function addSuggestion(Suggestion $suggestion): static
+    /**
+     * The tags and their parents: searching a parent tag finds the books of its sub-tags.
+     *
+     * @return list<string>
+     */
+    public function getTagPaths(): array
     {
-        if (!$this->suggestions->contains($suggestion)) {
-            $this->suggestions->add($suggestion);
-            $suggestion->setBook($this);
-        }
-
-        return $this;
+        return self::$tagCatalog?->paths($this->tags ?? []) ?? array_values($this->tags ?? []);
     }
 
-    public function removeSuggestion(Suggestion $suggestion): static
+    /**
+     * @return list<string> see TagCatalog::marks()
+     */
+    public function getTagMarks(): array
     {
-        // set the owning side to null (unless already changed)
-        $this->suggestions->removeElement($suggestion);
+        return self::$tagCatalog?->marks($this->tags ?? []) ?? [];
+    }
 
-        return $this;
+    /**
+     * What the search embedding is computed from (similar books, semantic search): the tags and the summary, not the
+     * names nor the volume titles ("T03"), which would make similar books "same author" or "same volume number".
+     */
+    public function getEmbeddingSource(): ?string
+    {
+        $source = trim(implode(' ', $this->tags ?? []).' '.($this->summary ?? ''));
+
+        return $source === '' ? null : $source;
+    }
+
+    /**
+     * @return list<string> ids of the kinds of the book's tags (see TagCatalog::kindIds())
+     */
+    public function getTagKinds(): array
+    {
+        return self::$tagCatalog?->kindIds($this->tags ?? []) ?? [];
     }
 }

@@ -1,0 +1,28 @@
+{# Author or series matching the search on the results page: `hit` from GroupSearch #}
+{% set isSerie = hit.type == 'series' %}
+{% set url = isSerie ? path('app_serie_detail', {name: hit.name}) : path('app_author_detail', {name: hit.name}) %}
+{% set active = hit.name in (filters[hit.field] ?? []) %}
+<div data-search-group-card class="flex items-center gap-3 rounded-xl border bg-card p-2.5 transition-colors {{ active ? 'border-primary/50 bg-primary/5' : 'hover:bg-muted/50' }}">
+    {% if hit.cover %}
+        <img class="shrink-0 object-cover shadow-sm {{ isSerie ? 'h-14 w-10 rounded-md' : 'size-12 rounded-full' }}" src="{{ asset('covers/' ~ hit.cover)|imagine_filter('thumb') }}" alt="" loading="lazy">
+    {% else %}
+        <span class="flex size-12 shrink-0 items-center justify-center bg-muted text-muted-foreground {{ isSerie ? 'rounded-md' : 'rounded-full' }}">
+            <twig:ux:icon name="{{ isSerie ? 'lucide:layers' : 'lucide:user' }}" class="size-5" />
+        </span>
+    {% endif %}
+    <div class="flex min-w-0 flex-1 flex-col">
+        <a href="{{ url }}" class="truncate text-sm font-medium hover:underline [&_mark]:bg-transparent [&_mark]:text-primary">{{ hit.nameHtml|raw }}</a>
+        <span class="text-xs text-muted-foreground">
+            {{ 'search.palette.book-count'|trans({count: hit.bookCount}) }}{% if hit.booksFinished %} · {{ 'search.palette.read-count'|trans({count: hit.booksFinished}) }}{% endif %}
+        </span>
+        {% if hit.related is not empty %}<span class="truncate text-xs text-muted-foreground">{{ hit.related|slice(0, 3)|join(', ') }}</span>{% endif %}
+    </div>
+    <twig:Button variant="{{ active ? 'default' : 'ghost' }}" size="icon-sm"
+                 title="{{ 'search.palette.add-filter'|trans }}" aria-label="{{ 'search.palette.add-filter'|trans }}" aria-pressed="{{ active ? 'true' : 'false' }}"
+                 data-action="live#action"
+                 data-live-action-param="toggleFilter"
+                 data-live-field-param="{{ hit.field }}"
+                 data-live-value-param="{{ hit.name }}">
+        <twig:ux:icon name="lucide:funnel" />
+    </twig:Button>
+</div>

@@ -3,7 +3,7 @@
 namespace App\Twig\Components;
 
 use App\Entity\Book;
-use App\Enum\AgeCategory;
+use App\Service\Search\BookBulkIndexer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -38,7 +38,7 @@ class InlineEditMultiple extends AbstractController
 
     public ?string $flashMessage = null;
 
-    public function __construct(private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly EntityManagerInterface $entityManager, private readonly BookBulkIndexer $bulkIndexer)
     {
     }
 
@@ -55,27 +55,18 @@ class InlineEditMultiple extends AbstractController
     #[LiveListener('submit')]
     public function save(): void
     {
-        foreach ($this->books as $book) {
-            switch ($this->field) {
-                case 'authors':
-                    $book->setAuthors($this->fieldValue);
-                    break;
-                case 'tags':
-                    $book->setTags($this->fieldValue);
-                    break;
-                case 'serie':
-                    $book->setSerie(implode(',', $this->fieldValue));
-                    break;
-                case 'ageCategory':
-                    $value = reset($this->fieldValue);
-                    $book->setAgeCategory(AgeCategory::tryFrom((int) $value));
-
-                    break;
-                default:
-                    throw new \RuntimeException('Field not implemented for multiple edition');
+        // The books are indexed by batches, not one request each
+        $this->bulkIndexer->deferred(function (): void {
+            foreach ($this->books as $book) {
+                match ($this->field) {
+                    'authors' => $book->setAuthors($this->fieldValue),
+                    'tags' => $book->setTags($this->fieldValue),
+                    'serie' => $book->setSerie(implode(',', $this->fieldValue)),
+                    default => throw new \RuntimeException('Field not implemented for multiple edition'),
+                };
             }
-        }
-        $this->entityManager->flush();
+            $this->entityManager->flush();
+        });
         $this->dispatchBrowserEvent('manager:flush');
         $this->isEditing = false;
         $this->flashMessage = 'books updated!';

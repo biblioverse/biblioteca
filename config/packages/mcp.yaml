@@ -1,0 +1,17 @@
+mcp:
+    servers:
+        default:
+            name: biblioteca
+            description: 'Biblioteca ebook library'
+            instructions: |
+                The ebook library of the user. Search it, read what is known about books (metadata and sources such as the
+                publisher description and the beginning of the text), and update summaries, tags, authors and series.
+                Write from what get_book returns (the book file's description and opening text) or from a web search for this
+                exact book, not from memory; skip a book rather than guess.
+                Verified books were checked by a librarian: only change them when the user asks.
+            registry: 'App\Mcp\'
+            http:
+                path: /mcp
+                # Every request needs a token (Authorization: Bearer, created on the profile page), so the
+                # DNS-rebinding protection, which only allows localhost, would just block remote clients
+                allowed_hosts: false

@@ -1,37 +1,38 @@
-{% extends 'base.html.twig' %}
+{% extends 'ui/base.html.twig' %}
 
 {% block title %}{{ "kobo.logs.title"|trans }}{% endblock %}
 
 {% block body %}
-    <table class="table table-bordered table-striped table-hover table-responsive">
-        <thead>
-            <tr>
-                <th>{{ "kobo.logs.date"|trans }}</th>
-                <th>{{ "kobo.logs.device"|trans }}</th>
-                <th>{{ "kobo.logs.channel"|trans }}</th>
-                <th>{{ "kobo.logs.message"|trans }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for record in records %}
-            <tr style="font-size: 0.8em">
-                <td>
-                    {{ record.datetime|date('d.m.Y') }}&nbsp;{{ record.datetime|date('H:i:s') }}
-                </td>
-                <td>
-                    {{ record.extra.kobo|default('unkown') }}
-                </td>
-                <td>
-                   {{ record.channel }}
-                </td>
-                <td>
-                    <details>
-                        <summary style="max-width: 100%;">{{ record.message }}</summary>
-                        <pre class="text-bg-primary">{{ record.context|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
-                    </details>
-                </td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    {% if truncated %}
+        <p class="text-sm text-muted-foreground" id="kobo-logs-limit">{{ 'kobo.logs.latest'|trans({shown: records|length}) }}</p>
+    {% endif %}
+    <div class="overflow-x-auto rounded-xl border bg-card">
+        <table class="w-full text-xs">
+            <thead class="border-b bg-muted/50 text-muted-foreground">
+                <tr>
+                    <th class="px-3 py-2 text-start font-medium whitespace-nowrap">{{ "kobo.logs.date"|trans }}</th>
+                    <th class="px-3 py-2 text-start font-medium">{{ "kobo.logs.device"|trans }}</th>
+                    <th class="px-3 py-2 text-start font-medium">{{ "kobo.logs.channel"|trans }}</th>
+                    <th class="px-3 py-2 text-start font-medium">{{ "kobo.logs.message"|trans }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for record in records %}
+                    <tr class="align-top">
+                        <td class="px-3 py-2 font-mono whitespace-nowrap tabular-nums text-muted-foreground">{{ record.datetime|date('d.m.Y H:i:s') }}</td>
+                        <td class="px-3 py-2">{{ record.extra.kobo|default('unknown') }}</td>
+                        <td class="px-3 py-2"><twig:Badge variant="outline">{{ record.channel }}</twig:Badge></td>
+                        <td class="w-full px-3 py-2">
+                            <details>
+                                <summary class="cursor-pointer break-all">{{ record.message }}</summary>
+                                <pre class="mt-2 max-h-96 overflow-auto rounded-md bg-muted p-3">{{ record.context|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
+                            </details>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="px-3 py-6 text-center text-muted-foreground">—</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}

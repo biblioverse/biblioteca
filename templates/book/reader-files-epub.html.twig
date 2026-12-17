@@ -1,7 +1,7 @@
-{% extends themedTemplate('bare.html.twig') %}
-{% set isDark = isDark|default(false) %}
+{# EPUB reader: assets/ReadEbook.vue (foliate-js through vue-book-reader) #}
+{% extends 'ui/bare.html.twig' %}
 
-{% block title %}{{ book.authors|first }} {% if book.serie is not null %}> {{ book.serie }} #{{ book.serieIndex }} {% endif %}> {{ book.title }}{% endblock %}
+{% block title %}{{ book.displayTitle }}{% endblock %}
 {% block javascripts %}
     {{ encore_entry_script_tags('read-ebook') }}
     {{ parent() }}
@@ -13,37 +13,38 @@
 {% endblock %}
 
 {% block content %}
-    <div id="vue-book-reader" class="vue-book-reader"
+    {% set labels = {
+        back: 'reader.back'|trans,
+        contents: 'reader.contents'|trans,
+        settings: 'reader.settings'|trans,
+        loading: 'book.loading-book'|trans,
+        error: 'reader.error'|trans,
+        download: 'book.download'|trans,
+        previous: 'reader.previous'|trans,
+        next: 'reader.next'|trans,
+        progress: 'reader.progress'|trans,
+        readNext: next ? 'reader.read-next'|trans({title: next.displayTitle}) : '',
+        textSize: 'reader.text-size'|trans,
+        spacing: 'reader.spacing'|trans,
+        font: 'reader.font'|trans,
+        fonts: {book: 'reader.fonts.book'|trans, serif: 'reader.fonts.serif'|trans, sans: 'reader.fonts.sans'|trans},
+        theme: 'reader.theme'|trans,
+        themes: {auto: 'reader.themes.auto'|trans, light: 'reader.themes.light'|trans, sepia: 'reader.themes.sepia'|trans, dark: 'reader.themes.dark'|trans},
+        width: 'reader.width'|trans,
+        widths: {narrow: 'reader.widths.narrow'|trans, wide: 'reader.widths.wide'|trans},
+    } %}
+    <div id="vue-book-reader"
          data-progression-url="{{ app.request.pathInfo }}"
-         data-percent="{{ percent??'undefined' }}"
+         data-percent="{{ percent ?? '' }}"
          data-file="{{ file }}"
-         data-css="{{ block('readercss')|e('html_attr') }}"
-         data-background-color="{{ isDark ? '#000' : '#fff' }}"
-         data-back-url="{{ backUrl }}">
-        <a href="{{ file }}">{{ "book.loading-book"|trans }}</a>
+         data-back-url="{{ backUrl }}"
+         data-title="{{ book.displayTitle }}"
+         data-subtitle="{{ book.authors|join(', ') }}{% if book.serie and not book.hasVolumeOnlyTitle %} · {{ book.serie }}{% if book.serieIndex %} #{{ book.serieIndex }}{% endif %}{% endif %}"
+         data-book-id="{{ book.id }}"
+         data-next-url="{{ next ? path('app_book_read', {book: next.id, slug: next.slug}) : '' }}"
+         data-labels="{{ labels|json_encode }}">
+        <a href="{{ file }}" class="flex min-h-svh items-center justify-center gap-2 text-sm text-muted-foreground">
+            <span class="inline-block size-4 animate-spin rounded-full border-2 border-current border-e-transparent"></span>{{ "book.loading-book"|trans }}
+        </a>
     </div>
-{% endblock %}
-
-{% block readercss %}
-    {% if isDark %}
-        {# This css is injected to the vue-book-reader component, in a shadow root, so it's not possible to use --vars. #}
-        html {
-            background: #000;
-            color: #fff;
-        }
-        a {
-            color: #24599d;
-        }
-
-        a:hover {
-            color: #FFFFFF;
-        }
-
-        h1,h2,h3,h4,h5,h6,h7,h8,h9,h10 {
-            color: #fff !important;
-        }
-        p, pre, blockquote, code {
-            color: #fff !important;
-        }
-    {% endif %}
 {% endblock %}
