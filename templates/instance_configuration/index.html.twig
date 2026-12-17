@@ -3,6 +3,34 @@
 {% block title %}{{ "instance-configuration.title"|trans }}{% endblock %}
 
 {% block body %}
+    {# Pause the search index updates for a lot of work on books #}
+    <twig:Card data-search-index-switch>
+        <twig:Card:Header>
+            <twig:Card:Title>{{ 'search-index.title'|trans }}</twig:Card:Title>
+            <twig:Card:Description>{{ 'search-index.help'|trans({command: populateCommand}) }}</twig:Card:Description>
+        </twig:Card:Header>
+        <twig:Card:Content class="flex flex-wrap items-center gap-3">
+            {% if not hasEmbedding and not indexPaused %}
+                <p class="text-sm text-muted-foreground" data-search-index-none>{{ 'search-index.no-embedding'|trans }}</p>
+            {% else %}
+            {% if indexPaused %}
+                <twig:Badge variant="destructive">{{ 'search-index.state-paused'|trans }}</twig:Badge>
+            {% elseif indexStale %}
+                <twig:Badge variant="outline">{{ 'search-index.state-stale'|trans }}</twig:Badge>
+            {% else %}
+                <twig:Badge variant="secondary">{{ 'search-index.state-on'|trans }}</twig:Badge>
+            {% endif %}
+            <form method="post" action="{{ path('app_instance_configuration_search_index') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('search_index') }}">
+                <input type="hidden" name="action" value="{{ indexPaused ? 'resume' : 'pause' }}">
+                <twig:Button type="submit" size="sm" variant="{{ indexPaused ? 'default' : 'outline' }}" data-search-index-toggle>
+                    {{ (indexPaused ? 'search-index.resume' : 'search-index.pause')|trans }}
+                </twig:Button>
+            </form>
+            {% endif %}
+        </twig:Card:Content>
+    </twig:Card>
+
     <div class="overflow-hidden rounded-xl border bg-card">
         <table class="w-full text-sm">
             <thead class="border-b bg-muted/50 text-xs text-muted-foreground">

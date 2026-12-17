@@ -154,6 +154,15 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $embedModel = $_ENV['TYPESENSE_EMBED_MODEL'] ?? $_SERVER['TYPESENSE_EMBED_MODEL'] ?? getenv('TYPESENSE_EMBED_MODEL') ?: null;
 
     if ($embedModel) {
+        // What the embedding is computed from: the tags and the summary. Left out of the updates while an admin paused
+        // the embeddings (EmbeddingPause): Typesense then keeps the embedding it has.
+        $config['collections']['books']['mapping']['fields']['embedding_source'] = [
+            'name' => 'embedding_source',
+            'type' => 'string',
+            'optional' => true,
+            'index' => false,
+            'entity_attribute' => 'embeddingSource',
+        ];
         $config['collections']['books']['mapping']['fields']['embedding'] = [
             'name' => 'embedding',
             'type' => 'float[]',
@@ -162,7 +171,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'numDim' => '%TYPESENSE_EMBED_NUM_DIM%',
             'embed' => [
                 // Content only: names and volume titles ("T03") would make similar books "same author" or "same volume number"
-                'from' => ['tags', 'summary'],
+                'from' => ['embedding_source'],
                 'model_config' => [
                     'model_name' => '%TYPESENSE_EMBED_MODEL%',
                     'api_key' => '%TYPESENSE_EMBED_KEY%',

@@ -720,6 +720,17 @@ class Book
     }
 
     /**
+     * What the search embedding is computed from (similar books, semantic search): the tags and the summary, not the
+     * names nor the volume titles ("T03"), which would make similar books "same author" or "same volume number".
+     */
+    public function getEmbeddingSource(): ?string
+    {
+        $source = trim(implode(' ', $this->tags ?? []).' '.($this->summary ?? ''));
+
+        return $source === '' ? null : $source;
+    }
+
+    /**
      * @return list<string> ids of the kinds of the book's tags (see TagCatalog::kindIds())
      */
     public function getTagKinds(): array

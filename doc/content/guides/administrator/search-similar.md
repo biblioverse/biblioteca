@@ -38,3 +38,20 @@ To disable this feature, for example in low memory environment, just provide an 
 ```
 TYPESENSE_EMBED_MODEL=''
 ```
+
+## Pausing the embeddings during a lot of work
+
+Every change to a book's tags or summary computes its embedding again. Before a big cleanup (re-tagging the library,
+writing summaries with an AI client…), pause the embeddings on the **Instance configuration** page:
+
+- Books are still indexed at every change: searches and filters stay up to date.
+- Their embedding is not computed again: semantic search and similar books use the former one.
+- A red banner on every page reminds administrators that the embeddings are paused, with a button to resume them.
+
+When you are done, resume them and run the full indexation once:
+
+```
+bin/console biblioverse:typesense:populate
+```
+
+Until it has run, an amber banner reminds you that some embeddings are out of date.

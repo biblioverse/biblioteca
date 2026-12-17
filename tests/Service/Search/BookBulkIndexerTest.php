@@ -6,6 +6,7 @@ namespace App\Tests\Service\Search;
 
 use App\Entity\Book;
 use App\Service\Search\BookBulkIndexer;
+use App\Service\Search\EmbeddingPause;
 use Biblioverse\TypesenseBundle\Client\ClientInterface;
 use Biblioverse\TypesenseBundle\EventSubscriber\IndexCollectionSubscriber;
 use Biblioverse\TypesenseBundle\Mapper\Entity\Identifier\EntityIdentifierInterface;
@@ -60,6 +61,7 @@ class BookBulkIndexerTest extends KernelTestCase
             $client,
             new NullLogger(),
             true,
+            $this->service(EmbeddingPause::class),
         );
         $em = $this->em();
         $em->getEventManager()->addEventListener(Events::onFlush, $indexer);
