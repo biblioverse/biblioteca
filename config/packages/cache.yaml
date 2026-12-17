@@ -19,3 +19,17 @@ framework:
             context_pool:
                 adapter: cache.adapter.filesystem
 
+            # Authors, series, tags and publishers with their book counts, per reader (BookGroupsCache)
+            book_groups.cache:
+                adapter: cache.adapter.filesystem
+                tags: true
+                default_lifetime: 86400
+
+when@test:
+    framework:
+        cache:
+            pools:
+                # Tests change books directly in the database: nothing kept from one request to the next
+                book_groups.cache:
+                    adapter: cache.adapter.array
+                    tags: true
