@@ -20,6 +20,7 @@ use App\Mcp\Tool\MergeTagsTool;
 use App\Mcp\Tool\OrganizeTagsTool;
 use App\Mcp\Tool\RemoveTagsTool;
 use App\Mcp\Tool\SearchBooksTool;
+use App\Mcp\Tool\SetVerifiedTool;
 use App\Mcp\Tool\UpdateMetadataTool;
 use App\Mcp\Tool\UpdateSummaryTool;
 use App\Mcp\Tool\UpdateTagsTool;
@@ -56,6 +57,7 @@ class McpToolsTest extends KernelTestCase
         $book->setAuthors(['Homer']);
         $book->setSerie(null);
         $book->setSerieIndex(null);
+        $book->setVerified(false);
         $em = $this->service(EntityManagerInterface::class);
         $em->flush();
         // Merges remember the spellings they replace: forget them, the next tests merge again
@@ -257,6 +259,32 @@ class McpToolsTest extends KernelTestCase
         self::assertSame(1, $result['book_count']);
         self::assertSame('Mcp Greek epics', $this->odyssey()->getSerie());
         self::assertEqualsWithDelta(2.0, $this->odyssey()->getSerieIndex(), 0.001);
+    }
+
+    public function testVerifyBooks(): void
+    {
+        $id = (int) $this->odyssey()->getId();
+        $ids = function (): array {
+            $books = ($this->service(ListBooksNeedingWorkTool::class))('not_verified', 100)['books'];
+            self::assertIsArray($books);
+
+            return array_column($books, 'id');
+        };
+        self::assertContains($id, $ids());
+
+        $result = ($this->service(SetVerifiedTool::class))([$id, 999999]);
+        self::assertSame([['id' => $id, 'title' => 'The Odyssey']], $result['changed']);
+        self::assertSame([999999], $result['not_found']);
+        self::assertTrue($this->odyssey()->isVerified());
+        self::assertNotContains($id, $ids());
+        self::assertSame([$id], ($this->service(SetVerifiedTool::class))([$id])['unchanged']);
+
+        // Readers can't
+        $user = $this->service(UserRepository::class)->findOneBy(['username' => UserFixture::CHILD_USERNAME]);
+        self::assertInstanceOf(User::class, $user);
+        $this->service(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'mcp', $user->getRoles()));
+        $this->expectExceptionMessage('Only an administrator');
+        ($this->service(SetVerifiedTool::class))([$id], false);
     }
 
     public function testLibraryWideChangesAreForAdmins(): void

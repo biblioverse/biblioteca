@@ -28,7 +28,8 @@ exposed over HTTPS.
 |---|---|
 | `search_books` | Search by text (titles, authors, series, tags, summaries) and filter by author, series, tag or reading status |
 | `get_book` | Metadata, problems of the current summary, the language to write in, and what the **book file** says: the publisher description, subjects, ISBN and the opening text. Clients that can search the web are told to use it (with the ISBN) when the file says too little |
-| `list_books_needing_work` | Books with a missing or problematic summary, without tags, or whose tags break the rules of their kinds (`tag_issues`) |
+| `list_books_needing_work` | Books with a missing or problematic summary, without tags, whose tags break the rules of their kinds (`tag_issues`), or not verified yet (`not_verified`) |
+| `set_verified` | Mark books as verified once their metadata is checked, or as not verified again; up to 100 at once (administrators) |
 | `list_tags` | The tags of the library, most used first, with their kind and parent tag; filter on a kind (`none`: the tags to sort) |
 | `list_tag_kinds` | The kinds of tags (genre, place, audience…) and their rules |
 | `organize_tags` | Give tags a kind and nest them under a parent tag (administrators) |
