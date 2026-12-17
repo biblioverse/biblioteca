@@ -33,8 +33,12 @@ final readonly class McpTokenHandler implements AccessTokenHandlerInterface
             throw new BadCredentialsException('Invalid credentials.');
         }
 
-        $token->touch($now);
-        $this->entityManager->flush();
+        // Clients call many tools in a row: the last use only needs to be roughly right, no need to write it every time
+        $lastUsed = $token->getLastUsedAt();
+        if (!$lastUsed instanceof \DateTimeImmutable || $lastUsed < $now->modify('-1 minute')) {
+            $token->touch($now);
+            $this->entityManager->flush();
+        }
 
         return new UserBadge($token->getUser()->getUserIdentifier());
     }
