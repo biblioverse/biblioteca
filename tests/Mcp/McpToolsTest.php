@@ -60,6 +60,8 @@ class McpToolsTest extends KernelTestCase
         $book->setVerified(false);
         $em = $this->service(EntityManagerInterface::class);
         $em->flush();
+        // A title change makes a new slug: the smoke test opens the fixture's URL
+        $em->createQueryBuilder()->update(Book::class, 'b')->set('b.slug', ':slug')->where('b.id = :id')->setParameter('slug', 'the-odyssey')->setParameter('id', $book->getId())->getQuery()->execute();
         // Merges remember the spellings they replace: forget them, the next tests merge again
         $em->createQueryBuilder()->delete(AuthorAlias::class, 'a')->getQuery()->execute();
         $this->service(AuthorAliases::class)->reset();
