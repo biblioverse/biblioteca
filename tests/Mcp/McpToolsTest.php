@@ -198,6 +198,17 @@ class McpToolsTest extends KernelTestCase
         ($this->service(UpdateMetadataTool::class))($id, serie: '');
         self::assertNull($this->odyssey()->getSerie());
 
+        $result = ($this->service(UpdateMetadataTool::class))($id, title: ' The Odysey ');
+        self::assertSame('The Odysey', $result['title']);
+        ($this->service(UpdateMetadataTool::class))($id, title: 'The Odyssey');
+        self::assertSame($id, $this->odyssey()->getId());
+
+        try {
+            ($this->service(UpdateMetadataTool::class))($id, title: ' ');
+            self::fail('An empty title must be refused.');
+        } catch (ToolCallException) {
+        }
+
         $this->expectException(ToolCallException::class);
         ($this->service(UpdateMetadataTool::class))($id);
     }

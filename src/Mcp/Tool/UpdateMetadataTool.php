@@ -28,10 +28,12 @@ class UpdateMetadataTool
      */
     #[McpTool(
         name: 'update_metadata',
-        description: 'Correct the authors or the series of a book, e.g. to harmonize how an author or a series is written across the library. Give only the fields to change. Verified books were checked by a librarian: only change them when asked.',
+        description: 'Correct the title, the authors or the series of a book: typos in a title, or harmonizing how an author or a series is written across the library. Give only the fields to change. Verified books were checked by a librarian: only change them when asked.',
     )]
     public function __invoke(
         int $bookId,
+        #[Schema(description: 'The corrected title, without the series or the authors')]
+        ?string $title = null,
         #[Schema(description: 'Full author names, as they should be written', items: ['type' => 'string'])]
         ?array $authors = null,
         #[Schema(description: 'Series name; an empty string removes the book from its series')]
@@ -43,8 +45,15 @@ class UpdateMetadataTool
         if (!$book instanceof Book) {
             throw new ToolCallException(sprintf('No book with id %d.', $bookId));
         }
-        if ($authors === null && $serie === null && $serieIndex === null) {
-            throw new ToolCallException('Nothing to change: give authors, serie or serieIndex.');
+        if ($title === null && $authors === null && $serie === null && $serieIndex === null) {
+            throw new ToolCallException('Nothing to change: give title, authors, serie or serieIndex.');
+        }
+
+        if ($title !== null) {
+            if (trim($title) === '') {
+                throw new ToolCallException('A book needs a title.');
+            }
+            $book->setTitle($title);
         }
 
         if ($authors !== null) {
