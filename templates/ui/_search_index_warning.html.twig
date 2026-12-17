@@ -2,12 +2,12 @@
 {% set state = is_granted('ROLE_ADMIN') ? search_index_state() : null %}
 {% if state %}
     {% set command = 'bin/console biblioverse:typesense:populate' %}
-    <twig:Alert variant="{{ state == 'paused' ? 'destructive' : 'default' }}" class="{{ state == 'stale' ? 'border-amber-500/50 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200' }}" data-search-index-warning="{{ state }}">
+    <twig:Alert variant="{{ state != 'stale' ? 'destructive' : 'default' }}" class="{{ state == 'stale' ? 'border-amber-500/50 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200' }}" data-search-index-warning="{{ state }}">
         <twig:ux:icon name="lucide:triangle-alert" />
         <twig:Alert:Title>{{ ('search-index.' ~ state ~ '-title')|trans }}</twig:Alert:Title>
         <twig:Alert:Description>
             <p>{{ ('search-index.' ~ state ~ '-help')|trans }} <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">{{ command }}</code></p>
-            {% if state == 'paused' %}
+            {% if state != 'stale' %}
                 <form method="post" action="{{ path('app_instance_configuration_search_index') }}" class="mt-3">
                     <input type="hidden" name="_token" value="{{ csrf_token('search_index') }}">
                     <input type="hidden" name="action" value="resume">

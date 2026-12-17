@@ -21,12 +21,13 @@ class SearchIndexExtension extends AbstractExtension
     }
 
     /**
-     * @return 'paused'|'stale'|null paused by an admin, or resumed but not populated since
+     * @return 'paused'|'outdated'|'stale'|null paused by an admin (but not working: the index predates the embedding
+     *                                          source), or resumed but not populated since
      */
     public function state(): ?string
     {
         return match (true) {
-            $this->pause->isPaused() => 'paused',
+            $this->pause->isPaused() => $this->pause->indexKeepsEmbeddings() ? 'paused' : 'outdated',
             $this->pause->isStale() => 'stale',
             default => null,
         };

@@ -384,6 +384,8 @@ relocation.summary: '{books} livres analysés à {time} : {misplaced} pas là o�
 relocation.title: 'Déplacement'
 search-index.help: 'Pour beaucoup de travail sur les livres : les livres restent indexés et cherchables à chaque modification, mais leur embedding (recherche sémantique, livres similaires) n’est pas recalculé à chaque fois. Quand vous avez fini, reprenez et lancez {command} une fois pour recalculer tous les embeddings.'
 search-index.no-embedding: 'Aucun modèle d’embedding n’est configuré (TYPESENSE_EMBED_MODEL) : rien à mettre en pause.'
+search-index.outdated-help: 'L’index de recherche a été créé avant que la pause existe : il recalcule toujours les embeddings depuis les tags et le résumé, à chaque modification. Lancez une fois sur le serveur (cela recalcule tous les embeddings), la pause fonctionne ensuite :'
+search-index.outdated-title: 'Les embeddings ne sont pas encore en pause'
 search-index.pause: 'Mettre les embeddings en pause'
 search-index.paused-flash: 'Embeddings en pause : les livres restent indexés, leur embedding n’est pas recalculé. Reprenez quand vous avez fini, puis lancez l’indexation complète.'
 search-index.paused-help: 'Les livres restent indexés et cherchables, mais la recherche sémantique et les livres similaires utilisent leur ancien embedding. Quand vous avez fini, reprenez et lancez'

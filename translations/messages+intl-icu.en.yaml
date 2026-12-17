@@ -400,6 +400,8 @@ relocation.summary: '{books} books scanned at {time}: {misplaced} not where the 
 relocation.title: 'Relocation'
 search-index.help: 'For a lot of work on books: books are still indexed and searchable at every change, but their embedding (semantic search, similar books) is not computed again each time. When you are done, resume and run {command} once to compute every embedding.'
 search-index.no-embedding: 'No embedding model is configured (TYPESENSE_EMBED_MODEL): there is nothing to pause.'
+search-index.outdated-help: 'The search index was created before the pause existed: it still computes the embeddings from the tags and the summary, at every change. Run once on the server (it computes every embedding), the pause works from then on:'
+search-index.outdated-title: 'The embeddings are not paused yet'
 search-index.pause: 'Pause the embeddings'
 search-index.paused-flash: 'Embeddings paused: books are still indexed, their embedding is not computed again. Resume when you are done, then run the full indexation.'
 search-index.paused-help: 'Books are still indexed and searchable, but semantic search and similar books use their former embedding. When you are done, resume and run'
