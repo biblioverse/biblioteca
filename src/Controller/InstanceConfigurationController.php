@@ -4,16 +4,47 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\Search\EmbeddingPause;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/configuration')]
 final class InstanceConfigurationController extends AbstractController
 {
-    public function __construct(private readonly ParameterBagInterface $parameterBagInterface)
+    public function __construct(
+        private readonly ParameterBagInterface $parameterBagInterface,
+        private readonly EmbeddingPause $embeddingPause,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    /**
+     * Pauses or resumes the search index updates (a lot of work on books, then one populate).
+     */
+    #[Route('/search-index', name: 'app_instance_configuration_search_index', methods: ['POST'])]
+    public function searchIndex(Request $request): Response
     {
+        if (!$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException();
+        }
+        if (!$this->isCsrfTokenValid('search_index', $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+        if ($request->getPayload()->getString('action') === 'pause') {
+            $this->embeddingPause->pause();
+            $this->addFlash('warning', 'search-index.paused-flash');
+        } else {
+            $this->embeddingPause->resume();
+            $this->addFlash('warning', $this->translator->trans('search-index.resumed-flash', ['command' => 'bin/console '.EmbeddingPause::POPULATE_COMMAND]));
+        }
+
+        $back = $request->headers->get('referer');
+
+        return $back !== null && str_starts_with($back, $request->getSchemeAndHttpHost()) ? $this->redirect($back) : $this->redirectToRoute('app_instance_configuration_index');
     }
 
     #[Route('', name: 'app_instance_configuration_index', methods: ['GET'])]
@@ -54,6 +85,10 @@ final class InstanceConfigurationController extends AbstractController
 
         return $this->render('instance_configuration/index.html.twig', [
             'documentedParams' => $documentedParams,
+            'hasEmbedding' => $this->parameterBagInterface->has('TYPESENSE_EMBED_MODEL') && is_string($model = $this->parameterBagInterface->get('TYPESENSE_EMBED_MODEL')) && trim($model) !== '',
+            'indexPaused' => $this->embeddingPause->isPaused(),
+            'indexStale' => $this->embeddingPause->isStale(),
+            'populateCommand' => 'bin/console '.EmbeddingPause::POPULATE_COMMAND,
         ]);
     }
 }
