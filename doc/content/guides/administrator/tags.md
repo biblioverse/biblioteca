@@ -55,6 +55,8 @@ Click a tag in the tree to open it:
 - **Rename or merge**: changes the tag on every book. Give the name of another tag to merge both; the kept tag keeps
   its kind and sub-tags.
 - **Forget**: removes the tag from the tree (its sub-tags move up); books keep the tag.
+- **Delete**: removes the tag from every book and from the tree, after a confirmation. Also on each row of
+  **To sort**, to get rid of tags you don't want.
 
 **To sort** lists the tags without a kind, the most used first: choose a kind or a parent for many tags at once, then
 save.
