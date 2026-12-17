@@ -35,7 +35,7 @@ exposed over HTTPS.
 | `organize_tags` | Give tags a kind and nest them under a parent tag (administrators) |
 | `update_summary` | Replace the summary. Refused, with the reason, when it is empty, not in the expected language, or reads like a refusal |
 | `update_tags` | Replace the tags; the library's spelling of existing tags is kept, the title, series and authors are never tags, and what still breaks the rules of the kinds is returned |
-| `update_metadata` | Correct the authors or the series of a book |
+| `update_metadata` | Correct the title (typos), the authors or the series of a book |
 | `merge_tags` | Replace some tags with another one on every book: synonyms, translations, typos, renames |
 | `remove_tags` | Remove tags from every book |
 | `list_authors` | The authors of the library, sorted by name, with their number of books |
