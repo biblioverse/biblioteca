@@ -99,6 +99,10 @@ Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. 
 
 Users must be able to report errors: the error page (`templates/bundles/TwigBundle/Exception/error.html.twig`) shows the message, also of server errors, and a reference (`ErrorHandling/ErrorReference`, also added to the log records of the request as `error_reference`) with a "copy the details" button. XHR requests waiting for JSON get `{error, reference}`. Controllers that `fetch()` use `assets/error-report.js` (`responseError()`, `showError()`: a toast that stays) instead of failing silently.
 
+### Caches
+
+`BookRepository::getAll{Authors,Series,Tags,Publishers}()` (counts over every book, per reader) are cached in the `book_groups.cache` pool (`EventListener/BookGroupsCache`, array adapter in tests): flushes changing a book's authors, series, tags or publisher clear them all, interaction changes clear the reader's. Writes that bypass Doctrine's unit of work (DQL `update`/`delete`) must call `BookGroupsCache::clear()`.
+
 ### Config values
 
 `App\Config\ConfigValue` reads `InstanceConfiguration` (DB-stored settings) with env-var fallback. Many parameters in `config/services.yaml` follow the `env(FOO)` default pattern — check there before adding new env vars.

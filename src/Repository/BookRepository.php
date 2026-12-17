@@ -7,6 +7,7 @@ use App\Entity\KoboDevice;
 use App\Entity\User;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
+use App\EventListener\BookGroupsCache;
 use App\Kobo\SyncToken\SyncTokenInterface;
 use App\Security\BookAccess;
 use App\Service\ShelfManager;
@@ -33,8 +34,21 @@ class BookRepository extends ServiceEntityRepository
         private readonly ShelfManager $shelfManager,
         private readonly LoggerInterface $koboSyncLogger,
         private readonly BookAccess $bookAccess,
+        private readonly BookGroupsCache $groupsCache,
     ) {
         parent::__construct($registry, Book::class);
+    }
+
+    /**
+     * @param callable(): array<GroupType> $compute
+     *
+     * @return GroupType[]
+     */
+    private function cachedGroups(string $group, callable $compute): array
+    {
+        $user = $this->security->getUser();
+
+        return $this->groupsCache->get($group, $user instanceof User ? $user->getId() : null, $compute);
     }
 
     public function getAllBooksQueryBuilder(): QueryBuilder
@@ -285,20 +299,22 @@ class BookRepository extends ServiceEntityRepository
      */
     public function getAllSeries(): array
     {
-        $result = $this->createQueryBuilder('serie')
-            ->select('serie.serie as item')
-            ->addSelect('COUNT(serie.id) as bookCount')
-            ->addSelect('MAX(serie.serieIndex) as lastBookIndex')
-            ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished')
-            ->setParameter('finished', ReadStatus::Finished)
-            ->where('serie.serie IS NOT NULL')
-            ->leftJoin('serie.bookInteractions', 'bookInteraction', 'WITH', '(bookInteraction.readStatus = :finished or bookInteraction.readingList=:ignored) and bookInteraction.user= :user')
-            ->setParameter('ignored', ReadingList::Ignored)
-            ->setParameter('user', $this->security->getUser())
-            ->addGroupBy('serie.serie')->getQuery();
+        return $this->cachedGroups('series', function (): array {
+            $result = $this->createQueryBuilder('serie')
+                ->select('serie.serie as item')
+                ->addSelect('COUNT(serie.id) as bookCount')
+                ->addSelect('MAX(serie.serieIndex) as lastBookIndex')
+                ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished')
+                ->setParameter('finished', ReadStatus::Finished)
+                ->where('serie.serie IS NOT NULL')
+                ->leftJoin('serie.bookInteractions', 'bookInteraction', 'WITH', '(bookInteraction.readStatus = :finished or bookInteraction.readingList=:ignored) and bookInteraction.user= :user')
+                ->setParameter('ignored', ReadingList::Ignored)
+                ->setParameter('user', $this->security->getUser())
+                ->addGroupBy('serie.serie')->getQuery();
 
-        // @phpstan-ignore-next-line
-        return $this->convertResults($result->getResult());
+            // @phpstan-ignore-next-line
+            return $this->convertResults($result->getResult());
+        });
     }
 
     public function getIncompleteSeries(): Query
@@ -341,17 +357,19 @@ class BookRepository extends ServiceEntityRepository
      */
     public function getAllPublishers(): array
     {
-        $qb = $this->createQueryBuilder('publisher')
-            ->select('publisher.publisher as item')
-            ->addSelect('COUNT(publisher.id) as bookCount')
-            ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished')
-            ->where('publisher.publisher IS NOT NULL');
-        $qb = $this->joinInteractions($qb, 'publisher');
+        return $this->cachedGroups('publishers', function (): array {
+            $qb = $this->createQueryBuilder('publisher')
+                ->select('publisher.publisher as item')
+                ->addSelect('COUNT(publisher.id) as bookCount')
+                ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished')
+                ->where('publisher.publisher IS NOT NULL');
+            $qb = $this->joinInteractions($qb, 'publisher');
 
-        $results = $qb->addGroupBy('publisher.publisher')->getQuery();
+            $results = $qb->addGroupBy('publisher.publisher')->getQuery();
 
-        // @phpstan-ignore-next-line
-        return $this->convertResults($results->getResult());
+            // @phpstan-ignore-next-line
+            return $this->convertResults($results->getResult());
+        });
     }
 
     private function joinInteractions(QueryBuilder $qb, string $alias = 'book'): QueryBuilder
@@ -368,16 +386,18 @@ class BookRepository extends ServiceEntityRepository
      */
     public function getAllAuthors(): array
     {
-        $qb = $this->createQueryBuilder('author')
-            ->select('author.authors as item')
-            ->addSelect('COUNT(author.id) as bookCount')
-            ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished');
-        $qb = $this->joinInteractions($qb, 'author');
+        return $this->cachedGroups('authors', function (): array {
+            $qb = $this->createQueryBuilder('author')
+                ->select('author.authors as item')
+                ->addSelect('COUNT(author.id) as bookCount')
+                ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished');
+            $qb = $this->joinInteractions($qb, 'author');
 
-        $qb->addGroupBy('author.authors');
+            $qb->addGroupBy('author.authors');
 
-        // @phpstan-ignore-next-line
-        return $this->convertResults($qb->getQuery()->getResult());
+            // @phpstan-ignore-next-line
+            return $this->convertResults($qb->getQuery()->getResult());
+        });
     }
 
     /**
@@ -385,16 +405,18 @@ class BookRepository extends ServiceEntityRepository
      */
     public function getAllTags(): array
     {
-        $qb = $this->createQueryBuilder('tag')
-            ->select('tag.tags as item')
-            ->addSelect('COUNT(tag.id) as bookCount')
-            ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished');
-        $qb = $this->joinInteractions($qb, 'tag');
+        return $this->cachedGroups('tags', function (): array {
+            $qb = $this->createQueryBuilder('tag')
+                ->select('tag.tags as item')
+                ->addSelect('COUNT(tag.id) as bookCount')
+                ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished');
+            $qb = $this->joinInteractions($qb, 'tag');
 
-        $qb->addGroupBy('tag.tags');
+            $qb->addGroupBy('tag.tags');
 
-        // @phpstan-ignore-next-line
-        return $this->convertResults($qb->getQuery()->getResult());
+            // @phpstan-ignore-next-line
+            return $this->convertResults($qb->getQuery()->getResult());
+        });
     }
 
     /**
@@ -682,6 +704,8 @@ class BookRepository extends ServiceEntityRepository
             ->where('b.title = :title')
             ->setParameter('title', $title)
             ->getQuery()->execute();
+        // A DQL delete is not seen by the cache's Doctrine listener
+        $this->groupsCache->clear();
 
         return $result;
     }
