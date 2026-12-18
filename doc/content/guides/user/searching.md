@@ -13,7 +13,7 @@ This is mostly useful when you know what you are looking for and want to find it
 
 ## Filtering
 In the search bar, you can click on advanced filters, which will allow you to write a typesense filter query.
-The documentation for filtering typesense queries can be found here: https://typesense.org/docs/27.1/api/search.html#filter-parameters
+The documentation for filtering typesense queries can be found here: https://typesense.org/docs/30.2/api/search.html#filter-parameters
 
 If AI features are enabled, you can also write a natural language query and ask AI to convert it to filters by clicking the magic wand button:
 
