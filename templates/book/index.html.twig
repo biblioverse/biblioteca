@@ -290,6 +290,23 @@
         </div>
         {% endif %}
 
+        {% if byAuthors is not empty %}
+            <div class="Card">
+                <div class="Card__title">
+                    <h5 class="Heading">{{ "book.by-same-authors"|trans({count: book.authors|length}) }}</h5>
+                </div>
+                <div class="Card__content">
+                    <div class="bookGrid">
+                        {% for indexBook in byAuthors %}
+                            <div class="bookGrid__item">
+                                {% include themedTemplate('book/_teaser.html.twig') with {book:indexBook} %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
         {% if similar is not empty %}
 
             <div class="Card">
