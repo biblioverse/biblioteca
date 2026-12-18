@@ -22,6 +22,19 @@ docker-compose up -d
 docker compose exec biblioteca bin/console doctrine:migration:migrate --no-interaction
 ```
 
+### Upgrade typesense (if needed)
+
+When the `typesense/typesense` image version changes (for example from `29.1` to `30.2`), update it in your `docker-compose.yml` and recreate the container. The existing index in the `searchdata` volume is migrated automatically on startup, no reindex is required.
+
+```bash
+docker compose pull typesense
+docker compose up -d typesense
+```
+
+{{< callout type="warning" >}}
+Back up the `searchdata` volume before upgrading: typesense only supports downgrading to versions above `v27`.
+{{< /callout >}}
+
 ### Update the typesense schema (if needed)
 
 ```bash
