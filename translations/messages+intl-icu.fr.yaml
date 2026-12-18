@@ -86,6 +86,7 @@ book.book-path: 'Chemin du livre'
 book.book: livre
 book.books-in-consume-folder: 'Livre dans le dossier consume'
 book.books_placed_in_public_books_consume_folder_will_be_listed_here: 'Les livres placés dans le dossier consume seront listés ici'
+book.by-same-authors: '{count, plural, one {Du même auteur} other {Des mêmes auteurs}}'
 book.consume-books: 'Consommer les livres'
 book.delete-book: 'Supprimer le livre'
 book.download: Télécharger

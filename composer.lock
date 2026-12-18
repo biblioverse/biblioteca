@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7bef45c6e9b47901afa2c0f6da4cefd3",
+    "content-hash": "0352ef5bfc009d4a1f7062953dfa4bde",
     "packages": [
         {
             "name": "beberlei/doctrineextensions",
@@ -120,20 +120,20 @@
         },
         {
             "name": "biblioverse/typesense-bundle",
-            "version": "v0.1.0",
+            "version": "dev-multisearch",
             "source": {
                 "type": "git",
                 "url": "https://github.com/biblioverse/TypesenseBundle.git",
-                "reference": "11ba0b3df2ee93a846dfb3abe3eb90a8df6a7aca"
+                "reference": "b6f69ce13a0f32f66e434e239bbf3eb21ecc9135"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/biblioverse/TypesenseBundle/zipball/11ba0b3df2ee93a846dfb3abe3eb90a8df6a7aca",
-                "reference": "11ba0b3df2ee93a846dfb3abe3eb90a8df6a7aca",
+                "url": "https://api.github.com/repos/biblioverse/TypesenseBundle/zipball/b6f69ce13a0f32f66e434e239bbf3eb21ecc9135",
+                "reference": "b6f69ce13a0f32f66e434e239bbf3eb21ecc9135",
                 "shasum": ""
             },
             "require": {
-                "php": ">=8.2",
+                "php": ">=8.3",
                 "php-http/discovery": "^1.20",
                 "psr/http-client": "^1.0",
                 "psr/http-client-implementation": "1.0",
@@ -145,7 +145,7 @@
                 "symfony/property-access": "^7.2 || ^8.0",
                 "symfony/service-contracts": "^3.5",
                 "symfony/var-exporter": "^7.2 || ^8.0",
-                "typesense/typesense-php": "^4.9|^5.0"
+                "typesense/typesense-php": "^5.0|^6.0"
             },
             "conflict": {
                 "php-http/httplug": "<1.5"
@@ -159,8 +159,8 @@
                 "phpstan/phpstan": "^2.1.2",
                 "phpstan/phpstan-phpunit": "^2.0",
                 "phpstan/phpstan-symfony": "^2.0",
-                "phpunit/phpunit": "^11.5|^12.0",
-                "rector/rector": "^2.0.8",
+                "phpunit/phpunit": "^12.0|^13.0",
+                "rector/rector": "^2.1.7",
                 "symfony/console": "^7.2 || ^8.0",
                 "symfony/dotenv": "^7.2 || ^8.0",
                 "symfony/phpunit-bridge": "^7.2 || ^8.0",
@@ -234,10 +234,10 @@
             },
             "description": "This bundle provides integration with Typesense in Symfony",
             "support": {
-                "source": "https://github.com/biblioverse/TypesenseBundle/tree/v0.1.0",
+                "source": "https://github.com/biblioverse/TypesenseBundle/tree/multisearch",
                 "issues": "https://github.com/biblioverse/TypesenseBundle/issues"
             },
-            "time": "2026-04-25T18:22:40+00:00"
+            "time": "2026-12-18T20:20:12+00:00"
         },
         {
             "name": "clue/stream-filter",
@@ -16682,6 +16682,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "biblioverse/typesense-bundle": 20,
         "roave/security-advisories": 20
     },
     "prefer-stable": true,

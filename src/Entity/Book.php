@@ -348,6 +348,14 @@ class Book
         return $this;
     }
 
+    /**
+     * @return list<string>
+     */
+    public function getDistinctAuthors(): array
+    {
+        return array_values(array_unique(array_filter($this->getAuthors(), static fn (string $author): bool => $author !== '')));
+    }
+
     public function addAuthor(string $author): static
     {
         if (!in_array($author, $this->authors, true) && '' !== $author) {
@@ -495,9 +503,7 @@ class Book
 
     public function setAuthorsString(?string $authors): static
     {
-        $this->authors = explode(',', (string) $authors);
-
-        return $this;
+        return $this->setAuthors(array_map(trim(...), explode(',', (string) $authors)));
     }
 
     public function isVerified(): bool
