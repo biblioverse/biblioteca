@@ -293,7 +293,7 @@
         {% if byAuthors is not empty %}
             <div class="Card">
                 <div class="Card__title">
-                    <h5 class="Heading">{{ "book.by-same-authors"|trans({count: book.authors|length}) }}</h5>
+                    <h5 class="Heading">{{ "book.by-same-authors"|trans({count: book.distinctAuthors|length}) }}</h5>
                 </div>
                 <div class="Card__content">
                     <div class="bookGrid">
