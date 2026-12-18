@@ -17,6 +17,7 @@ use App\Service\BookManager;
 use App\Service\BookProgressionService;
 use App\Service\EpubMetadataService;
 use App\Service\EreaderEmailService;
+use App\Service\Search\FilterBy;
 use App\Service\ThemeSelector;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
 use Biblioverse\TypesenseBundle\Query\SearchQuery;
@@ -110,7 +111,7 @@ class BookController extends AbstractController
 
         $filter = null;
         if ($book->getSerie() !== null) {
-            $filter = 'serie:!'.$book->getSerie();
+            $filter = FilterBy::notEqual('serie', $book->getSerie());
         }
 
         $querySimilar = new SearchQuery(
