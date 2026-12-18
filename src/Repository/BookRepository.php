@@ -301,6 +301,26 @@ class BookRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /**
+     * @param array<string, string> $orderBy
+     *
+     * @return Book[]
+     */
+    public function findNotVerified(array $orderBy, int $limit): array
+    {
+        $qb = $this->getAllBooksQueryBuilder()
+            ->andWhere('book.verified = false')
+            ->setMaxResults($limit);
+        foreach ($orderBy as $field => $order) {
+            $qb->addOrderBy('book.'.$field, $order);
+        }
+
+        /** @var Book[] $books */
+        $books = $qb->getQuery()->getResult();
+
+        return $books;
+    }
+
     public function getFirstUnreadBook(string $serie): Book
     {
         $books = $this->findBySerie($serie);
