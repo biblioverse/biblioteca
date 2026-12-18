@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Search;
 
+use App\Enum\AgeCategory;
 use App\Service\Search\FilterBy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -31,6 +32,14 @@ class FilterByTest extends TestCase
     public function testNotEqual(): void
     {
         self::assertSame('serie:!=`Bar Baz`', FilterBy::notEqual('serie', 'Bar Baz'));
+    }
+
+    public function testAgeCategoryAtMostAllowsTheLowerCategoriesAndBooksWithoutCategory(): void
+    {
+        self::assertSame(
+            'age:=[`enum.agecategories.notset`,`enum.agecategories.everyone`,`enum.agecategories.tenplus`]',
+            FilterBy::ageCategoryAtMost(AgeCategory::TenPlus),
+        );
     }
 
     public function testIn(): void
