@@ -160,7 +160,7 @@ class OpdsController extends AbstractController
         $group = match ($type) {
             'authors' => $this->bookRepository->findByAuthor($item),
             'tags' => $this->bookRepository->findByTag($item),
-            'series' => $this->bookRepository->findBy(['serie' => $item]),
+            'series' => $this->bookRepository->findBySerie($item),
             default => throw $this->createAccessDeniedException('Invalid group type'),
         };
 
