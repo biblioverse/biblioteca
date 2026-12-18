@@ -92,13 +92,13 @@ Examples:
  - authors:!=[Homer, Jules Verne]
 
 Multiple conditions on the same field: use the multi-value OR syntax. For eg:
-\`tags:[Action, Comedy, Adult]\`
+- tags:[Action, Comedy, Adult]
 
 If any string values have parentheses, surround the value with backticks to escape them.
 
 For eg, if a field has the value "Batman (Detective Comics)", and you need to use it in a filter_by expression, then you would use it like this:
-- serie:=\`Batman (Detective Comics)\`
-- serie!:=\`Batman (Detective Comics)\`
+- serie:=`Batman (Detective Comics)`
+- serie:!=`Batman (Detective Comics)`
 
 use the extension to filter for epub, cbr, cbz, pdf, mobi files.
 - Comics: extension:=[cbr,cbz,pdf]
@@ -129,7 +129,7 @@ Include query only if filter_by is inadequate.
           
 
 ### Output Instructions ###
-Provide the valid JSON with the correct filter format, only include fields with non-null values. Do not add extra text or explanations.`,
+Provide the valid JSON with the correct filter format, only include fields with non-null values. Do not add extra text or explanations.
 ';
 
         return str_replace(['{series}', '{authors}', '{tags}'], [implode(',', $series), implode(',', $authors), implode(',', $tags)], $baseprompt);
