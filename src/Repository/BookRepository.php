@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Book;
 use App\Entity\KoboDevice;
 use App\Entity\User;
+use App\Enum\AgeCategory;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
 use App\Kobo\SyncToken\SyncTokenInterface;
@@ -300,6 +301,26 @@ class BookRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /**
+     * @param array<string, string> $orderBy
+     *
+     * @return Book[]
+     */
+    public function findNotVerified(array $orderBy, int $limit): array
+    {
+        $qb = $this->getAllBooksQueryBuilder()
+            ->andWhere('book.verified = false')
+            ->setMaxResults($limit);
+        foreach ($orderBy as $field => $order) {
+            $qb->addOrderBy('book.'.$field, $order);
+        }
+
+        /** @var Book[] $books */
+        $books = $qb->getQuery()->getResult();
+
+        return $books;
+    }
+
     public function getFirstUnreadBook(string $serie): Book
     {
         $books = $this->findBySerie($serie);
@@ -341,7 +362,9 @@ class BookRepository extends ServiceEntityRepository
             ->leftJoin('serie.bookInteractions', 'bookInteraction', 'WITH', '(bookInteraction.readStatus = :finished or bookInteraction.readingList=:ignored) and bookInteraction.user= :user')
             ->setParameter('ignored', ReadingList::Ignored)
             ->setParameter('user', $this->security->getUser())
-            ->addGroupBy('serie.serie')->getQuery();
+            ->addGroupBy('serie.serie');
+
+        $result = $this->restrictToTheAgeCategoryOfTheUser($result, 'serie')->getQuery();
 
         // @phpstan-ignore-next-line
         return $this->convertResults($result->getResult());
@@ -376,6 +399,7 @@ class BookRepository extends ServiceEntityRepository
             ->orderBy('MAX(bookInteraction.finishedDate)', 'DESC')
             ->setMaxResults($limit);
         $qb = $this->joinInteractions($qb, 'serie');
+        $qb = $this->restrictToTheAgeCategoryOfTheUser($qb, 'serie');
 
         return $qb->addGroupBy('serie.serie')
             ->having('COUNT(bookInteraction.readStatus)>0 AND COUNT(bookInteraction.readStatus)<MAX(serie.serieIndex)')
@@ -393,11 +417,23 @@ class BookRepository extends ServiceEntityRepository
             ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished')
             ->where('publisher.publisher IS NOT NULL');
         $qb = $this->joinInteractions($qb, 'publisher');
+        $qb = $this->restrictToTheAgeCategoryOfTheUser($qb, 'publisher');
 
         $results = $qb->addGroupBy('publisher.publisher')->getQuery();
 
         // @phpstan-ignore-next-line
         return $this->convertResults($results->getResult());
+    }
+
+    private function restrictToTheAgeCategoryOfTheUser(QueryBuilder $qb, string $alias): QueryBuilder
+    {
+        $user = $this->security->getUser();
+        if (!$user instanceof User || !$user->getMaxAgeCategory() instanceof AgeCategory) {
+            return $qb;
+        }
+
+        return $qb->andWhere('COALESCE('.$alias.'.ageCategory,1) <= :maxAgeCategory')
+            ->setParameter('maxAgeCategory', $user->getMaxAgeCategory());
     }
 
     private function joinInteractions(QueryBuilder $qb, string $alias = 'book'): QueryBuilder
@@ -419,6 +455,7 @@ class BookRepository extends ServiceEntityRepository
             ->addSelect('COUNT(author.id) as bookCount')
             ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished');
         $qb = $this->joinInteractions($qb, 'author');
+        $qb = $this->restrictToTheAgeCategoryOfTheUser($qb, 'author');
 
         $qb->addGroupBy('author.authors');
 
@@ -436,6 +473,7 @@ class BookRepository extends ServiceEntityRepository
             ->addSelect('COUNT(tag.id) as bookCount')
             ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished');
         $qb = $this->joinInteractions($qb, 'tag');
+        $qb = $this->restrictToTheAgeCategoryOfTheUser($qb, 'tag');
 
         $qb->addGroupBy('tag.tags');
 

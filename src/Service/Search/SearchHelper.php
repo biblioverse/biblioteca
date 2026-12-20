@@ -7,11 +7,14 @@ use App\Ai\Communicator\AiCommunicatorInterface;
 use App\Ai\Communicator\CommunicatorDefiner;
 use App\Ai\Prompt\SearchHintPrompt;
 use App\Entity\Book;
+use App\Entity\User;
+use App\Enum\AgeCategory;
 use Biblioverse\TypesenseBundle\Mapper\Fields\FieldMappingInterface;
 use Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface;
 use Biblioverse\TypesenseBundle\Query\SearchQuery;
 use Biblioverse\TypesenseBundle\Search\Results\SearchResultsHydrated;
 use Biblioverse\TypesenseBundle\Search\SearchCollectionInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 
 class SearchHelper
 {
@@ -27,6 +30,7 @@ class SearchHelper
         protected SearchCollectionInterface $searchBooks,
         protected MappingGeneratorInterface $mappingGeneratorBooks,
         private readonly CommunicatorDefiner $communicatorDefiner,
+        private readonly Security $security,
     ) {
     }
 
@@ -47,7 +51,7 @@ class SearchHelper
         $this->query = new SearchQuery(
             q: $q,
             queryBy: 'title,serie,extension,authors,tags,summary',
-            filterBy: $filterBy,
+            filterBy: $this->restrictToTheAgeCategoryOfTheUser($filterBy),
             sortBy: $sortBy,
             maxFacetValues: $this->maxFacetValues,
             numTypos: 2,
@@ -59,6 +63,18 @@ class SearchHelper
         );
 
         return $this;
+    }
+
+    private function restrictToTheAgeCategoryOfTheUser(?string $filterBy): ?string
+    {
+        $user = $this->security->getUser();
+        if (!$user instanceof User || !$user->getMaxAgeCategory() instanceof AgeCategory) {
+            return $filterBy;
+        }
+
+        $ageFilter = FilterBy::ageCategoryAtMost($user->getMaxAgeCategory());
+
+        return in_array($filterBy, [null, ''], true) ? $ageFilter : '('.$filterBy.') && '.$ageFilter;
     }
 
     public function execute(): SearchHelper

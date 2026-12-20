@@ -144,7 +144,7 @@ class DefaultController extends AbstractController
             default => ['bookPath' => $sortOrder, 'bookFilename' => $sortOrder],
         };
 
-        $books = $this->bookRepository->findBy(['verified' => false], $orderBy, 100);
+        $books = $this->bookRepository->findNotVerified($orderBy, 100);
 
         $action = $request->query->getString('action', $request->request->getString('action'));
         if ($action !== '') {
