@@ -5,6 +5,89 @@
 {% block body %}
     {% set grid = 'grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-6' %}
 
+    {# The book to read now: the one being read, or else the first one up next #}
+    {% if current %}
+        {{ include('default/_home_hero.html.twig', {book: current.book, interaction: current, days: currentDays}) }}
+    {% elseif upNext is not empty %}
+        {{ include('default/_home_hero.html.twig', {book: upNext[0].book, entry: upNext[0]}) }}
+        {% set upNext = upNext|slice(1) %}
+    {% endif %}
+
+    {% if reading|length > 0 %}
+        <section id="continue-reading" class="flex scroll-mt-20 flex-col gap-4" data-home-reading>
+            {{ include('ui/_section.html.twig', {title: 'home.also-reading'|trans}) }}
+            <div class="{{ grid }}">
+                {% for bookInteraction in reading %}
+                    {{ include('ui/book/_card.html.twig', {book: bookInteraction.book, progress: {
+                        read: bookInteraction.readPages,
+                        total: bookInteraction.book.pageNumber,
+                        readUrl: path('app_book_read', {book: bookInteraction.book.id, slug: bookInteraction.book.slug, page: bookInteraction.readPages}),
+                    }}) }}
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="flex flex-col gap-4" data-home-up-next>
+        {{ include('ui/_section.html.twig', {title: 'home.up-next'|trans, link: {href: path('app_readinglist'), label: 'reading-list.showall'|trans}}) }}
+        {% if upNext is not empty %}
+            <div class="{{ grid }}">
+                {% for entry in upNext %}
+                    <div class="flex min-w-0 flex-col gap-1.5" data-up-next="{{ entry.reason }}">
+                        {{ include('ui/book/_card.html.twig', {book: entry.book}) }}
+                        {{ include('default/_home_reason.html.twig', {entry: entry}) }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <twig:Empty class="border border-dashed">
+                <twig:Empty:Header>
+                    <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:bookmark" /></twig:Empty:Media>
+                    <twig:Empty:Description>{{ 'home.up-next-empty'|trans }}</twig:Empty:Description>
+                </twig:Empty:Header>
+            </twig:Empty>
+        {% endif %}
+    </section>
+
+    {% if because %}
+        <section class="flex flex-col gap-4" data-home-because>
+            {{ include('ui/_section.html.twig', {title: 'home.because-you-read'|trans({title: because.book.displayTitle}), link: {href: path('app_book', {book: because.book.id, slug: because.book.slug}), label: 'home.because-you-read-book'|trans}}) }}
+            <div class="{{ grid }}">
+                {% for book in because.books %}
+                    {{ include('ui/book/_card.html.twig', {book: book}) }}
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    {% if inspiration|length > 0 %}
+        <section class="flex flex-col gap-4">
+            {{ include('ui/_section.html.twig', {title: 'dashboard.need-inspiration'|trans}) }}
+            <div class="grid gap-4 md:grid-cols-2">
+                {% for tag in inspiration %}
+                    <twig:Card>
+                        <twig:Card:Header>
+                            <twig:Card:Title>
+                                <a href="{{ filter_book_url({tags: tag.item}) }}" class="inline-flex items-center gap-2 hover:underline">
+                                    <twig:ux:icon name="lucide:tag" class="size-4 text-primary" />{{ tag.item }}
+                                </a>
+                            </twig:Card:Title>
+                        </twig:Card:Header>
+                        <twig:Card:Content class="grid grid-cols-3 gap-4">
+                            {% for book in tag.books %}
+                                {{ include('ui/book/_card.html.twig', {book: book}) }}
+                            {% endfor %}
+                        </twig:Card:Content>
+                    </twig:Card>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    {% if health is not null %}
+        {{ include('default/_home_health.html.twig', {health: health}) }}
+    {% endif %}
+
     {% if stats %}
         {% set year = 'now'|date('Y') %}
         {% set diff = stats.finishedThisYear - stats.finishedLastYearSamePeriod %}
@@ -30,7 +113,7 @@
             {
                 label: 'dashboard.stats.in-progress'|trans,
                 value: stats.inProgress,
-                href: reading|length > 0 ? '#continue-reading' : null,
+                href: null,
                 icon: 'lucide:book-open',
                 hint: 'dashboard.stats.in-progress-hint'|trans,
             },
@@ -107,86 +190,4 @@
         </twig:Card>
     {% endif %}
 
-    {% if reading|length > 0 %}
-        <section id="continue-reading" class="flex scroll-mt-20 flex-col gap-4">
-            {{ include('ui/_section.html.twig', {title: 'dashboard.continue-reading'|trans}) }}
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-5 gap-y-6">
-                {% for bookInteraction in reading %}
-                    {{ include('ui/book/_card.html.twig', {book: bookInteraction.book, progress: {
-                        read: bookInteraction.readPages,
-                        total: bookInteraction.book.pageNumber,
-                        readUrl: path('app_book_read', {book: bookInteraction.book.id, slug: bookInteraction.book.slug, page: bookInteraction.readPages}),
-                    }}) }}
-                {% endfor %}
-            </div>
-        </section>
-    {% endif %}
-
-    <section class="flex flex-col gap-4">
-        {{ include('ui/_section.html.twig', {title: 'dashboard.reading-list'|trans, link: {href: path('app_readinglist'), label: 'reading-list.showall'|trans}}) }}
-        {% if readlist|length > 0 %}
-            <div class="{{ grid }}">
-                {% for bookInteraction in readlist %}
-                    {{ include('ui/book/_card.html.twig', {book: bookInteraction.book}) }}
-                {% endfor %}
-            </div>
-        {% else %}
-            <twig:Empty class="border border-dashed">
-                <twig:Empty:Header>
-                    <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:bookmark" /></twig:Empty:Media>
-                    <twig:Empty:Description>{{ 'book.add-to-favorites'|trans }}</twig:Empty:Description>
-                </twig:Empty:Header>
-            </twig:Empty>
-        {% endif %}
-    </section>
-
-    {% if booksInSeries|length > 0 %}
-        <section class="flex flex-col gap-4">
-            {{ include('ui/_section.html.twig', {title: 'dashboard.series-in-progress'|trans}) }}
-            <div class="{{ grid }}">
-                {% for serie, item in booksInSeries %}
-                    <div class="flex min-w-0 flex-col gap-2">
-                        {{ include('ui/book/_card.html.twig', {
-                            book: item.book,
-                            href: path('app_serie_detail', {name: serie}),
-                            withDetail: false,
-                            progress: {
-                                read: item.progress.booksFinished,
-                                total: item.progress.bookCount,
-                                readUrl: path('app_book_read', {book: item.book.id, slug: item.book.slug}),
-                            },
-                        }) }}
-                        <div class="flex min-w-0 flex-col gap-0.5 text-sm">
-                            <a href="{{ path('app_serie_detail', {name: serie}) }}" class="truncate font-medium hover:underline">{{ serie }}</a>
-                            <span class="text-xs text-muted-foreground">{{ item.progress.booksFinished }}/{{ item.progress.bookCount }} · {{ item.book.authors|join(', ') }}</span>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-        </section>
-    {% endif %}
-
-    {% if inspiration|length > 0 %}
-        <section class="flex flex-col gap-4">
-            {{ include('ui/_section.html.twig', {title: 'dashboard.need-inspiration'|trans}) }}
-            <div class="grid gap-4 md:grid-cols-2">
-                {% for tag in inspiration %}
-                    <twig:Card>
-                        <twig:Card:Header>
-                            <twig:Card:Title>
-                                <a href="{{ filter_book_url({tags: tag.item}) }}" class="inline-flex items-center gap-2 hover:underline">
-                                    <twig:ux:icon name="lucide:tag" class="size-4 text-primary" />{{ tag.item }}
-                                </a>
-                            </twig:Card:Title>
-                        </twig:Card:Header>
-                        <twig:Card:Content class="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                            {% for book in tag.books %}
-                                {{ include('ui/book/_card.html.twig', {book: book}) }}
-                            {% endfor %}
-                        </twig:Card:Content>
-                    </twig:Card>
-                {% endfor %}
-            </div>
-        </section>
-    {% endif %}
 {% endblock %}

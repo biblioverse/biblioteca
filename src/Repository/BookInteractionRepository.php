@@ -27,28 +27,6 @@ class BookInteractionRepository extends ServiceEntityRepository
         parent::__construct($registry, BookInteraction::class);
     }
 
-    public function getStartedBooks(): array
-    {
-        $results = $this->createQueryBuilder('b')
-            ->andWhere('b.readPages >0')
-            ->andWhere('b.readStatus = :read_status')
-            ->andWhere('b.readingList != :reading_list')
-            ->andWhere('b.user = :val')
-            ->setParameter('val', $this->security->getUser())
-            ->setParameter('read_status', ReadStatus::Started)
-            ->setParameter('reading_list', ReadingList::Ignored)
-            ->orderBy('b.id', 'ASC')
-            ->setMaxResults(10)
-            ->getQuery()
-            ->getResult()
-        ;
-        if (!is_array($results)) {
-            return [];
-        }
-
-        return $results;
-    }
-
     /**
      * @return array<BookInteraction>
      */

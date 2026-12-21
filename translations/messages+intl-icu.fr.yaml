@@ -143,8 +143,6 @@ dashboard.activity.title: 'Activité de lecture'
 dashboard.continue-reading: 'Continuer à lire'
 dashboard.hello: Aloha
 dashboard.need-inspiration: "Besoin d'inspiration?"
-dashboard.reading-list: 'Dans votre liste de lecture'
-dashboard.series-in-progress: 'Séries entamées'
 dashboard.stats.added: "{count, plural, =0 {Aucun nouveau livre ces 30 derniers jours} one {# nouveau livre ces 30 derniers jours} other {# nouveaux livres ces 30 derniers jours}}"
 dashboard.stats.in-progress: 'En cours'
 dashboard.stats.in-progress-hint: 'Livres commencés'
@@ -216,6 +214,29 @@ groups.sort.progress: 'Progression'
 groups.status.finished: 'Terminés'
 groups.status.in_progress: 'En cours'
 groups.status.not_started: 'Pas commencés'
+home.also-reading: 'Également en cours'
+home.because-you-read: 'Parce que vous avez lu {title}'
+home.because-you-read-book: 'Le livre'
+home.health.description: "{count, plural, one {# livre dans la bibliothèque} other {# livres dans la bibliothèque}} : ce qui reste à faire"
+home.health.mcp: "Un client IA connecté par MCP peut faire l'essentiel de ce travail pour vous."
+home.health.mcp-link: 'En connecter un'
+home.health.ok: 'Rien à corriger : tous les livres sont vérifiés, résumés et bien tagués.'
+home.health.tags: 'Tags'
+home.health.title: 'Santé de la bibliothèque'
+home.hero.details: 'Détails'
+home.hero.last-read: "{days, plural, =0 {Lu aujourd'hui} one {Lu hier} other {Lu il y a # jours}}"
+home.hero.next: 'À lire ensuite'
+home.hero.page: 'Page {page}'
+home.hero.progress: "{percent} % · {left, plural, =0 {dernière page} one {# page restante} other {# pages restantes}}"
+home.hero.reading: 'Reprenez où vous en étiez'
+home.hero.resume: 'Reprendre'
+home.hero.start: 'Commencer'
+home.reason.genre: 'Nouveau en {tag}'
+home.reason.list: 'Dans votre liste depuis {since}'
+home.reason.series: 'Suite de {serie}'
+home.reason.series-volume: '#{index} de {serie}'
+home.up-next: 'À lire ensuite'
+home.up-next-empty: "Ajoutez des livres à votre liste de lecture ou terminez un livre : vos prochaines lectures s'afficheront ici."
 inlineeditinteraction.edit: "Editer l'interaction"
 inlineeditinteraction.favorites.add: 'Ajouter aux favoris'
 inlineeditinteraction.favorites.remove: 'Retirer des favoris'

@@ -158,8 +158,6 @@ dashboard.activity.title: 'Reading activity'
 dashboard.continue-reading: Continue reading
 dashboard.hello: Aloha
 dashboard.need-inspiration: Need some inspiration?
-dashboard.reading-list: In your reading list
-dashboard.series-in-progress: Series that you started
 dashboard.stats.added: "{count, plural, =0 {No new books in the last 30 days} one {# new book in the last 30 days} other {# new books in the last 30 days}}"
 dashboard.stats.in-progress: 'In progress'
 dashboard.stats.in-progress-hint: 'Books you have started'
@@ -231,6 +229,29 @@ groups.sort.progress: 'Progress'
 groups.status.finished: 'Finished'
 groups.status.in_progress: 'In progress'
 groups.status.not_started: 'Not started'
+home.also-reading: 'Also reading'
+home.because-you-read: 'Because you read {title}'
+home.because-you-read-book: 'The book'
+home.health.description: "{count, plural, one {# book in the library} other {# books in the library}}: what needs work"
+home.health.mcp: 'An AI client connected through MCP can do most of this work for you.'
+home.health.mcp-link: 'Connect one'
+home.health.ok: 'Nothing to fix: every book is verified, summarized and well tagged.'
+home.health.tags: 'Tags'
+home.health.title: 'Library health'
+home.hero.details: 'Details'
+home.hero.last-read: "{days, plural, =0 {Last read today} one {Last read yesterday} other {Last read # days ago}}"
+home.hero.next: 'Up next'
+home.hero.page: 'Page {page}'
+home.hero.progress: "{percent}% · {left, plural, =0 {last page} one {# page left} other {# pages left}}"
+home.hero.reading: 'Pick up where you left off'
+home.hero.resume: 'Resume'
+home.hero.start: 'Start reading'
+home.reason.genre: 'New in {tag}'
+home.reason.list: 'On your list since {since}'
+home.reason.series: 'Next in {serie}'
+home.reason.series-volume: '#{index} of {serie}'
+home.up-next: 'Up next'
+home.up-next-empty: 'Add books to your reading list, or finish a book: what to read next will show up here.'
 inlineeditinteraction.edit: Edit Interaction
 inlineeditinteraction.favorites.add: Add to favorites
 inlineeditinteraction.favorites.remove: Remove from favorites
