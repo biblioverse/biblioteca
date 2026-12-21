@@ -111,31 +111,6 @@ class BookRepository extends ServiceEntityRepository
         return $types;
     }
 
-    public function countBooks(bool $group = false): array
-    {
-        $qb = $this->createQueryBuilder('book')
-            ->select('book.extension, count(book.extension) as nb')
-            ->groupBy('book.extension')
-            ->distinct(true);
-
-        /** @var array{extension:string,nb:int}[] */
-        $results = $qb->getQuery()->getResult();
-
-        $types = [];
-        if ($group) {
-            foreach ($results as $result) {
-                $type = self::extensionToType($result['extension']);
-                $types[$type] = ($types[$type] ?? 0) + $result['nb'];
-            }
-        } else {
-            foreach ($results as $result) {
-                $types[$result['extension']] = ($types[$result['extension']] ?? 0) + $result['nb'];
-            }
-        }
-
-        return $types;
-    }
-
     /**
      * @return Book[]
      */
@@ -331,24 +306,6 @@ class BookRepository extends ServiceEntityRepository
         return $qb->where('serie.serie IS NOT NULL')
             ->addGroupBy('serie.serie')
             ->having('count(serie.id) != max(serie.serieIndex)')
-            ->getQuery();
-    }
-
-    public function getStartedSeries(int $limit = 100): Query
-    {
-        $qb = $this->createQueryBuilder('serie')
-            ->select('serie.serie as item')
-            ->addSelect('COUNT(serie.id) as bookCount')
-            ->addSelect('MAX(serie.serieIndex) as lastBookIndex')
-            ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished')
-            ->addSelect('MAX(bookInteraction.finishedDate) as dateFinished')
-            ->where('serie.serie IS NOT NULL')
-            ->orderBy('MAX(bookInteraction.finishedDate)', 'DESC')
-            ->setMaxResults($limit);
-        $qb = $this->joinInteractions($qb, 'serie');
-
-        return $qb->addGroupBy('serie.serie')
-            ->having('COUNT(bookInteraction.readStatus)>0 AND COUNT(bookInteraction.readStatus)<MAX(serie.serieIndex)')
             ->getQuery();
     }
 

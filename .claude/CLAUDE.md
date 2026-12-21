@@ -99,6 +99,10 @@ Typesense is the search backend, integrated via `biblioverse/typesense-bundle`. 
 
 Users must be able to report errors: the error page (`templates/bundles/TwigBundle/Exception/error.html.twig`) shows the message, also of server errors, and a reference (`ErrorHandling/ErrorReference`, also added to the log records of the request as `error_reference`) with a "copy the details" button. XHR requests waiting for JSON get `{error, reference}`. Controllers that `fetch()` use `assets/error-report.js` (`responseError()`, `showError()`: a toast that stays) instead of failing silently.
 
+### Home page
+
+`DefaultController::index()` renders `default/dashboard.html.twig` from `Service/Home/HomeFeed` (one query loads the reader's interactions, `states()`): the hero (book being read last, else the first "up next"), the other books being read, "up next" (next unread volume of the series the reader is in — a series waits while its next volume is being read —, then the reading list oldest first, then the latest books added with the tags the reader reads, weighted by rarity, one per series) and "because you read" (`SimilarBooks` on the last finished book; without results the page falls back to books of two random tags). Admins get `Service/Home/LibraryHealth`: the "needs attention" counts read from the search index facets, linking to those search filters. Stats and the activity chart come last.
+
 ### Caches
 
 `BookRepository::getAll{Authors,Series,Tags,Publishers}()` (counts over every book, per reader) are cached in the `book_groups.cache` pool (`EventListener/BookGroupsCache`, array adapter in tests): flushes changing a book's authors, series, tags or publisher clear them all, interaction changes clear the reader's. Writes that bypass Doctrine's unit of work (DQL `update`/`delete`) must call `BookGroupsCache::clear()`.

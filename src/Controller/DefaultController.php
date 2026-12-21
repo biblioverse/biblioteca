@@ -2,11 +2,14 @@
 
 namespace App\Controller;
 
+use App\Entity\BookInteraction;
 use App\Entity\User;
 use App\Enum\ReadStatus;
 use App\Repository\BookInteractionRepository;
 use App\Repository\BookRepository;
 use App\Service\BookFileSystemManagerInterface;
+use App\Service\Home\HomeFeed;
+use App\Service\Home\LibraryHealth;
 use App\Service\ReadingStatsService;
 use App\Service\ReadingTimeline;
 use App\Service\Search\SearchHelper;
@@ -19,7 +22,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class DefaultController extends AbstractController
 {
-    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionRepository $bookInteractionRepository, private readonly SearchHelper $helper, private readonly BookFileSystemManagerInterface $bookFileSystemManager, private readonly EntityManagerInterface $entityManager, private readonly ReadingStatsService $readingStatsService, private readonly ReadingTimeline $readingTimeline)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionRepository $bookInteractionRepository, private readonly SearchHelper $helper, private readonly BookFileSystemManagerInterface $bookFileSystemManager, private readonly EntityManagerInterface $entityManager, private readonly ReadingStatsService $readingStatsService, private readonly ReadingTimeline $readingTimeline, private readonly HomeFeed $feed, private readonly LibraryHealth $health)
     {
     }
 
@@ -27,48 +30,33 @@ class DefaultController extends AbstractController
     public function index(): Response
     {
         $user = $this->getUser();
-        $exts = $this->bookRepository->countBooks(false);
-        $types = $this->bookRepository->countBooks(true);
-        $reading = $this->bookInteractionRepository->getStartedBooks();
-        $readList = $this->bookInteractionRepository->getFavourite(6);
-        /**
-         * @var array<string, array{booksFinished: int, bookCount: int, item: string}> $startedSeries
-         */
-        $startedSeries = $this->bookRepository->getStartedSeries(12)->getResult();
-        $booksInSeries = [];
-        foreach ($startedSeries as $serie) {
-            if ($serie['booksFinished'] === $serie['bookCount']) {
-                continue;
-            }
-
-            $booksInSeries[$serie['item']] = [
-                'progress' => $serie,
-                'book' => $this->bookRepository->getFirstUnreadBook($serie['item']),
-            ];
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
         }
-        $tags = $this->bookRepository->getAllTags();
-        $keys = $tags === [] ? [] : array_rand($tags, min(count($tags), 2));
-        if (!is_array($keys)) {
-            $keys = [];
-        }
+        $reading = $this->feed->continueReading($user);
+        $shown = array_map(static fn (BookInteraction $interaction): int => (int) $interaction->getBook()->getId(), $reading);
+        $upNext = $this->feed->upNext($user, $shown);
+        $shown = [...$shown, ...array_map(static fn (array $entry): int => (int) $entry['book']->getId(), $upNext)];
+        $because = $this->feed->becauseYouRead($user, $shown);
+        // Without books to compare (no embedding model, nothing finished yet): books of two of the library's tags
         $inspiration = [];
-        foreach ($keys as $key) {
-            $randomBooks = $this->helper->prepareQuery('', 'tags:=`'.$key.'`', perPage: 2)->execute()->getBooks();
-
-            $inspiration[] = [
-                ...$tags[$key],
-                'books' => $randomBooks,
-            ];
+        if ($because === null) {
+            $tags = $this->bookRepository->getAllTags();
+            $keys = $tags === [] ? [] : array_rand($tags, min(count($tags), 2));
+            foreach (is_array($keys) ? $keys : [] as $key) {
+                $inspiration[] = [...$tags[$key], 'books' => $this->helper->prepareQuery('', 'tags:=`'.$key.'`', perPage: 3)->execute()->getBooks()];
+            }
         }
 
         return $this->render('default/dashboard.html.twig', [
-            'extensions' => $exts,
-            'types' => $types,
-            'reading' => $reading,
-            'readlist' => $readList,
-            'booksInSeries' => $booksInSeries,
+            'current' => $reading[0] ?? null,
+            'currentDays' => isset($reading[0]) ? $this->feed->daysSince($reading[0]) : null,
+            'reading' => array_slice($reading, 1),
+            'upNext' => $upNext,
+            'because' => $because,
             'inspiration' => $inspiration,
-            'stats' => $user instanceof User ? $this->readingStatsService->getStats($user) : null,
+            'health' => $this->isGranted('ROLE_ADMIN') ? $this->health->summary() : null,
+            'stats' => $this->readingStatsService->getStats($user),
         ]);
     }
 
