@@ -85,6 +85,39 @@ class TagControllerTest extends KoboControllerTestCase
         self::assertSame(0, $shelf->getBooks()->count());
     }
 
+    public function testAddItems(): void
+    {
+        $shelf = new Shelf();
+        $koboDevice = $this->getKoboDevice();
+        $shelf->addKoboDevice($koboDevice);
+        $shelf->setName(self::SHELF_TEMPORARY);
+        $shelf->setUser($koboDevice->getUser());
+        $em = $this->getService(EntityManagerInterface::class);
+        $em->persist($shelf);
+        $em->flush();
+
+        $request = new TagDeleteRequest();
+        $request->items = [
+            new TagDeleteRequestItem(BookFixture::UUID),
+            new TagDeleteRequestItem('00000000-0000-0000-0000-000000000000'),
+        ];
+        $json = $this->getService(SerializerInterface::class)
+            ->serialize($request, 'json');
+
+        $client = static::getClient();
+        $client?->request('POST', '/kobo/'.KoboFixture::ACCESS_KEY.'/v1/library/tags/'.$shelf->getUuid().'/items', [], [], [], $json);
+
+        self::assertResponseStatusCodeSame(201);
+
+        $this->getEntityManager()->clear();
+        $shelf = $this->getShelfByName(self::SHELF_TEMPORARY);
+        self::assertNotNull($shelf);
+        self::assertSame(1, $shelf->getBooks()->count(), 'Only the known book is added');
+        $book = $shelf->getBooks()->first();
+        self::assertNotFalse($book);
+        self::assertSame(BookFixture::UUID, $book->getUuid());
+    }
+
     public function testDelete(): void
     {
         $client = static::getClient();

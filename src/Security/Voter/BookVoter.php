@@ -6,7 +6,7 @@ namespace App\Security\Voter;
 
 use App\Entity\Book;
 use App\Entity\User;
-use App\Enum\AgeCategory;
+use App\Security\BookAccess;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -16,6 +16,10 @@ class BookVoter extends Voter
     public const EDIT = 'EDIT';
     public const VIEW = 'VIEW';
     public const DOWNLOAD = 'DOWNLOAD';
+
+    public function __construct(private readonly BookAccess $bookAccess)
+    {
+    }
 
     #[\Override]
     protected function supports(string $attribute, mixed $subject): bool
@@ -39,7 +43,7 @@ class BookVoter extends Voter
 
         return match ($attribute) {
             self::EDIT => in_array('ROLE_ADMIN', $user->getRoles(), true),
-            self::VIEW, self::DOWNLOAD => !$user->getMaxAgeCategory() instanceof AgeCategory || ($subject->getAgeCategory()->value ?? 0) <= ($user->getMaxAgeCategory()->value ?? 999),
+            self::VIEW, self::DOWNLOAD => $this->bookAccess->allows($user, $subject),
             default => false,
         };
     }

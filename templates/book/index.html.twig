@@ -1,311 +1,264 @@
-{% extends themedTemplate('base.html.twig') %}
+{% extends 'ui/base.html.twig' %}
 
-{% block title %}{{ book.authors|first }} {% if book.serie is not null %} <i class="bi bi-chevron-right mx-2"></i> {{ book.serie }} #{{ book.serieIndex }} {% endif %} <i class="bi bi-chevron-right mx-2"></i> {{ book.title }}{% endblock %}
+{% block title %}{{ book.displayTitle }}{% endblock %}
 
 {% block body %}
-    <div class="hero">
-        {% if book.imageFilename is not null %}
-            {% set image = asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('big') %}
-            {% set altText = 'book.picture-for-book'|trans %}
-        {% else %}
-            {% set image = asset('images/blank.jpg')|imagine_filter('big') %}
-            {% set altText = 'book.no-picture-for'|trans %}
-        {% endif %}
+    {% set image = book.imageFilename is not null
+        ? asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('big')
+        : asset('images/blank.jpg')|imagine_filter('big') %}
+    {% set canEdit = is_granted('EDIT', book) %}
 
-        <div class="hero__background" style="--hero-background-image: url('{{ image }}')"></div>
+    {# Hero: cover, title and the reader's status #}
+    <section class="relative -mx-4 -mt-4 overflow-hidden border-b md:-mt-6 lg:-mx-6">
+        <div class="absolute inset-0 scale-110 bg-cover bg-center opacity-25 blur-3xl dark:opacity-20" style="background-image: url('{{ image }}')"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-background/30 to-background"></div>
 
-        <div class="hero__image">
-            <div style="position: relative;">
-                <img src="{{ image }}" class="hero__image__image" alt="{{ altText }} {{ book.title }}">
-
-                {% if not book.verified and is_granted('EDIT', book) %}
-                <div class="hero__image__actions">
-                    <div>
-                        <a target="_blank" class="btn btn-sm btn-primary" href="https://www.google.com/search?q={{ book.title~" "~book.serie~" "~book.authors|join(" ")|url_encode }}&tbm=isch&source=lnms&sa=X&dpr=1">
-                        <i class="bi bi-search"></i><br />
-                        {{ 'book.search-google-images'|trans }}
-                        </a>
-                    </div>
-                    <div>
-                        <a class="btn btn-sm btn-primary" href="{{ path('app_extractCover', {'id':book.id}) }}">
-                            <i class="bi bi-image"></i><br />
-                            {{ 'book.extract-cover-from-file'|trans }}
-                        </a>
-                    </div>
-                    <div>
-                        {{ component('UploadBookPicture',{'book':book}) }}
-                    </div>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-        <div class="hero__title">
-            <h1>{{ book.title }}</h1>
-            {% if book.serie %}
-            <div class="hero__subtitle">
-                <a href="{{ filter_book_url({'serie': book.serie}) }}" class="text-decoration-none text-secondary">
-                    <i class="bi bi-list-ol"></i>&nbsp;{{ book.serie }}
-                </a>
-                {% if book.serie is not null %}
-                <span class="text-secondary">#{{ book.serieIndex }}<span>
-                {% endif %}
-            </div>
-            {% endif %}
-
-            <div class="hero__subtitle">
-                {% for author in book.authors %}
-                    <a href="{{ filter_book_url({'authors': author}) }}" class="text-decoration-none text-secondary">
-                        <i class="bi bi-person-fill"></i>&nbsp;{{ author }}
-                    </a>
-                {% endfor %}
-            </div>
-        </div>
-
-        <div class="hero__stats">
-            <div>
-                {% set readStatus = interaction.readStatus|default( enum('App\\Enum\\ReadStatus').NotStarted)  %}
-                <i class="bi bi-{{ enum('App\\Enum\\ReadStatus').getIcon(readStatus)  }}"></i>
-                {{ enum('App\\Enum\\ReadStatus').getLabel(readStatus)|trans }}
-            </div>
-
-            <div>
-                {% set listStatus = interaction.readingList|default( enum('App\\Enum\\ReadingList').NotDefined)  %}
-                <i class="bi bi-{{ enum('App\\Enum\\ReadingList').getIcon(listStatus)  }}"></i>
-                {{ enum('App\\Enum\\ReadingList').getLabel(listStatus)|trans }}
-            </div>
-
-             {% if interaction is not null and interaction.rating >0 %}
-            <div>
-                {% include themedTemplate('components/_rating.html.twig') with {rating: interaction.rating} %}
-            </div>
-            {% endif %}
-        </div>
-
-        <div class="hero__progress">
-            <div class="heroProgress">
-                {% set width = 0 %}
-                {% if interaction is not null and interaction.readPages >0 %}
-
-                    {% set items = interaction.readPages %}
-                    {% set total = max(book.pageNumber, 1) %}
-                    {% set width = ((items/total) *100) %}
-
-                    {% if items > 0 %}
-                    <div class="heroProgress__text">
-                    {{ 'books.reading.progress'|trans({"%read%": items, "%total%": total }) }}
-                    </div>
-                    {% endif %}
-                {% endif %}
-                <div class="heroProgress__bar">
-                    <div class="heroProgress__bar__progress" style="width: {{ width }}%">
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div style="display: flex; gap: var(--space--md); flex-direction: column;">
-
-        {% set showInfo = (book.tags or book.publisher or book.ageCategory is not null or book.language) %}
-
-        <div class="BookDetails {{ showInfo ? 'BookDetails--withInfo' : '' }}">
-
-            <div class="BookDetails__actions Card Card--emphasis">
-                <div class="Card__content">
-                    <div style="display: grid; gap: var(--space--sm); margin-bottom: var(--space--md);">
-                        {{ component('InlineEditInteraction',{'book':book, 'buttonWithText': true}) }}
-
-                        <a class="btn btn-block btn-primary" href="{{ path('app_book_read',{'book':book.id,'slug':book.slug}) }}">
-                            <i class="bi bi-book"></i>
-                            {{ 'book.read-in-browser'|trans }}
-                        </a>
-
-                        <a class="btn btn-block btn-secondary" href="{{ path('app_book_download', {'book': book.id, 'slug': book.slug}) }}">
-                            <i class="bi bi-file-earmark-arrow-down"></i> {{ 'book.download'|trans }} {{ book.extension }}
-                        </a>
-
-                        {% if ereader_emails is defined and ereader_emails|length > 0 %}
-                            {% for ereader_email in ereader_emails %}
-                                <form method="post" action="{{ path('app_book_send_to_ereader', {'book': book.id, 'slug': book.slug, 'ereaderEmail': ereader_email.id}) }}" style="display: inline-block; width: 100%;">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('send_to_ereader' ~ ereader_email.id) }}">
-                                    <button type="submit" class="btn btn-block btn-info">
-                                        <i class="bi bi-envelope"></i> {{ 'book.send-to'|trans|default('Send to') }} {{ ereader_email.name }}
-                                    </button>
+        <div class="relative flex flex-col gap-6 px-4 py-8 sm:flex-row sm:items-end lg:px-6 lg:py-10">
+            <div class="relative w-40 shrink-0 self-center sm:self-auto lg:w-52">
+                <img src="{{ image }}" alt="{{ (book.imageFilename is not null ? 'book.picture-for-book' : 'book.no-picture-for')|trans }} {{ book.displayTitle }}"
+                     class="aspect-[2/3] w-full rounded-lg object-cover shadow-xl ring-1 ring-foreground/10">
+                {% if not book.verified and canEdit %}
+                    {% set coverDialog = 'cover-' ~ book.id %}
+                    <twig:Button variant="outline" size="sm" class="mt-3 w-full bg-background/70 backdrop-blur" command="show-modal" commandfor="dialog-{{ coverDialog }}" data-change-cover>
+                        <twig:ux:icon name="lucide:image-plus" />{{ 'book.cover.change'|trans }}
+                    </twig:Button>
+                    <twig:Dialog id="{{ coverDialog }}">
+                        <twig:Dialog:Content class="sm:max-w-md">
+                            <twig:Dialog:Header>
+                                <twig:Dialog:Title>{{ 'book.cover.change'|trans }}</twig:Dialog:Title>
+                                <twig:Dialog:Description>{{ book.displayTitle }}</twig:Dialog:Description>
+                            </twig:Dialog:Header>
+                            {{ component('UploadBookPicture', {book: book}) }}
+                            <div class="flex items-center gap-3 text-xs text-muted-foreground">
+                                <twig:Separator class="flex-1" />{{ 'book.cover.or'|trans }}<twig:Separator class="flex-1" />
+                            </div>
+                            <div class="grid gap-2 sm:grid-cols-2">
+                                <form method="post" action="{{ path('app_extractCover', {id: book.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('extract_cover' ~ book.id) }}">
+                                    <twig:Button type="submit" variant="secondary" class="w-full">
+                                        <twig:ux:icon name="lucide:file-image" />{{ 'book.cover.extract'|trans }}
+                                    </twig:Button>
                                 </form>
-                            {% endfor %}
-                        {% endif %}
-
-                        {% if is_granted('EDIT',book) %}
-                        <div style="display: flex; gap: var(--space--md); align-items: center;">
-                            {{ component('Assistant', {book: book}) }}
-                            {{ component('InlineEditVerified',{'book':book}) }}
-                        </div>
-                        {% endif %}
-                    </div>
-
-                    {% if is_granted('ROLE_ADMIN') %}
-                    <div class="row">
-                        <details>
-                            <summary>{{ "book.delete-book"|trans }}</summary>
-                            <div class="alert alert-danger">
-                                {{ "book.this-action-is-irreversible"|trans }}
+                                <twig:Button as="a" variant="secondary" target="_blank" rel="noopener"
+                                             href="https://www.google.com/search?q={{ (book.title ~ ' ' ~ book.serie ~ ' ' ~ book.authors|join(' '))|url_encode }}&tbm=isch">
+                                    <twig:ux:icon name="lucide:search" />{{ 'book.cover.search'|trans }}
+                                </twig:Button>
                             </div>
-                            {{ form(form) }}
-
-                        </details>
-                    </div>
-                    {% endif %}
-                </div>
+                        </twig:Dialog:Content>
+                    </twig:Dialog>
+                {% endif %}
             </div>
 
-            <div class="BookDetails__summary Card">
-                <div class="Card__content">
+            <div class="flex min-w-0 flex-1 flex-col gap-3">
+                {% if book.serie %}
+                    <a href="{{ filter_book_url({serie: book.serie}) }}" class="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+                        <twig:ux:icon name="lucide:layers" class="size-4" />{{ book.serie }}{% if book.serieIndex is not null %} · #{{ book.serieIndex }}{% endif %}
+                    </a>
+                {% endif %}
+                <h2 class="text-balance text-3xl font-semibold tracking-tight lg:text-4xl">{{ book.displayTitle }}</h2>{% if book.hasVolumeOnlyTitle and book.serie %}<p class="-mt-2 text-sm text-muted-foreground" data-original-title>{{ book.title }}</p>{% endif %}
+                <div class="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
+                    {% for author in book.authors %}
+                        <a href="{{ filter_book_url({authors: author}) }}" class="hover:text-foreground">{{ author }}</a>{{ not loop.last ? '<span aria-hidden="true">·</span>' }}
+                    {% endfor %}
+                </div>
 
-                    <div class="BookDetails__item">
-                        <h4 class="Heading BookDetails__item__title">{{ 'book.summary'|trans }}</h4>
-                        {% if book.summary %}
-                            {{ book.summary|default('')|markdown_to_html }}
-                        {% endif %}
+                {% if book.verified %}
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <twig:Badge variant="outline" class="text-primary"><twig:ux:icon name="lucide:badge-check" />{{ 'book.verified'|trans }}</twig:Badge>
                     </div>
+                {% endif %}
 
-                    {% if not book.verified and is_granted('EDIT', book) %}
-                    <div class="BookDetails__item">
-                        <h4 class="Heading BookDetails__item__title">{{ "book.paths"|trans }}</h4>
-                        <ul class="list-unstyled m-0">
-                            <li style="font-size: var(--font-size--sm);">
-                                {{ 'book.book-path'|trans }}:<br />
-                                <code>{{ book.bookPath }}{{ book.bookFilename }}</code>
-                            </li>
-                            {% if not book.verified and needsRelocation %}
-                                <li style="font-size: var(--font-size--sm);" class="text-danger">
-                                    Calculated path: <br />
-                                    <code>{{ calculatedPath }}</code><br />
-                                    {% if is_granted('RELOCATE', book) %}
-                                    <a href="{{ path('app_book_relocate', {'id':book.id}) }}" class="btn btn-sm btn-outline-danger">Relocate</a>
+                {% if interaction is not null and interaction.readPages > 0 %}
+                    {% set total = max(book.pageNumber, 1) %}
+                    <div class="flex max-w-md flex-col gap-1.5 pt-1">
+                        <div class="h-1.5 overflow-hidden rounded-full bg-foreground/10">
+                            <div class="h-full rounded-full bg-primary" style="width: {{ min(100, (interaction.readPages / total * 100)|round) }}%"></div>
+                        </div>
+                        <span class="text-xs text-muted-foreground">{{ 'books.reading.progress'|trans({'%read%': interaction.readPages, '%total%': total}) }}</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {# Summary, paths #}
+        <div class="flex min-w-0 flex-col gap-6">
+            <twig:Card>
+                <twig:Card:Header><twig:Card:Title>{{ 'book.summary'|trans }}</twig:Card:Title></twig:Card:Header>
+                <twig:Card:Content class="prose-sm max-w-none leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_p]:mb-3 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:ps-5">
+                    {% if book.summary %}
+                        {{ book.summary|markdown_to_html }}
+                    {% else %}
+                        <p class="text-muted-foreground">—</p>
+                    {% endif %}
+                </twig:Card:Content>
+            </twig:Card>
+
+            {% if not book.verified and canEdit %}
+                <twig:Card>
+                    <twig:Card:Header><twig:Card:Title>{{ 'book.paths'|trans }}</twig:Card:Title></twig:Card:Header>
+                    <twig:Card:Content class="flex flex-col gap-3 text-sm">
+                        <div>
+                            <div class="text-xs text-muted-foreground">{{ 'book.book-path'|trans }}</div>
+                            <code class="break-all rounded bg-muted px-1.5 py-0.5 text-xs">{{ book.bookPath }}{{ book.bookFilename }}</code>
+                        </div>
+                        {% if needsRelocation %}
+                            <div>
+                                <div class="text-xs text-destructive">{{ 'book.calculated-path'|trans }}</div>
+                                <code class="break-all rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">{{ calculatedPath }}</code>
+                            </div>
+                            {% if is_granted('RELOCATE', book) %}
+                                {{ include('book/_relocate_form.html.twig', {book: book}) }}
+                            {% endif %}
+                        {% endif %}
+                    </twig:Card:Content>
+                </twig:Card>
+            {% endif %}
+
+            {% set grid = 'grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-6' %}
+
+            {% if serie|length > 0 %}
+                {% if serieMax >= 1 %}
+                    <section class="mt-2 flex flex-col gap-4">
+                        {{ include('ui/_section.html.twig', {title: 'books.in-serie'|trans, link: {href: path('app_serie_detail', {name: book.serie}), label: book.serie}}) }}
+                        <div class="{{ grid }}">
+                            {% for index in 1..serieMax %}
+                                <div class="flex min-w-0 flex-col gap-1.5 {{ serie[index] is defined and book in serie[index] ? 'rounded-lg ring-2 ring-primary/40 ring-offset-4 ring-offset-background' }}">
+                                    {% if serie[index] is defined %}
+                                        {% for indexBook in serie[index] %}
+                                            {{ include('ui/book/_card.html.twig', {book: indexBook}) }}
+                                        {% endfor %}
+                                        {% if serie[index]|length > 1 %}
+                                            <twig:Badge variant="destructive" class="w-fit"><twig:ux:icon name="lucide:triangle-alert" />{{ 'books.same-index'|trans }}</twig:Badge>
+                                        {% endif %}
+                                    {% else %}
+                                        {{ include('ui/book/_missing.html.twig', {serie: book.serie, index: index}) }}
                                     {% endif %}
-
-                                </li>
-                            {% endif %}
-                        </ul>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-
-            {% if showInfo %}
-            <div class="BookDetails__info Card">
-                <div class="Card__content">
-                    {% if book.tags %}
-                    <div class="BookDetails__item">
-                        <h4 class="Heading BookDetails__item__title">{{ 'book.tags'|trans }}</h4>
-                        <ul class="BookDetails__item__content">
-                        {% for tag in book.tags %}
-                        <li>
-                            <a href="{{ filter_book_url({'tags': tag}) }}" class="text-decoration-none text-secondary">
-                                <i class="bi bi-tag-fill"></i>&nbsp;{{ tag }}
-                            </a>
-                        </li>
-                        {% endfor %}
-                        </ul>
-                    </div>
-                    {% endif %}
-
-                    {% if book.publisher %}
-                    <div class="BookDetails__item">
-                        <h4 class="Heading BookDetails__item__title">{{ 'book.publisher'|trans }}</h4>
-                        <div class="BookDetails__item__content">
-                            <a href="{{ filter_book_url({'publisher':book.publisher}) }}" class="text-decoration-none text-secondary">
-                                {{ book.publisher }}
-                            </a>
+                                </div>
+                            {% endfor %}
                         </div>
-                    </div>
-                    {% endif %}
-
-                    {% if book.ageCategory is not null %}
-                    <div class="BookDetails__item">
-                        <h4 class="Heading BookDetails__item__title">{{ 'book.age-category'|trans }}</h4>
-
-                        <div class="BookDetails__item__content">
-                            {% set ageCategory = enum("App\\Enum\\AgeCategory").getLabel(book.ageCategory)|default("enum.agecategories.notset") %}
-                            <a href="{{ filter_book_url({'age':ageCategory}) }}" class="text-decoration-none text-secondary">
-                                {{ ageCategory|trans }}
-                            </a>
+                    </section>
+                {% endif %}
+                {% if serie['?'] is defined %}
+                    <section class="mt-2 flex flex-col gap-4">
+                        {{ include('ui/_section.html.twig', {title: 'books.other-books'|trans}) }}
+                        <div class="{{ grid }}">
+                            {% for indexBook in serie['?'] %}
+                                {{ include('ui/book/_card.html.twig', {book: indexBook}) }}
+                            {% endfor %}
                         </div>
-                    </div>
-                    {% endif %}
-
-                    {% if book.language %}
-                    <div class="BookDetails__item">
-                        <h4 class="Heading BookDetails__item__title">{{ 'book.language'|trans }}</h4>
-                        <div class="BookDetails__item__content">
-                            {{ book.language|locale_name }}
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
+                    </section>
+                {% endif %}
             {% endif %}
-        </div>
-        {% if serie|length > 0 %}
-        <div class="Card">
-            {% if serieMax>=1 %}
-            <div class="Card__title">
-                <h5 class="Heading">{{ 'books.in-serie'|trans }}</h5>
-            </div>
-            <div class="Card__content">
-                <div class="bookGrid">
-                    {% for index in 1..serieMax %}
-                        <div class="bookGrid__item">
-                            {% if serie[index] is defined %}
-                                {% for indexBook in serie[index] %}
-                                        {% include themedTemplate('book/_teaser.html.twig') with {book:indexBook} %}
-                                {% endfor %}
-                            {% else %}
-                                {% include themedTemplate('book/_empty.html.twig') with {serie:book.serie, index:index} %}
-                            {% endif %}
-                            {% if (serie[index] is defined and serie[index]|length>1) %}
-                                <span class="badge text-bg-warning"><i class="bi bi-exclamation-diamond-fill"></i>
-                                {% if (serie[index] is defined and serie[index]|length>1) %}{{ 'books.same-index'|trans }}{% endif %}
-                                </span>
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endif %}
-            {% if serie['?'] is defined %}
-            <div class="Card__title">
-                <h5 class="Heading">{{ 'books.other-books'|trans }}</h5>
-            </div>
-            <div class="Card__content">
-                <div class="bookGrid">
-                    {% for indexBook in serie['?'] %}
-                        <div class="bookGrid__item">
-                            {% include themedTemplate('book/_teaser.html.twig') with {book:indexBook} %}
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endif %}
-        </div>
-        {% endif %}
 
-        {% if similar is not empty %}
-
-            <div class="Card">
-                <div class="Card__title">
-                    <h5 class="Heading">{{ "book.similar"|trans }}</h5>
-                </div>
-                <div class="Card__content">
-                    <div class="bookGrid">
+            {% if similar is not empty %}
+                <section class="mt-2 flex flex-col gap-4">
+                    {{ include('ui/_section.html.twig', {title: 'book.similar'|trans}) }}
+                    <div class="{{ grid }}">
                         {% for indexBook in similar %}
-                            <div class="bookGrid__item">
-                                {% include themedTemplate('book/_teaser.html.twig') with {book:indexBook} %}
-                            </div>
+                            {{ include('ui/book/_card.html.twig', {book: indexBook}) }}
                         {% endfor %}
                     </div>
-                </div>
-            </div>
-        {% endif %}
+                </section>
+            {% endif %}
+        </div>
+
+        {# Actions and details (first on small screens) #}
+        <div class="flex flex-col gap-6 max-lg:order-first">
+            <twig:Card>
+                <twig:Card:Content class="flex flex-col gap-2">
+                    <twig:Button as="a" size="lg" href="{{ path('app_book_read', {book: book.id, slug: book.slug}) }}">
+                        <twig:ux:icon name="lucide:book-open" />{{ 'book.read-in-browser'|trans }}
+                    </twig:Button>
+                    <twig:Button as="a" variant="secondary" size="lg" href="{{ path('app_book_download', {book: book.id, slug: book.slug}) }}">
+                        <twig:ux:icon name="lucide:download" />{{ 'book.download'|trans }} <span class="uppercase opacity-60">{{ book.extension }}</span>
+                    </twig:Button>
+                    {% for ereader_email in ereader_emails|default([]) %}
+                        <form method="post" action="{{ path('app_book_send_to_ereader', {book: book.id, slug: book.slug, ereaderEmail: ereader_email.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('send_to_ereader' ~ ereader_email.id) }}">
+                            <twig:Button type="submit" variant="outline" size="lg" class="w-full">
+                                <twig:ux:icon name="lucide:send" />{{ 'book.send-to'|trans|default('Send to') }} {{ ereader_email.name }}
+                            </twig:Button>
+                        </form>
+                    {% endfor %}
+                </twig:Card:Content>
+            </twig:Card>
+
+            <twig:Card>
+                <twig:Card:Header><twig:Card:Title>{{ 'menu.myreading'|trans }}</twig:Card:Title></twig:Card:Header>
+                <twig:Card:Content>
+                    {{ component('InlineEditInteraction', {book: book, layout: 'panel'}) }}
+                </twig:Card:Content>
+            </twig:Card>
+
+            {% if canEdit %}
+                <twig:Card>
+                    <twig:Card:Header><twig:Card:Title>{{ 'menu.librarian'|trans }}</twig:Card:Title></twig:Card:Header>
+                    <twig:Card:Content class="flex flex-col gap-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            {{ component('BookEdit', {book: book}) }}
+                            {{ component('InlineEditVerified', {book: book}) }}
+                        </div>
+                        {{ component('FileMetadataCompare', {book: book}) }}
+
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <details class="group/delete">
+                                <summary class="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive">
+                                    <twig:ux:icon name="lucide:trash-2" class="size-3.5" />{{ "book.delete-book"|trans }}
+                                </summary>
+                                <div class="mt-2 flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                                    <p class="text-xs text-destructive">{{ "book.this-action-is-irreversible"|trans }}</p>
+                                    {{ form_start(form) }}
+                                        {{ form_widget(form.delete, {attr: {class: 'inline-flex h-8 items-center rounded-lg bg-destructive px-3 text-sm font-medium text-white hover:bg-destructive/90'}}) }}
+                                    {{ form_end(form) }}
+                                </div>
+                            </details>
+                        {% endif %}
+                    </twig:Card:Content>
+                </twig:Card>
+            {% endif %}
+
+            {% if book.tags or book.publisher or book.language or book.publishDate or (canEdit and tag_issues(book.tags) is not empty) %}
+                <twig:Card>
+                    <twig:Card:Content>
+                        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
+                            {% if book.publisher %}
+                                <dt class="text-muted-foreground">{{ 'book.publisher'|trans }}</dt>
+                                <dd><a href="{{ filter_book_url({publisher: book.publisher}) }}" class="hover:underline">{{ book.publisher }}</a></dd>
+                            {% endif %}
+                            {% if book.publishDate %}
+                                <dt class="text-muted-foreground">{{ 'book.form.publishdate'|trans }}</dt>
+                                <dd>{{ book.publishDate|date('Y') }}</dd>
+                            {% endif %}
+                            {% if book.language %}
+                                <dt class="text-muted-foreground">{{ 'book.language'|trans }}</dt>
+                                <dd>{{ book.language|locale_name }}</dd>
+                            {% endif %}
+                            {% if book.pageNumber %}
+                                <dt class="text-muted-foreground">{{ 'book.form.pagenumber'|trans }}</dt>
+                                <dd class="tabular-nums">{{ book.pageNumber }}</dd>
+                            {% endif %}
+                        </dl>
+                        {% if book.tags %}
+                            <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 border-t pt-4 text-sm" data-book-tags>
+                                {% for group in tag_groups(book.tags) %}
+                                    <dt class="text-muted-foreground">{{ group.kind ?? 'book.tags'|trans }}</dt>
+                                    <dd class="flex flex-wrap gap-1.5">
+                                        {% for tag in group.tags %}
+                                            <twig:Badge variant="secondary" as="a" href="{{ filter_book_url({tags: tag}) }}" class="hover:bg-secondary/70" title="{{ tag_path(tag) }}">{{ tag }}</twig:Badge>
+                                        {% endfor %}
+                                    </dd>
+                                {% endfor %}
+                            </dl>
+                        {% endif %}
+                        {% if canEdit %}
+                            <div class="mt-3" data-book-tag-issues>{{ include('ui/_tag_issues.html.twig', {issues: tag_issues(book.tags)}) }}</div>
+                        {% endif %}
+                    </twig:Card:Content>
+                </twig:Card>
+            {% endif %}
+        </div>
     </div>
+
 {% endblock %}

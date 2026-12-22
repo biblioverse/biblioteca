@@ -1,0 +1,58 @@
+{# Book cover card of the new UI.
+ # book: App\Entity\Book, progress (optional): {read, total, readUrl}, href (optional): link target, withDetail (default true),
+ # markRead (default true): fade the books already read and show a check on them #}
+{%- set progress = progress|default(null) -%}
+{%- set withDetail = withDetail ?? true -%}
+{%- set markRead = markRead ?? true -%}
+{%- set interaction = book_interaction(book) -%}
+{%- set read = interaction is not null and interaction.readStatus.value == enum('App\\Enum\\ReadStatus').Finished.value -%}
+{%- set ignored = interaction is not null and interaction.readingList.value == enum('App\\Enum\\ReadingList').Ignored.value -%}
+{%- set href = href|default(path('app_book', {slug: book.slug, book: book.id})) -%}
+{%- set cover = book.imageFilename is not null
+    ? asset('covers/' ~ book.imagePath ~ book.imageFilename)|imagine_filter('thumb')
+    : asset('images/blank.jpg')|imagine_filter('thumb') -%}
+
+<div data-book-card class="group/book flex min-w-0 flex-col gap-2 {{ ignored ? 'opacity-40' : (read and markRead ? 'opacity-70' : '') }}">
+    <div class="relative">
+        <a href="{{ href }}" class="block overflow-hidden rounded-md bg-muted shadow-sm ring-1 ring-foreground/5 transition duration-200 group-hover/book:-translate-y-0.5 group-hover/book:shadow-md">
+            <img src="{{ cover }}" alt="{{ book.displayTitle }}" loading="lazy" class="aspect-[2/3] w-full object-cover">
+        </a>
+        {% if read and markRead %}
+            <span class="absolute end-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-background/90 text-primary shadow-sm" title="{{ 'enum.readstatus.finished'|trans }}">
+                <twig:ux:icon name="lucide:check" class="size-3.5" />
+            </span>
+        {% endif %}
+        {% if progress is not null %}
+            {% set total = max(progress.total, 1) %}
+            {% set percent = min(100, (progress.read / total * 100)|round) %}
+            <a href="{{ progress.readUrl }}"
+               class="absolute inset-x-2 bottom-3 flex items-center justify-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-xs font-medium opacity-0 shadow-sm backdrop-blur transition-opacity group-hover/book:opacity-100 focus:opacity-100">
+                <twig:ux:icon name="lucide:book-open" class="size-3.5" />{{ 'dashboard.continue-reading'|trans }}
+            </a>
+            <div class="absolute inset-x-0 bottom-0 h-1 overflow-hidden rounded-b-md bg-foreground/10" title="{{ progress.read }}/{{ progress.total }}">
+                <div class="h-full bg-primary" style="width: {{ percent }}%"></div>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if withDetail %}
+        <div class="flex min-w-0 flex-col gap-0.5 text-sm">
+            <a href="{{ href }}" class="line-clamp-2 font-medium leading-snug hover:underline">{{ book.displayTitle }}</a>
+            {% if book.serie and not book.hasVolumeOnlyTitle %}
+                <a href="{{ filter_book_url({serie: book.serie}) }}" class="truncate text-xs text-muted-foreground hover:text-foreground">
+                    {{ book.serie }}{% if book.serieIndex >= 1 %} · #{{ book.serieIndex }}{% endif %}
+                </a>
+            {% endif %}
+            <div class="truncate text-xs text-muted-foreground">
+                {% for author in book.authors %}
+                    <a href="{{ filter_book_url({authors: author}) }}" class="hover:text-foreground">{{ author }}</a>{{ not loop.last ? ', ' }}
+                {% endfor %}
+            </div>
+            {% if interaction is not null and interaction.rating > 0 %}
+                <div class="flex gap-0.5 text-primary" title="{{ interaction.rating }}/5" data-book-rating="{{ interaction.rating }}">
+                    {% for i in 1..interaction.rating %}<twig:ux:icon name="lucide:star" class="size-3 fill-current" />{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

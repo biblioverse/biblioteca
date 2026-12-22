@@ -1,26 +1,14 @@
-
-{% set value = facet.field_name ~':=`'~ count.value ~'`'  %}
-{% set label = count.value %}
-
-{% set isIncluded = value in filterQuery %}
-<button type="button" class="facets__item {{ isIncluded?'facets__item--active':'' }}"
-        data-action="live#action click->search#focus"
-        data-live-action-param="addFilter"
-        data-live-value-param='{{ value }}'
-    >
-    <span>
-        {% if "enum." in label %}
-            {{ label|trans }}
-        {% else %}
-            {{ label }}
-        {% endif %}
-    </span>
-
-    {% if count.count is not null %}
-    <div>
-        <span class="badge rounded-pill bg-primary">
-            {{ count.count }} <span class="visually-hidden">{{ "search.records"|trans }}</span>
-        </span>
-    </div>
+{# Facet value of the results page: `facet` (group) and `count` ({value, count, active}) #}
+<button type="button" {% if count.indent ?? 0 %}style="padding-inline-start: {{ 0.5 + count.indent * 0.75 }}rem"{% endif %} aria-pressed="{{ count.active ? 'true' : 'false' }}"
+        class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors {{ count.active ? 'bg-primary/10 font-medium text-primary' : 'text-foreground/80 hover:bg-muted hover:text-foreground' }}"
+        data-action="live#action"
+        data-live-action-param="toggleFilter"
+        data-live-field-param="{{ facet.field }}"
+        data-live-value-param="{{ count.value }}">
+    <span class="min-w-0 flex-1 truncate">{{ count.translate ? count.label|trans : count.label }}</span>
+    {% if count.active %}
+        <twig:ux:icon name="lucide:check" class="size-3.5 shrink-0" />
+    {% elseif count.count > 0 %}
+        <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ count.count }}<span class="sr-only"> {{ "search.records"|trans }}</span></span>
     {% endif %}
 </button>

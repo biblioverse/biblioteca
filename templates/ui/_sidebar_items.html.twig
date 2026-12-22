@@ -1,0 +1,16 @@
+{# Entries of one sidebar group (a header item of the main menu): group #}
+<twig:Sidebar:Menu>
+    {% for item in group.children|filter(i => i.displayed) %}
+        {% set itemLabel = item.extra('translation_domain') is same as(false) ? item.label : item.label|trans %}
+        {% set itemActive = item is knp_menu_current or item is knp_menu_ancestor %}
+        <twig:Sidebar:MenuItem>
+            <twig:Sidebar:MenuButton as="a" href="{{ item.uri }}" tooltip="{{ itemLabel }}" :active="itemActive">
+                <twig:ux:icon name="{{ item.extra('icon')|lucide }}" />
+                <span>{{ itemLabel }}</span>
+            </twig:Sidebar:MenuButton>
+            {% if item.extra('badge') %}
+                <twig:Sidebar:MenuBadge>{{ item.extra('badge') }}</twig:Sidebar:MenuBadge>
+            {% endif %}
+        </twig:Sidebar:MenuItem>
+    {% endfor %}
+</twig:Sidebar:Menu>

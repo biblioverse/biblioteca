@@ -1,91 +1,193 @@
-{% extends themedTemplate('base.html.twig') %}
+{% extends 'ui/base.html.twig' %}
 
-{% block title %}
-    {{ 'dashboard.hello'|trans }} {{ app.user.username }}!
-{% endblock %}
+{% block title %}{{ 'dashboard.hello'|trans }} {{ app.user.username }}!{% endblock %}
 
 {% block body %}
+    {% set grid = 'grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-6' %}
 
-{% if reading|length>0 %}
-    <h3 class="mt-4">{{ 'dashboard.continue-reading'|trans }}</h3>
-    <div class="bookGrid bookGrid--large">
-        {% for bookInteraction in reading %}
-            <div class="bookGrid__item">
-                {% include themedTemplate('book/_teaser.html.twig') with {book: bookInteraction.book, progress: {
-                    read: bookInteraction.readPages,
-                    total: bookInteraction.book.pageNumber,
-                    readUrl: path('app_book_read',{'book':bookInteraction.book.id,'slug':bookInteraction.book.slug, page:bookInteraction.readPages})
-                }} %}
-            </div>
-        {% endfor %}
-    </div>
-{% endif %}
-
-<h3 class="mt-4">{{ 'dashboard.reading-list'|trans }}</h3>
-<div class="row mb-4">
-    {% if readlist|length>0 %}
-        <div class="bookGrid bookGrid--large">
-        {% for bookInteraction in readlist %}
-            <div class="bookGrid__item">
-                {% include themedTemplate('book/_teaser.html.twig') with {book: bookInteraction.book} %}
-            </div>
-        {% endfor %}
-        </div>
-    {% else %}
-        <div class="col-12 text-muted">
-            {{ 'book.add-to-favorites'|trans }}
-        </div>
+    {# The book to read now: the one being read, or else the first one up next #}
+    {% if current %}
+        {{ include('default/_home_hero.html.twig', {book: current.book, interaction: current, days: currentDays}) }}
+    {% elseif upNext is not empty %}
+        {{ include('default/_home_hero.html.twig', {book: upNext[0].book, entry: upNext[0]}) }}
+        {% set upNext = upNext|slice(1) %}
     {% endif %}
-    <div class="col-12 mt-0">
-        <a  class="btn btn-bare btn-sm" href="{{ path('app_readinglist') }}" >{{ 'reading-list.showall'|trans }} <i class="bi bi-caret-right-fill"></i></a>
-    </div>
-</div>
 
-{% if booksInSeries|length >0 %}
-    <h3 class="mt-4">{{ 'dashboard.series-in-progress'|trans }}</h3>
-    <div class="bookGrid">
-        {% for serie, book in booksInSeries %}
-            <div class="bookGrid__item">
-                <a href="{{ path('app_serie_detail',{'name':serie}) }}">
-                    {% include themedTemplate('book/_cover.html.twig') with {
-                        book: book.book,
-                        interaction: null,
-                        progress: {
-                            read: book.progress.booksFinished,
-                            total: book.progress.bookCount,
-                            readUrl: path('app_book_read',{'book':book.book.id,'slug':book.book.slug})
-                        }
-                    } %}
-                </a>
-                <strong>{{ serie }}</strong><br />
-                {% for author in book.book.authors %}
-                <a href="{{ filter_book_url({'authors': author}) }}" class="text-decoration-none text-secondary">
-                    <i class="bi bi-person-fill"></i>&nbsp;{{ author }}
-                </a><br />
+    {% if reading|length > 0 %}
+        <section id="continue-reading" class="flex scroll-mt-20 flex-col gap-4" data-home-reading>
+            {{ include('ui/_section.html.twig', {title: 'home.also-reading'|trans}) }}
+            <div class="{{ grid }}">
+                {% for bookInteraction in reading %}
+                    {{ include('ui/book/_card.html.twig', {book: bookInteraction.book, progress: {
+                        read: bookInteraction.readPages,
+                        total: bookInteraction.book.pageNumber,
+                        readUrl: path('app_book_read', {book: bookInteraction.book.id, slug: bookInteraction.book.slug, page: bookInteraction.readPages}),
+                    }}) }}
                 {% endfor %}
             </div>
-        {% endfor %}
-    </div>
-{% endif %}
+        </section>
+    {% endif %}
 
-    <h3 class="mt-4">{{ 'dashboard.need-inspiration'|trans }}</h3>
-    <div class="row mb-4">
-
-    {% for tag in inspiration %}
-        <div class="col-md-6">
-            <h6>{{ tag.item }}</h6>
-            <div class="row">
-                {% for book in tag.books %}
-                    <div class="col-4">
-                        {% include themedTemplate('book/_teaser.html.twig') with {book: book} %}
+    <section class="flex flex-col gap-4" data-home-up-next>
+        {{ include('ui/_section.html.twig', {title: 'home.up-next'|trans, link: {href: path('app_readinglist'), label: 'reading-list.showall'|trans}}) }}
+        {% if upNext is not empty %}
+            <div class="{{ grid }}">
+                {% for entry in upNext %}
+                    <div class="flex min-w-0 flex-col gap-1.5" data-up-next="{{ entry.reason }}">
+                        {{ include('ui/book/_card.html.twig', {book: entry.book}) }}
+                        {{ include('default/_home_reason.html.twig', {entry: entry}) }}
                     </div>
                 {% endfor %}
             </div>
+        {% else %}
+            <twig:Empty class="border border-dashed">
+                <twig:Empty:Header>
+                    <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:bookmark" /></twig:Empty:Media>
+                    <twig:Empty:Description>{{ 'home.up-next-empty'|trans }}</twig:Empty:Description>
+                </twig:Empty:Header>
+            </twig:Empty>
+        {% endif %}
+    </section>
+
+    {% if because %}
+        <section class="flex flex-col gap-4" data-home-because>
+            {{ include('ui/_section.html.twig', {title: 'home.because-you-read'|trans({title: because.book.displayTitle}), link: {href: path('app_book', {book: because.book.id, slug: because.book.slug}), label: 'home.because-you-read-book'|trans}}) }}
+            <div class="{{ grid }}">
+                {% for book in because.books %}
+                    {{ include('ui/book/_card.html.twig', {book: book}) }}
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    {% if inspiration|length > 0 %}
+        <section class="flex flex-col gap-4">
+            {{ include('ui/_section.html.twig', {title: 'dashboard.need-inspiration'|trans}) }}
+            <div class="grid gap-4 md:grid-cols-2">
+                {% for tag in inspiration %}
+                    <twig:Card>
+                        <twig:Card:Header>
+                            <twig:Card:Title>
+                                <a href="{{ filter_book_url({tags: tag.item}) }}" class="inline-flex items-center gap-2 hover:underline">
+                                    <twig:ux:icon name="lucide:tag" class="size-4 text-primary" />{{ tag.item }}
+                                </a>
+                            </twig:Card:Title>
+                        </twig:Card:Header>
+                        <twig:Card:Content class="grid grid-cols-3 gap-4">
+                            {% for book in tag.books %}
+                                {{ include('ui/book/_card.html.twig', {book: book}) }}
+                            {% endfor %}
+                        </twig:Card:Content>
+                    </twig:Card>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    {% if health is not null %}
+        {{ include('default/_home_health.html.twig', {health: health}) }}
+    {% endif %}
+
+    {% if stats %}
+        {% set year = 'now'|date('Y') %}
+        {% set diff = stats.finishedThisYear - stats.finishedLastYearSamePeriod %}
+        {% set cards = [
+            {
+                label: 'dashboard.stats.library'|trans,
+                value: stats.libraryCount,
+                href: path('app_allbooks'),
+                icon: 'lucide:library',
+                hint: 'dashboard.stats.added'|trans({count: stats.addedLast30Days}),
+                badge: stats.addedLast30Days > 0 ? '+' ~ stats.addedLast30Days|format_number : null,
+                trend: stats.addedLast30Days > 0 ? 'up' : null,
+            },
+            {
+                label: 'dashboard.stats.read-this-year'|trans({year: year}),
+                value: stats.finishedThisYear,
+                href: path('app_timeline'),
+                icon: 'lucide:book-check',
+                hint: 'dashboard.stats.same-period-last-year'|trans({count: stats.finishedLastYearSamePeriod}),
+                badge: diff != 0 ? (diff > 0 ? '+' : '') ~ diff|format_number : null,
+                trend: diff > 0 ? 'up' : (diff < 0 ? 'down' : null),
+            },
+            {
+                label: 'dashboard.stats.in-progress'|trans,
+                value: stats.inProgress,
+                href: null,
+                icon: 'lucide:book-open',
+                hint: 'dashboard.stats.in-progress-hint'|trans,
+            },
+            {
+                label: 'dashboard.stats.to-read'|trans,
+                value: stats.toRead,
+                href: path('app_readinglist'),
+                icon: 'lucide:bookmark',
+                hint: 'dashboard.stats.to-read-hint'|trans,
+            },
+        ] %}
+        <div class="grid grid-cols-2 gap-3 @xl/main:gap-4 @5xl/main:grid-cols-4" data-dashboard-stats>
+            {% for card in cards %}
+                <twig:Card class="@container/card bg-gradient-to-t from-primary/5 to-card shadow-xs dark:bg-card">
+                    <twig:Card:Header>
+                        <twig:Card:Description class="flex items-center gap-1.5">
+                            <twig:ux:icon name="{{ card.icon }}" class="size-4" />{{ card.label }}
+                        </twig:Card:Description>
+                        <twig:Card:Title class="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                            {% if card.href %}
+                                <a href="{{ card.href }}" class="hover:underline hover:decoration-primary/40 hover:underline-offset-4">{{ card.value|format_number }}</a>
+                            {% else %}
+                                {{ card.value|format_number }}
+                            {% endif %}
+                        </twig:Card:Title>
+                        {% if card.badge ?? null %}
+                            <twig:Card:Action>
+                                <twig:Badge variant="outline">
+                                    <twig:ux:icon name="{{ card.trend == 'down' ? 'lucide:trending-down' : 'lucide:trending-up' }}" />
+                                    {{ card.badge }}
+                                </twig:Badge>
+                            </twig:Card:Action>
+                        {% endif %}
+                    </twig:Card:Header>
+                    <twig:Card:Footer class="hidden flex-col items-start gap-1.5 border-t-0 bg-transparent pt-0 text-sm @[250px]/card:flex">
+                        <div class="line-clamp-1 text-muted-foreground">{{ card.hint }}</div>
+                    </twig:Card:Footer>
+                </twig:Card>
+            {% endfor %}
         </div>
-    {% endfor %}
-    </div>
+
+        {% set maxMonth = max(1, max(stats.months|map(m => m.count))) %}
+        {% set totalMonths = stats.months|reduce((carry, m) => carry + m.count, 0) %}
+        <twig:Card class="@container/card" data-dashboard-activity>
+            <twig:Card:Header>
+                <twig:Card:Title>{{ 'dashboard.activity.title'|trans }}</twig:Card:Title>
+                <twig:Card:Description>{{ 'dashboard.activity.description'|trans }}</twig:Card:Description>
+                <twig:Card:Action>
+                    <twig:Badge variant="secondary" class="tabular-nums">{{ 'dashboard.activity.books'|trans({count: totalMonths}) }}</twig:Badge>
+                </twig:Card:Action>
+            </twig:Card:Header>
+            <twig:Card:Content>
+                <div class="flex h-48 gap-1.5 sm:gap-3">
+                    {% for month in stats.months %}
+                        {% set label = month.date|format_date(pattern: 'MMMM y') ~ ' · ' ~ 'dashboard.activity.books'|trans({count: month.count}) %}
+                        <div class="group/bar flex min-w-0 flex-1 flex-col items-center gap-2" title="{{ label }}">
+                            <div class="relative flex w-full flex-1 items-end justify-center border-b border-border/60">
+                                <div class="relative w-full max-w-10 rounded-t-md transition-colors {{ month.count > 0 ? 'bg-primary/70 group-hover/bar:bg-primary' : '' }}"
+                                     style="height: {{ month.count > 0 ? max(6, (month.count / maxMonth * 85)|round) : 0 }}%">
+                                    {% if month.count > 0 %}
+                                        <span class="absolute inset-x-0 -top-5 text-center text-xs font-medium tabular-nums text-muted-foreground group-hover/bar:text-foreground">{{ month.count }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <span class="w-full truncate text-center text-xs text-muted-foreground">
+                                <span class="sr-only">{{ label }}</span>
+                                <span aria-hidden="true" class="@xl/card:hidden">{{ month.date|format_date(pattern: 'MMMMM') }}</span>
+                                <span aria-hidden="true" class="hidden @xl/card:inline">{{ month.date|format_date(pattern: 'MMM') }}</span>
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </twig:Card:Content>
+        </twig:Card>
+    {% endif %}
 
 {% endblock %}
-
-
-

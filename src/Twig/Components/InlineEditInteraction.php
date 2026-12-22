@@ -10,6 +10,7 @@ use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
 use App\Form\InlineInteractionType;
 use App\Service\BookArchiver;
+use App\Service\SeriesReadingListService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -42,6 +43,10 @@ class InlineEditInteraction extends AbstractController
     #[LiveProp()]
     public Book $book;
 
+    /** 'menu' (a dropdown, in lists) or 'panel' (visible controls, on the book page) */
+    #[LiveProp()]
+    public string $layout = 'menu';
+
     public ?string $flashMessage = null;
     public ?array $shelves = null;
 
@@ -50,6 +55,7 @@ class InlineEditInteraction extends AbstractController
         private FormFactoryInterface $formFactory,
         private Security $security,
         private BookArchiver $bookArchiver,
+        private SeriesReadingListService $seriesReadingListService,
     ) {
     }
 
@@ -68,6 +74,19 @@ class InlineEditInteraction extends AbstractController
         $shelves = $this->getCurrentUser()->getShelves()->toArray();
 
         return array_filter($shelves, static fn ($item) => $item->getQueryString() === null);
+    }
+
+    /**
+     * A static shelf of the current user (the id comes from the browser).
+     */
+    private function findUserShelf(int $id): Shelf
+    {
+        $shelf = $this->entityManager->getRepository(Shelf::class)->find($id);
+        if (!$shelf instanceof Shelf || $shelf->getUser() !== $this->getCurrentUser() || $shelf->isDynamic()) {
+            throw $this->createNotFoundException('Shelf not found');
+        }
+
+        return $shelf;
     }
 
     #[PostMount]
@@ -105,6 +124,9 @@ class InlineEditInteraction extends AbstractController
         $interaction = $this->getOrCreateInteraction();
 
         $readStatus = ReadStatus::tryFrom($value);
+        if ($readStatus === ReadStatus::Finished && $interaction->getReadStatus() !== ReadStatus::Finished) {
+            $this->seriesReadingListService->queueNextInSerie($this->book, $this->getCurrentUser());
+        }
         match ($readStatus) {
             null => $interaction->setReadStatus(ReadStatus::NotStarted),
             default => $interaction->setReadStatus($readStatus),
@@ -121,6 +143,8 @@ class InlineEditInteraction extends AbstractController
         $this->interaction = $interaction;
 
         $this->flashMessage = 'inlineeditinteraction.flash.readstatus';
+
+        $this->refreshList();
     }
 
     #[LiveAction]
@@ -142,18 +166,14 @@ class InlineEditInteraction extends AbstractController
         $this->interaction = $interaction;
 
         $this->flashMessage = 'inlineeditinteraction.flash.readinglist';
+
+        $this->refreshList();
     }
 
     #[LiveAction]
     public function addToShelf(#[LiveArg] int $shelf): void
     {
-        $shelfRepository = $this->entityManager->getRepository(Shelf::class);
-
-        $shelf = $shelfRepository->find($shelf);
-
-        if (null === $shelf) {
-            throw new \RuntimeException('Shelf not found');
-        }
+        $shelf = $this->findUserShelf($shelf);
 
         $this->book->addShelf($shelf);
 
@@ -162,18 +182,14 @@ class InlineEditInteraction extends AbstractController
         $this->bookArchiver->unArchiveBookFromShelf($shelf, $this->book);
 
         $this->flashMessage = 'inlineeditinteraction.flash.shelf';
+
+        $this->refreshList();
     }
 
     #[LiveAction]
     public function removeFromShelf(#[LiveArg] int $shelf): void
     {
-        $shelfRepository = $this->entityManager->getRepository(Shelf::class);
-
-        $shelf = $shelfRepository->find($shelf);
-
-        if (null === $shelf) {
-            throw new \RuntimeException('Shelf not found');
-        }
+        $shelf = $this->findUserShelf($shelf);
 
         $this->book->removeShelf($shelf);
 
@@ -182,6 +198,8 @@ class InlineEditInteraction extends AbstractController
         $this->bookArchiver->archiveBookFromShelf($shelf, $this->book);
 
         $this->flashMessage = 'inlineeditinteraction.flash.unshelf';
+
+        $this->refreshList();
     }
 
     #[LiveAction]
@@ -201,7 +219,8 @@ class InlineEditInteraction extends AbstractController
         $this->entityManager->flush();
         $this->flashMessage = 'inlineeditinteraction.flash.saveInteraction';
 
-        $this->dispatchBrowserEvent('manager:flush');
+        $this->dispatchBrowserEvent('interaction:saved');
+        $this->refreshList();
     }
 
     #[LiveAction]
@@ -218,6 +237,19 @@ class InlineEditInteraction extends AbstractController
         $this->entityManager->flush();
         $this->interaction = $interaction;
 
-        $this->dispatchBrowserEvent('manager:flush');
+        $this->refreshList();
+    }
+
+    /**
+     * After a change: the dialog form starts from the new values (the form is submitted again when the component
+     * renders, which would put the former values back), and in lists, where the book card or row next to the menu
+     * shows the reading state too, the page reloads. The book page panel shows everything it changes.
+     */
+    private function refreshList(): void
+    {
+        $this->resetForm();
+        if ($this->layout !== 'panel') {
+            $this->dispatchBrowserEvent('manager:flush');
+        }
     }
 }

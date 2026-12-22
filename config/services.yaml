@@ -33,12 +33,13 @@ parameters:
     env(TYPESENSE_EMBED_KEY): ~
     TYPESENSE_EMBED_NUM_DIM: '%env(int:TYPESENSE_EMBED_NUM_DIM)%'
     env(TYPESENSE_EMBED_NUM_DIM): "384"
-
-    WIKIPEDIA_API_TOKEN: '%env(WIKIPEDIA_API_TOKEN)%'
-    env(WIKIPEDIA_API_TOKEN): null
-
-    GENERIC_SYSTEM_PROMPT: '%env(GENERIC_SYSTEM_PROMPT)%'
-    env(GENERIC_SYSTEM_PROMPT): "As a highly skilled and experienced librarian AI model, I'm here to help you tag and summarize books as close to the original as possible. I will never make up any information. I will only use the information you provide me. I will communicate with you primarily using your preferred language."
+    # Disk used by the pages extracted for the comic reader (var/reader)
+    env(READER_CACHE_MAX_MB): "2048"
+    # Hybrid search: max cosine distance (0-2) for a semantic-only match to be included. Lower = stricter.
+    TYPESENSE_EMBED_DISTANCE_THRESHOLD: '%env(float:TYPESENSE_EMBED_DISTANCE_THRESHOLD)%'
+    env(TYPESENSE_EMBED_DISTANCE_THRESHOLD): "0.6"
+    # Update the authors/series search collections when books are saved
+    app.search_groups_auto_update: true
 
     SMTP_FROM_EMAIL: '%env(SMTP_FROM_EMAIL)%'
     env(SMTP_FROM_EMAIL): 'noreply@biblioteca.local'
@@ -47,14 +48,11 @@ parameters:
     SMTP_MAX_FILE_SIZE: '%env(int:SMTP_MAX_FILE_SIZE)%'
     env(SMTP_MAX_FILE_SIZE): '25'
 
-    AI_SUMMARY_PROMPT: '%env(AI_SUMMARY_PROMPT)%'
-    env(AI_SUMMARY_PROMPT): "Can you make a factual summary of the book {book} in around 150 words in language {language}."
-
-    AI_TAG_PROMPT: '%env(AI_TAG_PROMPT)%'
-    env(AI_TAG_PROMPT): "I want to tag a book. Can you cite the genres and tags for the following book: {book}?"
+    # Language summaries are expected in (e.g. "fr"); empty: the language of each book
+    SUMMARY_LANGUAGE: '%env(SUMMARY_LANGUAGE)%'
+    env(SUMMARY_LANGUAGE): ''
 
     DATABASE_URL: '%env(DATABASE_URL)%'
-
 
 services:
     # default configuration for services in *this* file
@@ -112,6 +110,7 @@ services:
         arguments: ["@knp_menu.factory"]
         tags:
             - { name: knp_menu.menu_builder, method: createMainMenu, alias: main } # The alias is what is used to retrieve the menu
+            - { name: knp_menu.menu_builder, method: createUserMenu, alias: user }
 
     App\Service\Search\SearchHelper: ~
 
@@ -164,6 +163,10 @@ when@dev:
         Symfony\Component\HttpKernel\Profiler\Profiler: '@profiler'
 
 when@test:
+    parameters:
+        # Like the books collection, tests re-index explicitly
+        app.search_groups_auto_update: false
+
     services:
         App\Tests\FileSystemManagerForTests:
             autowire: true
@@ -177,15 +180,7 @@ when@test:
 
         Psr\Clock\ClockInterface: '@App\Tests\TestClock'
 
-        App\Tests\Mock\AbstractApiMock: ~
-
-        App\Ai\Communicator\OllamaCommunicator:
-            autoconfigure: true
-            arguments:
-                $client: '@App\Tests\Mock\AbstractApiMock'
-
-        App\Ai\Communicator\OpenAiCommunicator:
-            autoconfigure: true
-            arguments:
-                $client: '@App\Tests\Mock\AbstractApiMock'
+        # The test env indexes into its own "books_test" collection (see biblioverse_typesense.php)
+        Biblioverse\TypesenseBundle\Search\SearchCollectionInterface $searchBooks: '@Biblioverse\TypesenseBundle\Search\SearchCollectionInterface $searchBooksTest'
+        Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface $mappingGeneratorBooks: '@Biblioverse\TypesenseBundle\Mapper\MappingGeneratorInterface $mappingGeneratorBooksTest'
 

@@ -1,0 +1,213 @@
+{# Results page (Live Component, src/Twig/Components/BookSearch.php), new UI #}
+{% set results = this.results %}
+{% set books = results.books %}
+{% set statusValues = constant('App\\Service\\Search\\SearchCriteria::FLAGS').status.values %}
+{% set statusGroup = results.facets|filter(f => f.field == 'status')|first %}
+{% set statusCounts = statusGroup ? statusGroup.counts : [] %}
+{% set sorts = constant('App\\Service\\Search\\SearchCriteria::SORTS') %}
+{% set statusIcons = {favorite: 'lucide:star', read: 'lucide:circle-check'} %}
+<div {{ attributes.defaults({
+    'data-controller': 'search-state',
+    'data-search-state-state-value': this.state|json_encode,
+    class: 'group/search flex flex-col gap-6',
+}) }}>
+    {# Query #}
+    <div class="relative">
+        <twig:ux:icon name="lucide:search" class="pointer-events-none absolute start-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+        <input type="search"
+               id="book-search-query"
+               autocomplete="off"
+               placeholder="{{ "search.search-for"|trans }}"
+               data-model="debounce(300)|query"
+               class="h-12 w-full rounded-xl border border-input bg-background ps-11 pe-12 [&::-webkit-search-cancel-button]:appearance-none text-base shadow-xs outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+        />
+        <span class="absolute end-4 top-1/2 -translate-y-1/2 text-muted-foreground">
+            <span data-loading="show" class="block size-4 animate-spin rounded-full border-2 border-current border-e-transparent" role="status">
+                <span class="sr-only">Loading…</span>
+            </span>
+        </span>
+    </div>
+
+    {# Active filters #}
+    {% if filters is not empty %}
+        <div class="flex flex-wrap items-center gap-2">
+            {% for field, values in filters %}
+                {% for value in values %}
+                    {% set label = this.filterLabel(field, value) %}
+                    <span data-search-chip class="inline-flex items-center gap-1 rounded-full border bg-secondary py-0.5 ps-2.5 pe-1 text-xs font-medium text-secondary-foreground">
+                        <span class="text-muted-foreground">{{ label.field|trans }}:</span>
+                        {{ label.translate ? label.value|trans : label.value }}
+                        <button type="button" class="rounded-full p-0.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                                aria-label="{{ "search.remove-filter"|trans }}"
+                                data-action="live#action"
+                                data-live-action-param="toggleFilter"
+                                data-live-field-param="{{ field }}"
+                                data-live-value-param="{{ value }}">
+                            <twig:ux:icon name="lucide:x" class="size-3" />
+                        </button>
+                    </span>
+                {% endfor %}
+            {% endfor %}
+            <twig:Button variant="link" size="xs" data-action="live#action" data-live-action-param="clearFilters">
+                {{ "search.clear-filters"|trans }}
+            </twig:Button>
+        </div>
+    {% endif %}
+
+    {# Toolbar #}
+    <div class="flex flex-wrap items-center gap-2">
+        <h2 id="search-results-count" class="me-auto text-lg font-semibold tracking-tight">
+            {{ "search.results-count"|trans({count: results.found}) }}
+            {% if this.textQuery %}<span class="text-sm font-normal text-muted-foreground">{{ "search.for"|trans }} “{{ query }}”</span>{% endif %}
+        </h2>
+
+        <div class="inline-flex items-center rounded-lg border bg-background p-0.5" role="group" aria-label="{{ 'search.facet.status'|trans }}">
+            {% for value, labelKey in statusValues %}
+                {% set active = value in (filters.status ?? []) %}
+                {% set statusCount = statusCounts|filter(c => c.value == value)|first %}
+                <button type="button" aria-pressed="{{ active ? 'true' : 'false' }}"
+                        class="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors {{ active ? 'bg-secondary text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground' }}"
+                        data-action="live#action"
+                        data-live-action-param="toggleFilter"
+                        data-live-field-param="status"
+                        data-live-value-param="{{ value }}">
+                    <twig:ux:icon name="{{ statusIcons[value] ?? 'lucide:circle' }}" class="size-3.5 {{ active and value == 'favorite' ? 'fill-current text-primary' }}" />
+                    {{ labelKey|trans }}
+                    {% if statusCount %}<span class="tabular-nums opacity-60">{{ statusCount.count }}</span>{% endif %}
+                </button>
+            {% endfor %}
+        </div>
+
+        <label class="inline-flex h-8 cursor-pointer items-center gap-2 px-1 text-xs text-muted-foreground">
+            <twig:Switch size="sm" id="search-show-hidden" data-model="showHidden" :checked="showHidden" />
+            {{ "search.show-hidden"|trans }}
+        </label>
+
+        <twig:DropdownMenu id="search-sort" align="end">
+            <twig:DropdownMenu:Trigger>
+                <twig:Button variant="outline" {{ ...dropdown_menu_trigger_attrs }}>
+                    <twig:ux:icon name="lucide:arrow-down-up" />
+                    {{ (sorts[sort] ?? 'search.sort-results')|trans }}
+                </twig:Button>
+            </twig:DropdownMenu:Trigger>
+            <twig:DropdownMenu:Content class="w-52">
+                {% for value, label in sorts %}
+                    <twig:DropdownMenu:Item data-action="live#action" data-live-action-param="replaceSort" data-live-value-param="{{ value }}">
+                        <twig:ux:icon name="lucide:check" class="{{ sort == value ? '' : 'invisible' }}" />
+                        {{ label|trans }}
+                    </twig:DropdownMenu:Item>
+                {% endfor %}
+            </twig:DropdownMenu:Content>
+        </twig:DropdownMenu>
+
+        <div class="inline-flex items-center rounded-lg border bg-background p-0.5" role="group" aria-label="{{ "search.per-page"|trans }}">
+            {% for pageIncrement in constant('App\\Twig\\Components\\BookSearch::PER_PAGE_OPTIONS') %}
+                <button type="button"
+                        class="h-7 rounded-md px-2.5 text-xs font-medium tabular-nums transition-colors {{ perPage == pageIncrement ? 'bg-secondary text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground' }}"
+                        data-action="live#action"
+                        data-live-action-param="replacePerPage"
+                        data-live-value-param="{{ pageIncrement }}">{{ pageIncrement }}</button>
+            {% endfor %}
+        </div>
+
+        {# Filters toggle on small screens (state kept across re-renders) #}
+        <input type="checkbox" id="search-facets-toggle" class="sr-only" data-live-ignore>
+        <label for="search-facets-toggle" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border bg-background px-2.5 text-sm font-medium hover:bg-muted lg:hidden">
+            <twig:ux:icon name="lucide:sliders-horizontal" class="size-4" />{{ "search.filters"|trans }}
+        </label>
+    </div>
+
+    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        {# Facets #}
+        <aside class="hidden flex-col gap-6 group-has-[#search-facets-toggle:checked]/search:flex lg:order-2 lg:flex">
+            {% for facet in results.facets|filter(f => f.field != 'status') %}
+                <div class="flex flex-col gap-1">
+                    <h3 class="px-2 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{{ facet.label|trans }}</h3>
+                    {% for count in facet.counts|slice(0, 8) %}
+                        {{ include('components/_facet.html.twig') }}
+                    {% endfor %}
+                    {% if facet.counts|length > 8 %}
+                        <details class="group/more">
+                            <summary class="cursor-pointer list-none px-2 py-1 text-xs text-primary hover:underline">
+                                {{ "search.show-more"|trans }} ({{ facet.counts|length - 8 }})
+                            </summary>
+                            <div class="flex flex-col gap-1">
+                                {% for count in facet.counts|slice(8) %}
+                                    {{ include('components/_facet.html.twig') }}
+                                {% endfor %}
+                            </div>
+                        </details>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </aside>
+
+        {# Results #}
+        <div class="flex min-w-0 flex-col gap-8 lg:order-1">
+            {% for type, hits in results.groups %}
+                <section class="flex flex-col gap-3">
+                    <h3 class="text-xs font-medium uppercase tracking-wide text-muted-foreground">{{ ('search.palette.group.' ~ type)|trans }}</h3>
+                    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {% for hit in hits %}
+                            {{ include('search/_group_card.html.twig', {hit: hit}) }}
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+
+            {% if books|length == 0 %}
+                <twig:Empty class="border border-dashed py-16">
+                    <twig:Empty:Header>
+                        <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:search-x" /></twig:Empty:Media>
+                        <twig:Empty:Title>{{ "search.no-results"|trans }}</twig:Empty:Title>
+                    </twig:Empty:Header>
+                    {% if filters is not empty or query != '' %}
+                        <twig:Empty:Content>
+                            <twig:Button variant="outline" data-action="live#action" data-live-action-param="clearAll">
+                                {{ "search.clear-search"|trans }}
+                            </twig:Button>
+                        </twig:Empty:Content>
+                    {% endif %}
+                </twig:Empty>
+            {% else %}
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-6">
+                    {% for book in books %}
+                        <div class="flex min-w-0 flex-col gap-1">
+                            {{ include('ui/book/_card.html.twig', {book: book}) }}
+                            {% set bookHighlights = results.highlights[book.id] ?? {} %}
+                            {% set snippetField = ['summary', 'tags']|filter(f => bookHighlights[f] is defined)|first %}
+                            {% if snippetField %}
+                                <p class="line-clamp-3 text-xs text-muted-foreground [&_mark]:rounded-sm [&_mark]:bg-primary/15 [&_mark]:px-0.5 [&_mark]:text-foreground">{{ bookHighlights[snippetField]|raw }}</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {{ include('components/_search_pagination.html.twig', {pagination: results.pagination}) }}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if books|length > 0 %}
+        <details class="group/bulk rounded-xl border bg-card">
+            <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium">
+                <twig:ux:icon name="lucide:chevron-right" class="size-4 transition-transform group-open/bulk:rotate-90" />
+                {{ "search.bulk-actions"|trans }}
+                <span class="text-xs font-normal text-muted-foreground">({{ books|length }})</span>
+            </summary>
+            <div class="flex flex-col gap-4 border-t p-4">
+                <div class="flex max-w-md gap-2">
+                    <twig:Input data-model="shelfname" placeholder="Shelf" aria-label="{{ "search.save-to-shelf"|trans }}" />
+                    <twig:Button variant="outline" data-action="live#action" data-live-action-param="save" :disabled="shelfname == ''">
+                        <twig:ux:icon name="lucide:library-big" />{{ "search.save-to-shelf"|trans }}
+                    </twig:Button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    {{ component('InlineEditMultiple', {books: books, field:'authors', fieldValue:[]}) }}
+                    {{ component('InlineEditMultiple', {books: books, field:'serie', fieldValue:[]}) }}
+                    {{ component('InlineEditMultiple', {books: books, field:'tags', fieldValue:[]}) }}
+                </div>
+            </div>
+        </details>
+    {% endif %}
+</div>

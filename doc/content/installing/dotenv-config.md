@@ -34,6 +34,8 @@ SMTP_MAX_FILE_SIZE=25
 - `TYPESENSE_KEY`: The key to access the typesense server. Needs to correspond to the one you set in your docker-compose file.
 - `TYPESENSE_EMBED_MODEL`: Embed model, default is the built-in `ts/all-MiniLM-L12-v2` model. You can use an OpenAi/Palm/Vertex model. Example: `openai/text-embedding-3-small`.
 - `TYPESENSE_EMBED_NUM_DIM`: Dimension of the embed model. `all-MiniLM-L12-v2` is 384, `text-embedding-3-small` is 1536. Read your model documentation to know the dimension.
+- `TYPESENSE_EMBED_DISTANCE_THRESHOLD`: Maximum cosine distance (0-2) for a book to be returned by the semantic part of the search. Defaults to `0.6`; lower is stricter.
+- `SUMMARY_LANGUAGE`: language summaries and tags must be written in (empty: each book's language), see [MCP](../../guides/administrator/mcp/).
 - `TYPESENSE_EMBED_KEY`: Authentication for the embed model. Default is `~`, but you can set a token if you use an external model.
 - `BOOK_FOLDER_NAMING_FORMAT`: The format to use to name the folders where the books are stored. You can use the following placeholders: `{authorFirst}`, `{author}`, `{title}`, `{serie}`.
 - `MAILER_DSN`: Mailer DSN for sending ebooks to e-readers. This uses Symfony's Mailer component. Examples:

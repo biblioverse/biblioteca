@@ -1,0 +1,42 @@
+{# Librarians: books needing work, counted in the search index. health: LibraryHealth::summary() #}
+{% set icons = {
+    not_verified: 'lucide:badge-check',
+    missing_summary: 'lucide:text',
+    missing_tags: 'lucide:tag',
+    tags_parent: 'lucide:git-branch',
+    tags_missing: 'lucide:circle-alert',
+    tags_several: 'lucide:copy',
+    tags_unsorted: 'lucide:folder-tree',
+} %}
+{% set issues = health.issues|filter(count => count > 0) %}
+<twig:Card data-home-health>
+    <twig:Card:Header>
+        <twig:Card:Title class="flex items-center gap-2"><twig:ux:icon name="lucide:stethoscope" class="size-4 text-primary" />{{ 'home.health.title'|trans }}</twig:Card:Title>
+        <twig:Card:Description>{{ 'home.health.description'|trans({count: health.books}) }}</twig:Card:Description>
+        <twig:Card:Action>
+            <twig:Button as="a" variant="outline" size="sm" href="{{ path('app_tags') }}"><twig:ux:icon name="lucide:tags" />{{ 'home.health.tags'|trans }}</twig:Button>
+        </twig:Card:Action>
+    </twig:Card:Header>
+    <twig:Card:Content>
+        {% if issues is empty %}
+            <p class="flex items-center gap-2 text-sm text-muted-foreground" data-home-health-ok>
+                <twig:ux:icon name="lucide:circle-check" class="size-4 text-primary" />{{ 'home.health.ok'|trans }}
+            </p>
+        {% else %}
+            <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {% for issue, count in issues %}
+                    <li>
+                        <a href="{{ path('app_allbooks', {filters: {attention: [issue]}}) }}" class="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted" data-home-health-issue="{{ issue }}">
+                            <twig:ux:icon name="{{ icons[issue] }}" class="size-4 shrink-0 text-muted-foreground" />
+                            <span class="min-w-0 flex-1 truncate">{{ ('search.flag.' ~ issue|replace({'_': '-'}))|trans }}</span>
+                            <span class="font-medium tabular-nums">{{ count|format_number }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="mt-3 text-xs text-muted-foreground">
+                {{ 'home.health.mcp'|trans }} <a href="{{ path('app_user_profile', {tab: 'mcp'}) }}" class="underline hover:text-foreground">{{ 'home.health.mcp-link'|trans }}</a>
+            </p>
+        {% endif %}
+    </twig:Card:Content>
+</twig:Card>

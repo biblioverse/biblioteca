@@ -9,7 +9,7 @@ use App\Entity\Book;
 class TagDeleteRequest
 {
     /** @var array<int, TagDeleteRequestItem> */
-    public array $items;
+    public array $items = [];
 
     public function hasItem(Book $book): bool
     {

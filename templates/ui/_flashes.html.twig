@@ -1,0 +1,24 @@
+{# Flash messages as toasts, bottom right. Errors stay until closed. #}
+{% set flashes = app.flashes %}
+{% if flashes is not empty %}
+<div class="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:end-4">
+    {% for type, messages in flashes %}
+        {% for message in messages %}
+            {% set error = type in ['danger', 'error'] %}
+            {# Warnings stay too: they ask for something #}
+            {% set stays = error or type == 'warning' %}
+            <div data-controller="flash" data-flash-autohide-value="{{ stays ? 'false' : 'true' }}"
+                 class="pointer-events-auto w-full sm:w-96 animate-in fade-in slide-in-from-bottom-2 data-[closing]:animate-out data-[closing]:fade-out">
+                <twig:Alert variant="{{ error ? 'destructive' : 'default' }}" class="shadow-lg pe-10">
+                    <twig:ux:icon name="{{ error ? 'lucide:circle-alert' : (type == 'success' ? 'lucide:circle-check' : (type == 'warning' ? 'lucide:triangle-alert' : 'lucide:info')) }}" />
+                    <twig:Alert:Description class="text-foreground">{{ message|trans }}</twig:Alert:Description>
+                    <button type="button" data-action="flash#close" aria-label="Close"
+                            class="absolute end-2 top-2 rounded-sm p-1 text-muted-foreground opacity-70 hover:opacity-100">
+                        <twig:ux:icon name="lucide:x" class="size-4" />
+                    </button>
+                </twig:Alert>
+            </div>
+        {% endfor %}
+    {% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,133 @@
+{# Form theme of the app (shadcn look), set globally in config/packages/twig.yaml #}
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_start -%}
+    {%- set attr = attr|merge({class: ('flex flex-col gap-4 ' ~ (attr.class ?? ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_start -%}
+
+{%- block form_widget_compound -%}
+    {%- set attr = attr|merge({class: ('flex flex-col gap-4 ' ~ (attr.class ?? ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_widget_compound -%}
+
+{%- block form_row -%}
+    {%- set widget_attr = {} -%}
+    {%- if help is not empty -%}
+        {%- set widget_attr = {attr: {'aria-describedby': id ~ '_help'}} -%}
+    {%- endif -%}
+    <div{% with {attr: row_attr|merge({class: ('grid gap-1.5 ' ~ (row_attr.class ?? ''))|trim})} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row -%}
+
+{%- block form_label -%}
+    {%- if label is not same as(false) -%}
+        {%- set label_attr = label_attr|merge({class: ('text-sm font-medium leading-none select-none ' ~ (label_attr.class ?? ''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_label -%}
+
+{%- block form_help -%}
+    {%- if help is not empty -%}
+        {%- set help_attr = help_attr|merge({class: ('text-xs text-muted-foreground ' ~ (help_attr.class ?? ''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="flex flex-col gap-0.5 text-sm text-destructive">
+            {%- for error in errors -%}
+                <li>{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{%- block form_widget_simple -%}
+    {%- if type is not defined or type not in ['file', 'hidden', 'range', 'color'] -%}
+        {%- set attr = attr|merge({class: ('h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30 ' ~ (attr.class ?? ''))|trim}) -%}
+    {%- elseif type == 'file' -%}
+        {%- set attr = attr|merge({class: ('w-full text-sm text-muted-foreground file:me-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-secondary-foreground hover:file:bg-secondary/80 ' ~ (attr.class ?? ''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_widget_simple -%}
+
+{%- block textarea_widget -%}
+    {%- set attr = attr|merge({class: ('min-h-24 w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 ' ~ (attr.class ?? ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock textarea_widget -%}
+
+{%- block choice_widget_collapsed -%}
+    {#- Autocomplete fields are restyled through Tom Select (assets/styles/ui.css) -#}
+    {%- if attr['data-controller'] is not defined or 'autocomplete' not in attr['data-controller'] -%}
+        {%- set attr = attr|merge({class: ('h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:[&>option]:bg-popover ' ~ (attr.class ?? ''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed -%}
+
+{%- block choice_widget_expanded -%}
+    <div {{ block('widget_container_attributes') }} class="flex flex-col gap-2">
+        {%- for child in form %}
+            <label class="flex items-center gap-2 text-sm">
+                {{- form_widget(child) -}}
+                {{ child.vars.translation_domain is same as(false) ? child.vars.label : child.vars.label|trans(child.vars.label_translation_parameters, child.vars.translation_domain) }}
+            </label>
+        {% endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}
+
+{%- block checkbox_row -%}
+    <div{% with {attr: row_attr|merge({class: ('flex flex-col gap-1 ' ~ (row_attr.class ?? ''))|trim})} %}{{ block('attributes') }}{% endwith %}>
+        <label class="flex items-center gap-2 text-sm font-medium" for="{{ id }}">
+            {{- form_widget(form) -}}
+            {%- if label is not same as(false) -%}
+                {{ label is empty ? name|humanize : (translation_domain is same as(false) ? label : label|trans(label_translation_parameters, translation_domain)) }}
+            {%- endif -%}
+        </label>
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock checkbox_row -%}
+
+{%- block checkbox_widget -%}
+    {%- set attr = attr|merge({class: ('size-4 shrink-0 rounded-[4px] border border-input accent-primary ' ~ (attr.class ?? ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock checkbox_widget -%}
+
+{%- block radio_widget -%}
+    {%- set attr = attr|merge({class: ('size-4 shrink-0 accent-primary ' ~ (attr.class ?? ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock radio_widget -%}
+
+{%- block button_row -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_widget(form) -}}
+    </div>
+{%- endblock button_row -%}
+
+{%- block button_widget -%}
+    {%- set attr = attr|merge({class: ('inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 border-border bg-background hover:bg-muted ' ~ (attr.class ?? ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock button_widget -%}
+
+{%- block submit_widget -%}
+    {%- set attr = attr|merge({class: ('inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-primary px-3 text-sm font-medium whitespace-nowrap text-primary-foreground transition-colors outline-none hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 ' ~ (attr.class ?? ''))|trim}) -%}
+    {%- set type = type|default('submit') -%}
+    {{- block('button_widget_base') -}}
+{%- endblock submit_widget -%}
+
+{%- block button_widget_base -%}
+    {%- if label is empty -%}
+        {%- if label_format is not empty -%}
+            {% set label = label_format|replace({'%name%': name, '%id%': id}) %}
+        {%- else -%}
+            {% set label = name|humanize %}
+        {%- endif -%}
+    {%- endif -%}
+    <button type="{{ type|default('button') }}" {{ block('button_attributes') }}>{{ translation_domain is same as(false) or label is same as(false) ? label : label|trans(label_translation_parameters, translation_domain) }}</button>
+{%- endblock button_widget_base -%}

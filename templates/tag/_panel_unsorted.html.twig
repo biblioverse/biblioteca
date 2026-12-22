@@ -1,0 +1,75 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-xl font-semibold">{{ 'tags.to-sort'|trans }}</h2>
+    <form method="get" class="flex gap-2">
+        <input type="hidden" name="view" value="unsorted">
+        <input type="search" name="q" value="{{ search }}" placeholder="{{ 'tags.search'|trans }}" class="{{ input }} w-56">
+    </form>
+</div>
+
+<form method="post" action="{{ path('app_tags_save') }}" class="flex flex-col gap-3" data-tag-list>
+    <input type="hidden" name="_token" value="{{ token }}">
+    <input type="hidden" name="view" value="unsorted">
+    <input type="hidden" name="q" value="{{ search }}">
+    <input type="hidden" name="page" value="{{ page }}">
+    <p class="text-xs text-muted-foreground">{{ 'tags.to-sort-help'|trans }}</p>
+    <div class="overflow-x-auto rounded-xl border bg-card">
+        <table class="w-full text-sm">
+            <thead class="border-b text-xs text-muted-foreground">
+                <tr>
+                    <th class="px-4 py-2 text-start font-medium">{{ 'tags.tag'|trans }}</th>
+                    <th class="px-4 py-2 text-end font-medium">{{ 'tags.books'|trans }}</th>
+                    <th class="px-4 py-2 text-start font-medium">{{ 'tags.kind'|trans }}</th>
+                    <th class="px-4 py-2 text-start font-medium">{{ 'tags.parent'|trans }}</th>
+                    <th class="px-4 py-2"></th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for row in rows %}
+                    <tr data-tag-row="{{ row.name }}">
+                        <td class="px-4 py-2">
+                            <input type="hidden" name="tag[{{ loop.index0 }}]" value="{{ row.name }}">
+                            <input type="hidden" name="origKind[{{ loop.index0 }}]" value="{{ row.kind }}">
+                            <input type="hidden" name="origParent[{{ loop.index0 }}]" value="{{ row.parent }}">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a href="{{ path('app_tags', {tag: row.name}) }}" class="font-medium hover:underline">{{ row.name }}</a>
+                                {% if row.isParent %}<twig:Badge variant="outline" data-tag-parent>{{ 'tags.parent-badge'|trans }}</twig:Badge>{% endif %}
+                            </div>
+                        </td>
+                        <td class="px-4 py-2 text-end tabular-nums text-muted-foreground">
+                            <a href="{{ filter_book_url({tags: [row.name]}) }}" class="hover:underline">{{ row.books }}</a>
+                        </td>
+                        <td class="px-4 py-2">
+                            <select name="kind[{{ loop.index0 }}]" class="{{ input }} w-36" aria-label="{{ 'tags.kind'|trans }}">
+                                <option value="">—</option>
+                                {% for kind in kinds %}<option value="{{ kind.id }}" {{ row.kind == kind.id ? 'selected' }}>{{ kind.name }}</option>{% endfor %}
+                            </select>
+                        </td>
+                        <td class="px-4 py-2">
+                            <input type="text" name="parent[{{ loop.index0 }}]" value="{{ row.parent }}" list="tag-parents" class="{{ input }} w-48" aria-label="{{ 'tags.parent'|trans }}">
+                        </td>
+                        <td class="px-4 py-2 text-end">
+                            <button type="submit" formaction="{{ path('app_tags_delete') }}" name="delete" value="{{ row.name }}" formnovalidate
+                                    data-controller="confirm" data-confirm-message-value="{{ 'tags.delete-confirm'|trans({tag: row.name, count: row.books}) }}" data-action="confirm#ask"
+                                    class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="{{ 'tags.delete-tag-help'|trans }}" data-tag-delete="{{ row.name }}">
+                                <twig:ux:icon name="lucide:trash-2" class="size-3.5" />{{ 'tags.delete-tag'|trans }}
+                            </button>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="px-4 py-6 text-center text-muted-foreground" data-tags-empty>{{ 'tags.all-sorted'|trans }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="flex items-center justify-between gap-3">
+        <twig:Button type="submit" size="sm" data-tags-save>{{ 'generic.save'|trans }}</twig:Button>
+        {% set last = (total / perPage)|round(0, 'ceil') %}
+        {% if last > 1 %}
+            <nav class="flex items-center gap-4 text-sm">
+                {% if page > 1 %}<a href="{{ path('app_tags', {view: 'unsorted', q: search ?: null, page: page - 1}) }}" class="hover:underline">← {{ 'reader.previous'|trans }}</a>{% endif %}
+                <span class="tabular-nums text-muted-foreground">{{ page }} / {{ last }}</span>
+                {% if page < last %}<a href="{{ path('app_tags', {view: 'unsorted', q: search ?: null, page: page + 1}) }}" class="hover:underline">{{ 'reader.next'|trans }} →</a>{% endif %}
+            </nav>
+        {% endif %}
+    </div>
+</form>

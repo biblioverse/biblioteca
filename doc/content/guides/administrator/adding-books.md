@@ -1,4 +1,5 @@
 ---
+weight: 1
 title: Adding books
 ---
 
@@ -8,12 +9,12 @@ any tool, there might be bugs or issues. If you find any, please report them and
 and files.
 {{< /callout >}}
 
-Books can be of multiple formats, but for now every book only has one format. Supported formats are 
-- epub
-- pdf
-- mobi
-- cbr
-- cbz
+Supported formats: **EPUB**, **MOBI**, **PDF** and comics (**CBZ**, **CBR**, **CB7**, **CBT**). Each book has one file.
+Covers and metadata (title, authors, series, summary…) are read from the files when they are added.
+
+## Uploading from the browser
+**Add books** (the upload button next to the search) lets administrators upload files from their computer; the page shows
+the size limits of your server (raise `PHP_UPLOAD_MAX_FILESIZE` and `PHP_POST_MAX_SIZE` for large comics).
 
 
 ## Add books from command
@@ -22,7 +23,7 @@ already exists, its location in the filesystem will be updated, but metadata wil
 
 You can periodically run this command to automatically add new books.
 
-## Adding books from the interface
+## Adding books from a folder
 Adding books to the `public/books/consume` will list them in the `/books/new/consume/files` page.
 This is useful when you want to add books to the library but don't want to add them to the database yet or to mount a 
 folder where books might arrive later (Maybe like a download folder 🫢).

@@ -12,18 +12,16 @@ use App\Repository\EreaderEmailRepository;
 use App\Repository\ShelfRepository;
 use App\Security\Voter\BookVoter;
 use App\Security\Voter\RelocationVoter;
+use App\Service\BookFiles\ReaderPages;
+use App\Service\BookFiles\UploadLimits;
 use App\Service\BookFileSystemManagerInterface;
 use App\Service\BookManager;
 use App\Service\BookProgressionService;
 use App\Service\EpubMetadataService;
 use App\Service\EreaderEmailService;
-use App\Service\Search\FilterBy;
-use App\Service\ThemeSelector;
-use Biblioverse\TypesenseBundle\Exception\SearchException;
-use Biblioverse\TypesenseBundle\Query\SearchQuery;
-use Biblioverse\TypesenseBundle\Search\SearchCollectionInterface;
+use App\Service\Search\SimilarBooks;
+use App\Service\SeriesReadingListService;
 use Doctrine\ORM\EntityManagerInterface;
-use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -34,24 +32,26 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/books')]
 class BookController extends AbstractController
 {
     public function __construct(
         private readonly BookProgressionService $bookProgressionService,
+        private readonly SeriesReadingListService $seriesReadingListService,
         private readonly BookManager $bookManager,
         private readonly EpubMetadataService $epubMetadataService,
         private readonly EreaderEmailService $ereaderEmailService,
         private readonly BookRepository $bookRepository,
-        private readonly SearchCollectionInterface $searchBooks,
+        private readonly SimilarBooks $similarBooks,
         private readonly BookFileSystemManagerInterface $fileSystemManager,
+        private readonly ReaderPages $readerPages,
         private readonly ShelfRepository $shelfRepository,
         private readonly EreaderEmailRepository $ereaderEmailRepository,
-        private readonly PaginatorInterface $paginator,
-        private readonly ThemeSelector $themeSelector,
         private readonly EntityManagerInterface $manager,
         private readonly EntityManagerInterface $entityManager,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -82,11 +82,7 @@ class BookController extends AbstractController
                 'id' => $book->getId(),
             ]))
             ->setMethod(Request::METHOD_POST)
-            ->add('delete', SubmitType::class, [
-                'attr' => [
-                    'class' => 'btn btn-danger',
-                ],
-            ])
+            ->add('delete', SubmitType::class)
             ->getForm();
 
         $serie = [];
@@ -109,26 +105,11 @@ class BookController extends AbstractController
             }
         }
 
-        $filter = null;
-        if ($book->getSerie() !== null) {
-            $filter = FilterBy::notEqual('serie', $book->getSerie());
-        }
-
-        $querySimilar = new SearchQuery(
-            q: '*',
-            queryBy: 'title',
-            filterBy: $filter,
-            vectorQuery: 'embedding:([], id: '.$book->getId().')',
-            limit: 12
-        );
-        try {
-            $similar = $this->searchBooks->search($querySimilar);
-        } catch (SearchException) {
-            $similar = [];
-        }
+        $similar = $this->similarBooks->find($book, $user);
 
         $calculatedPath = $this->fileSystemManager->getCalculatedFilePath($book, false).$this->fileSystemManager->getCalculatedFileName($book);
-        $needsRelocation = $this->fileSystemManager->getCalculatedFilePath($book, false) !== $book->getBookPath();
+        // Same rule as the relocation page: the folder or the file name differs from the naming format
+        $needsRelocation = trim($calculatedPath, '/') !== trim($book->getBookPath().$book->getBookFilename(), '/');
 
         $interaction = $book->getLastInteraction($user);
 
@@ -183,10 +164,9 @@ class BookController extends AbstractController
 
                 return $this->render('book/reader-files-epub.html.twig', [
                     'book' => $book,
+                    'next' => $this->nextInSerie($book, $user),
                     'percent' => $this->bookProgressionService->getProgression($book, $user),
                     'file' => $this->fileSystemManager->getBookPublicPath($book),
-                    'body_class' => $this->themeSelector->isDark() ? 'bg-darker' : '',
-                    'isDark' => $this->themeSelector->isDark(),
                     'backUrl' => $this->generateUrl('app_book', [
                         'book' => $book->getId(),
                         'slug' => $book->getSlug(),
@@ -195,7 +175,7 @@ class BookController extends AbstractController
             case 'pdf':
             case 'cbr':
             case 'cbz':
-                $files = $this->fileSystemManager->extractFilesToRead($book);
+                $pageCount = count($this->readerPages->pages($book));
                 break;
             default:
                 $this->addFlash('danger', 'Unsupported book format: '.$book->getExtension());
@@ -206,65 +186,114 @@ class BookController extends AbstractController
                 ]);
         }
 
-        if ($book->getPageNumber() !== count($files)) {
-            $book->setPageNumber(count($files));
+        if ($book->getPageNumber() !== $pageCount) {
+            $book->setPageNumber($pageCount);
             $this->manager->flush();
         }
-        $interaction = $this->manager->getRepository(BookInteraction::class)->findOneBy([
-            'book' => $book,
-            'user' => $this->getUser(),
-        ]);
-        if ($interaction === null) {
-            $interaction = new BookInteraction();
-            $interaction->setBook($book);
-            $interaction->setUser($user);
+
+        // The reader saves the page in the background
+        if ($request->isMethod('POST') && $request->headers->get('Content-Type') === 'application/json') {
+            return $this->savePage($request, $book, $user, $pageCount);
         }
 
-        $page = $request->query->getInt('page', $request->request->getInt('page', $interaction->getReadPages() ?? 1));
-        $page = max(1, $page);
-
-        if ($interaction->getReadStatus() !== ReadStatus::Finished && $interaction->getReadPages() < $page) {
-            $interaction->setReadStatus(ReadStatus::Started);
-            $interaction->setReadPages($page);
-        }
-        $this->manager->persist($interaction);
-        $this->manager->flush();
-
-        if ($interaction->getReadStatus() !== ReadStatus::Finished && $page === $book->getPageNumber()) {
-            $interaction->setReadStatus(ReadStatus::Finished);
-
-            // TODO Add next unread in serie to reading list?
-
-            $interaction->setFinishedDate(new \DateTimeImmutable());
-            $this->addFlash('success', 'Book finished! Congratulations!');
-            $this->manager->flush();
-
-            return $this->redirectToRoute('app_book', [
-                'book' => $book->getId(),
-                'slug' => $book->getSlug(),
-            ]);
-        }
-
-        $pagination = $this->paginator->paginate(
-            $files,
-            $page,
-            1
-        );
-
-        // @phpstan-ignore-next-line
-        $pagination->setTemplate('book/_knp_minimal_pagination.html.twig');
+        $interaction = $book->getLastInteraction($user);
+        $page = $request->query->getInt('page', $interaction?->getReadPages() ?? 1);
+        $page = min(max(1, $page), max(1, $pageCount));
+        $next = $this->nextInSerie($book, $user);
 
         return $this->render('book/reader-files.html.twig', [
             'book' => $book,
             'page' => $page,
-            'pagination' => $pagination,
+            'pages' => array_map(fn (int $number): string => $this->generateUrl('app_book_page', ['book' => $book->getId(), 'page' => $number]), range(1, max(1, $pageCount))),
+            'finished' => $interaction?->getReadStatus() === ReadStatus::Finished,
+            'next' => $next,
         ]);
     }
 
-    #[Route('/extract-cover/{id}/fromFile', name: 'app_extractCover')]
+    /**
+     * A page of a comic or PDF for the reader, extracted on the first request (see ReaderPages).
+     */
+    #[Route('/{book}/pages/{page}', name: 'app_book_page', requirements: ['page' => '\\d+'], methods: ['GET'])]
+    public function page(Book $book, int $page): Response
+    {
+        if (!$this->isGranted(BookVoter::VIEW, $book)) {
+            throw $this->createAccessDeniedException();
+        }
+        $file = $this->readerPages->page($book, $page);
+        if ($file === null) {
+            throw $this->createNotFoundException('No such page');
+        }
+
+        $response = new BinaryFileResponse($file['path'], headers: ['Content-Type' => $file['mimeType']], autoEtag: true, autoLastModified: true);
+        // Private: pages are only for the users allowed to see the book
+        $response->setPrivate();
+        $response->setMaxAge(7 * 24 * 3600);
+
+        return $response;
+    }
+
+    /**
+     * The comic reader shows a page: the reading goes on, and ends on the last page.
+     */
+    private function savePage(Request $request, Book $book, User $user, int $total): JsonResponse
+    {
+        try {
+            /** @var array{page?: int|string} $json */
+            $json = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new BadRequestException('Invalid json', 0, $e);
+        }
+        $page = (int) ($json['page'] ?? 0);
+        if ($page < 1 || $page > max(1, $total)) {
+            throw new BadRequestException('Invalid page');
+        }
+
+        $interaction = $book->getLastInteraction($user);
+        if (!$interaction instanceof BookInteraction) {
+            $interaction = new BookInteraction();
+            $interaction->setBook($book);
+            $interaction->setUser($user);
+            $book->addBookInteraction($interaction);
+            $this->manager->persist($interaction);
+        }
+
+        $finishedNow = false;
+        if ($interaction->getReadStatus() !== ReadStatus::Finished) {
+            if ($page > ($interaction->getReadPages() ?? 0)) {
+                $interaction->setReadPages($page);
+            }
+            $interaction->setReadStatus(ReadStatus::Started);
+            if ($page === $total) {
+                $interaction->setReadStatus(ReadStatus::Finished);
+                $interaction->setFinishedDate(new \DateTimeImmutable());
+                $this->seriesReadingListService->queueNextInSerie($book, $user);
+                $finishedNow = true;
+            }
+        }
+        $this->manager->flush();
+
+        return new JsonResponse(['page' => $page, 'finished' => $interaction->getReadStatus() === ReadStatus::Finished, 'finishedNow' => $finishedNow]);
+    }
+
+    /**
+     * The next volume of the series to offer at the end of a book.
+     */
+    private function nextInSerie(Book $book, User $user): ?Book
+    {
+        if ($book->getSerie() === null || $book->getSerieIndex() === null) {
+            return null;
+        }
+        foreach ($this->bookRepository->findNextInSerie($book->getSerie(), $book->getSerieIndex(), $user) as $candidate) {
+            return $candidate;
+        }
+
+        return null;
+    }
+
+    #[Route('/extract-cover/{id}/fromFile', name: 'app_extractCover', methods: ['POST'])]
     public function extractCover(Request $request, Book $book): Response
     {
-        if (!$this->isGranted(BookVoter::EDIT, $book)) {
+        if (!$this->isGranted(BookVoter::EDIT, $book) || !$this->isCsrfTokenValid('extract_cover'.$book->getId(), $request->getPayload()->getString('_token'))) {
             $this->addFlash('danger', 'You are not allowed to edit this book');
 
             return $this->redirectToRoute('app_book', [
@@ -336,18 +365,29 @@ class BookController extends AbstractController
             ])
             ->add('submit', SubmitType::class, [
                 'label' => 'Upload',
-                'attr' => [
-                    'class' => 'btn btn-success',
-                ],
             ])
             ->getForm()
         ;
+        $limits = UploadLimits::fromIni();
+        // Over post_max_size, PHP drops the whole request body: the form arrives empty
+        if ($request->isMethod(Request::METHOD_POST) && $request->request->all() === [] && $request->files->all() === [] && $request->server->getInt('CONTENT_LENGTH') > 0) {
+            $this->addFlash('danger', $this->translator->trans('upload.too-large', ['limit' => $limits->postMaxSize]));
+
+            return $this->redirectToRoute('app_book_upload_consume');
+        }
+
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var array<int, UploadedFile> $files */
             $files = (array) $form->get('file')->getData();
-            if (count($files) > 0) {
-                $this->fileSystemManager->uploadFilesToConsumeDirectory($files);
+            if ($files !== []) {
+                try {
+                    $this->fileSystemManager->uploadFilesToConsumeDirectory($files);
+                } catch (\InvalidArgumentException $e) {
+                    $this->addFlash('danger', $e->getMessage());
+
+                    return $this->redirectToRoute('app_book_upload_consume');
+                }
 
                 return $this->redirectToRoute('app_book_consume');
             }
@@ -355,6 +395,7 @@ class BookController extends AbstractController
 
         return $this->render('book/upload.html.twig', [
             'form' => $form->createView(),
+            'limits' => $limits,
         ]);
     }
 
@@ -386,7 +427,16 @@ class BookController extends AbstractController
             return strcmp($a->getFilename(), $b->getFilename());
         });
 
-        $consume = $request->query->getString('consume');
+        // Consuming and deleting change files: POST with a CSRF token only
+        $consume = $delete = '';
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('consume_action', $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException('Invalid CSRF token');
+            }
+            $consume = $request->request->getString('consume');
+            $delete = $request->request->getString('delete');
+        }
+
         if ($consume !== '') {
             set_time_limit(240);
             foreach ($bookFiles as $bookFile) {
@@ -403,7 +453,6 @@ class BookController extends AbstractController
             return $this->redirectToRoute('app_book_consume');
         }
 
-        $delete = $request->query->getString('delete');
         if ($delete !== '') {
             foreach ($bookFiles as $bookFile) {
                 if ($bookFile->getRealPath() !== $delete) {
@@ -421,13 +470,17 @@ class BookController extends AbstractController
         ]);
     }
 
-    #[Route('/relocate/{id}/files', name: 'app_book_relocate')]
+    #[Route('/relocate/{id}/files', name: 'app_book_relocate', methods: ['POST'])]
     public function relocate(Request $request, Book $book): Response
     {
+        if (!$this->isGranted(RelocationVoter::RELOCATE, $book)) {
+            throw $this->createAccessDeniedException('Book relocation is not allowed');
+        }
+        if (!$this->isCsrfTokenValid('relocate'.$book->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+
         try {
-            if (!$this->isGranted(RelocationVoter::RELOCATE, $book)) {
-                throw $this->createAccessDeniedException('Book relocation is not allowed');
-            }
             $book = $this->fileSystemManager->renameFiles($book);
             $this->entityManager->persist($book);
             $this->entityManager->flush();
@@ -436,7 +489,13 @@ class BookController extends AbstractController
             $this->addFlash('danger', 'Error during relocation: '.$e->getMessage());
         }
 
-        return $this->redirect($request->headers->get('referer') ?? '/');
+        // Back to the page of the button (only on this site), the book otherwise
+        $referer = (string) $request->headers->get('referer');
+        if (str_starts_with($referer, $request->getSchemeAndHttpHost().'/')) {
+            return $this->redirect($referer);
+        }
+
+        return $this->redirectToRoute('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()]);
     }
 
     private function updateProgression(Request $request, Book $book, User $user): JsonResponse
@@ -462,7 +521,7 @@ class BookController extends AbstractController
     }
 
     #[Route('/{book}/{slug}/download', name: 'app_book_download')]
-    public function download(Request $request, Book $book, string $slug): Response
+    public function download(Book $book, string $slug): Response
     {
         if ($slug !== $book->getSlug()) {
             return $this->redirectToRoute('app_book_download', [

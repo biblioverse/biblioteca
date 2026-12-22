@@ -1,4 +1,4 @@
 ---
-title: User Guides
+title: Guides
 weight: 3
 ---

@@ -1,0 +1,46 @@
+{% extends 'ui/base.html.twig' %}
+
+{% set isSeries = type == 'series' %}
+
+{% block title %}{{ (isSeries ? 'menu.series' : 'menu.authors')|trans }}{% endblock %}
+
+{% block body %}
+    {% set input = 'h-8 rounded-md border bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50' %}
+    {% set link = 'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm' %}
+    {% set heading = 'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground' %}
+    <div class="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        {# Rail: find, reading status, tag trees #}
+        <aside class="flex flex-col gap-1 rounded-xl border bg-card p-2 lg:sticky lg:top-4 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto" data-group-rail>
+            <form method="get" action="{{ path(explore) }}" class="mb-1">
+                <input type="search" name="q" value="{{ filters.q }}" placeholder="{{ (isSeries ? 'groups.find-series' : 'groups.find-authors')|trans }}" class="{{ input }} w-full" aria-label="{{ (isSeries ? 'groups.find-series' : 'groups.find-authors')|trans }}" data-group-search>
+            </form>
+            <a href="{{ path(explore) }}" class="{{ link }} {{ view == 'overview' ? 'bg-accent font-medium' : 'hover:bg-accent/60' }}">{{ 'groups.overview'|trans }}</a>
+            {% set allActive = view == 'list' and filters.status == '' and filters.tag == '' and filters.q == '' %}
+            <a href="{{ path(explore, {view: 'all'}) }}" class="{{ link }} {{ allActive ? 'bg-accent font-medium' : 'hover:bg-accent/60' }}" data-group-all>
+                {{ 'groups.all'|trans }}<span class="text-xs tabular-nums text-muted-foreground">{{ total }}</span>
+            </a>
+            {% if app.user %}
+                <div class="mt-2 flex flex-col" data-group-statuses>
+                    <span class="{{ heading }}">{{ 'groups.reading'|trans }}</span>
+                    {% for status in ['in_progress', 'not_started', 'finished'] %}
+                        <a href="{{ path(explore, {status: status, sort: status == 'in_progress' ? 'activity' : null}) }}" class="{{ link }} {{ filters.status == status ? 'bg-accent font-medium' : 'hover:bg-accent/60' }}" data-group-status="{{ status }}">
+                            {{ ('groups.status.' ~ status)|trans }}<span class="text-xs tabular-nums text-muted-foreground">{{ statusCounts[status] }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% for section in tree %}
+                <div class="mt-2 flex flex-col" data-tag-tree-kind="{{ section.kind.name }}">
+                    <span class="{{ heading }}">{{ section.kind.name }}</span>
+                    <ul class="flex flex-col">
+                        {% for node in section.nodes %}{{ include('tag/_tree_node.html.twig', {node: node}) }}{% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+        </aside>
+
+        <section class="flex min-w-0 flex-col gap-8" data-group-panel="{{ view }}">
+            {{ include('group/_explorer_' ~ view ~ '.html.twig') }}
+        </section>
+    </div>
+{% endblock %}

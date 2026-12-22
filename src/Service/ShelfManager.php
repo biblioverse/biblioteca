@@ -18,7 +18,7 @@ class ShelfManager
         }
 
         $this->searchHelper->prepareQuery(
-            $shelf->getQueryString() ?? '*',
+            in_array($shelf->getQueryString(), [null, ''], true) ? '*' : $shelf->getQueryString(),
             $shelf->getQueryFilter() ?? '',
             $shelf->getQueryOrder() ?? '',
             200

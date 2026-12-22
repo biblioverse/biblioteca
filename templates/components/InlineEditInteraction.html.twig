@@ -1,162 +1,151 @@
-{% set buttonWithText = buttonWithText | default(false) %}
+{# The user's interaction with a book (reading list, status, rating, shelves).
+ # layout 'menu': a dropdown (lists of books); 'panel': visible controls (book page). Both open a dialog for the full form. #}
+{% set menuId = unique_id('interaction-', false) %}
+{% set ReadingList = enum('App\\Enum\\ReadingList') %}
+{% set ReadStatus = enum('App\\Enum\\ReadStatus') %}
 
 <div {{ attributes.defaults(stimulus_controller('inline-edit')) }}>
-    {% set modalIdInteraction=unique_id('interaction-', false) %}
-    {% set modalIdShelf=unique_id('shelf-', false) %}
+    {% if layout == 'panel' %}
+        <div class="flex flex-col gap-5" data-interaction-panel>
+            {{ include('components/_interaction_segmented.html.twig', {
+                label: 'interaction.form.readstatus'|trans, enum: ReadStatus, cases: ReadStatus.cases(),
+                current: interaction.readStatus, action: 'toggleReadStatus', attribute: 'read-status',
+            }) }}
+            {{ include('components/_interaction_segmented.html.twig', {
+                label: 'reading-list.title'|trans, enum: ReadingList, cases: [ReadingList.NotDefined, ReadingList.ToRead, ReadingList.Ignored],
+                current: interaction.readingList, action: 'toggleReadingList', attribute: 'reading-list',
+            }) }}
 
-    <div class="dropend">
-        <button type="button" class="btn btn-outline-secondary {{ buttonWithText?'w-100':'btn-sm' }}" data-bs-toggle="dropdown"
-                data-bs-auto-close="outside" aria-expanded="false">
-
-                {% if buttonWithText %}
-                    <i class="bi bi-three-dots-vertical"></i>
-                    {{ 'inlineeditinteraction.title'|trans }}
-                {% else %}
-                    <i class="bi bi-three-dots-vertical"></i>
-                {% endif %}
-        </button>
-        <ul class="dropdown-menu">
-            {% for case in enum('App\\Enum\\ReadingList').cases() %}
-                <li>
-                    <a
-                        href="#"
-                        data-action="live#action"
-                        data-live-action-param="toggleReadingList(value={{ case.value }})"
-                        data-live-value-param="{{ case.value }}"
-                        class="dropdown-item {{ case.value==interaction.readingList.value?'text-success':''}}"
-                    >
-                        <i class="bi bi-{{ enum('App\\Enum\\ReadingList').getIcon(case) }}"></i>
-                        {{ enum('App\\Enum\\ReadingList').getLabel(case)|trans }}
-                    </a>
-                </li>
-            {% endfor %}
-
-            <li>
-                <hr class="dropdown-divider">
-            </li>
-            {% for case in enum('App\\Enum\\ReadStatus').cases() %}
-                <li>
-                    <a
-                        href="#"
-                        data-action="live#action"
-                        data-live-action-param="toggleReadStatus(value={{ case.value }})"
-                        data-live-value-param="{{ case.value }}"
-                        class="dropdown-item {{ case.value==interaction.readStatus.value?'text-success':''}}"
-                    >
-                        <i class="bi bi-{{ enum('App\\Enum\\ReadStatus').getIcon(case) }}"></i>
-                        {{ enum('App\\Enum\\ReadStatus').getLabel(case)|trans }}
-                    </a>
-                </li>
-            {% endfor %}
-            <li>
-                <hr class="dropdown-divider">
-            </li>
-            {% for rating in 0..5 %}
-                <li>
-                    <a
-                        href="#"
-                        data-action="live#action"
-                        data-live-action-param="changeRating(value={{ rating }})"
-                        data-live-value-param="{{ rating }}"
-                        class="dropdown-item {{ rating==interaction.rating?'text-success':''}}"
-                    >
-                        {% if rating==0 %}
-                            {{ 'inlineeditinteraction.notrated'|trans }}
-                        {% else %}
-                            {% for current in 1..rating %}
-                                <i class="bi bi-star-fill"></i>
-                            {% endfor %}
-                        {% endif %}
-
-                    </a>
-                </li>
-            {% endfor %}
-            <li>
-                <hr class="dropdown-divider">
-            </li>
-            <li>
-                <button href="#" class="dropdown-item"  data-bs-toggle="modal" data-bs-target="#{{modalIdInteraction}}" type="button" data-toggle="tooltip" data-placement="bottom">
-                    <i class="bi bi-pencil-fill"></i> {{ 'inlineeditinteraction.edit'|trans }}
-                </button>
-            </li>
-            <li>
-                <hr class="dropdown-divider">
-            </li>
-            <li>
-                <div class="btn-group dropend">
-                    <a class="dropdown-item dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                       data-bs-auto-close="outside" aria-expanded="false">
-                        {{ 'inlineeditinteraction.shelf.add'|trans }}
-                    </a>
-                    <ul class="dropdown-menu">
-                        {% if shelves is not empty %}
-                            {% for shelf in shelves %}
-                                <li>
-                                    {% if shelf in book.shelves %}
-                                        <a
-                                            data-action="live#action"
-                                            data-live-action-param="removeFromShelf(shelfId={{ shelf.id }})"
-                                            data-live-shelf-param="{{ shelf.id }}"
-                                            class="dropdown-item"
-                                            title="{{shelf.name}}"
-                                            href="#"
-                                        >
-                                            <i class="bi bi-check-square"></i>
-                                            {{ shelf.name }}
-                                        </a>
-                                    {% else %}
-                                        <a
-                                            data-action="live#action"
-                                            data-live-action-param="addToShelf(shelfId={{ shelf.id }})"
-                                            data-live-shelf-param="{{ shelf.id }}"
-                                            class="dropdown-item"
-                                            title="{{shelf.name}}"
-                                        >
-                                            <i class="bi bi-square"></i>
-                                            {{ shelf.name }}
-                                        </a>
-                                    {% endif %}
-                                </li>
-
-                            {% endfor %}
-                            <!--<li>
-                                <hr class="dropdown-divider">
-                            </li>-->
-                        {% endif %}
-
-                        <!--
-                        <li>
-                            <a href="#" class="dropdown-item"  data-bs-toggle="modal" data-bs-target="#{{modalIdShelf}}" type="button" data-toggle="tooltip" data-placement="bottom">
-                                <i class="bi bi-plus"></i> {{ 'inlineeditinteraction.shelf.new'|trans }}
-                            </a>
-                        </li>
-                        -->
-                    </ul>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-muted-foreground">{{ 'interaction.form.rating'|trans }}</span>
+                <div class="flex items-center gap-0.5" role="group" aria-label="{{ 'interaction.form.rating'|trans }}">
+                    {% for rating in 1..5 %}
+                        <button type="button" title="{{ rating }}/5" aria-pressed="{{ rating <= interaction.rating ? 'true' : 'false' }}"
+                                class="rounded-sm p-1 transition-colors hover:bg-accent {{ rating <= interaction.rating ? 'text-primary' : 'text-muted-foreground/40 hover:text-primary/70' }}"
+                                data-action="live#action" data-live-action-param="changeRating" data-live-value-param="{{ rating == interaction.rating ? 0 : rating }}">
+                            <twig:ux:icon name="lucide:star" class="size-5 {{ rating <= interaction.rating ? 'fill-current' }}" />
+                        </button>
+                    {% endfor %}
                 </div>
-            </li>
-        </ul>
-    </div>
+            </div>
 
-    {# Add form to create new shelf #}
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-muted-foreground">{{ 'menu.shelves'|trans }}</span>
+                    <a href="{{ path('app_shelf_crud_index') }}" class="text-xs text-muted-foreground hover:text-foreground hover:underline">{{ 'menu.editshelves'|trans }}</a>
+                </div>
+                {% if shelves is not empty %}
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for shelf in shelves %}
+                            {% set inShelf = shelf in book.shelves %}
+                            <button type="button" aria-pressed="{{ inShelf ? 'true' : 'false' }}" data-shelf="{{ shelf.id }}"
+                                    class="inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {{ inShelf ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15' : 'text-muted-foreground hover:bg-accent hover:text-foreground' }}"
+                                    data-action="live#action" data-live-action-param="{{ inShelf ? 'removeFromShelf' : 'addToShelf' }}" data-live-shelf-param="{{ shelf.id }}">
+                                <twig:ux:icon name="{{ inShelf ? 'lucide:check' : 'lucide:plus' }}" class="size-3.5 shrink-0" />
+                                <span class="truncate">{{ shelf.name }}</span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
 
-    {% component BootstrapModal with {id: modalIdInteraction} %}
-        {% block modal_header %}
-            <h5>{{ book.title }}</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        {% endblock %}
-        {% block modal_body %}
-            {{ form(form,{
+            <div class="flex items-center justify-between gap-2 border-t pt-3">
+                <twig:Button variant="ghost" size="sm" class="-ms-2 text-muted-foreground" command="show-modal" commandfor="dialog-{{ menuId }}-edit">
+                    <twig:ux:icon name="lucide:pencil" />{{ 'inlineeditinteraction.edit'|trans }}
+                </twig:Button>
+                {% if flashMessage %}
+                    <span class="alert-remove text-xs text-muted-foreground" role="status">{{ flashMessage|trans }}</span>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+    <twig:DropdownMenu id="{{ menuId }}" align="end">
+        <twig:DropdownMenu:Trigger>
+            <twig:Button variant="ghost" size="icon-sm" aria-label="{{ 'inlineeditinteraction.title'|trans }}" {{ ...dropdown_menu_trigger_attrs }}>
+                <twig:ux:icon name="lucide:ellipsis-vertical" />
+            </twig:Button>
+        </twig:DropdownMenu:Trigger>
+        <twig:DropdownMenu:Content class="w-60">
+            <twig:DropdownMenu:Label>{{ 'reading-list.title'|trans }}</twig:DropdownMenu:Label>
+            {% for case in ReadingList.cases() %}
+                <twig:DropdownMenu:Item data-action="live#action" data-live-action-param="toggleReadingList" data-live-value-param="{{ case.value }}"
+                                        class="{{ case == interaction.readingList ? 'font-medium text-primary' }}">
+                    <twig:ux:icon name="{{ ReadingList.getIcon(case)|lucide }}" />
+                    {{ ReadingList.getLabel(case)|trans }}
+                    {% if case == interaction.readingList %}<twig:ux:icon name="lucide:check" class="ms-auto" />{% endif %}
+                </twig:DropdownMenu:Item>
+            {% endfor %}
+
+            <twig:DropdownMenu:Separator />
+            <twig:DropdownMenu:Label>{{ 'interaction.form.readstatus'|trans }}</twig:DropdownMenu:Label>
+            {% for case in ReadStatus.cases() %}
+                <twig:DropdownMenu:Item data-action="live#action" data-live-action-param="toggleReadStatus" data-live-value-param="{{ case.value }}"
+                                        class="{{ case == interaction.readStatus ? 'font-medium text-primary' }}">
+                    <twig:ux:icon name="{{ ReadStatus.getIcon(case)|lucide }}" />
+                    {{ ReadStatus.getLabel(case)|trans }}
+                    {% if case == interaction.readStatus %}<twig:ux:icon name="lucide:check" class="ms-auto" />{% endif %}
+                </twig:DropdownMenu:Item>
+            {% endfor %}
+
+            <twig:DropdownMenu:Separator />
+            <div class="flex items-center gap-0.5 px-1.5 py-1" role="group" aria-label="Rating">
+                {% for rating in 1..5 %}
+                    <button type="button" title="{{ rating }}/5"
+                            class="rounded-sm p-1 transition-colors hover:bg-accent {{ rating <= interaction.rating ? 'text-primary' : 'text-muted-foreground/50' }}"
+                            data-action="live#action" data-live-action-param="changeRating" data-live-value-param="{{ rating == interaction.rating ? 0 : rating }}">
+                        <twig:ux:icon name="lucide:star" class="size-4 {{ rating <= interaction.rating ? 'fill-current' }}" />
+                    </button>
+                {% endfor %}
+            </div>
+
+            {% if shelves is not empty %}
+                <twig:DropdownMenu:Separator />
+                <twig:DropdownMenu:Sub>
+                    <twig:DropdownMenu:SubTrigger>
+                        <twig:ux:icon name="lucide:library-big" />
+                        {{ 'inlineeditinteraction.shelf.add'|trans }}
+                    </twig:DropdownMenu:SubTrigger>
+                    <twig:DropdownMenu:SubContent class="w-52">
+                        {% for shelf in shelves %}
+                            {% set inShelf = shelf in book.shelves %}
+                            <twig:DropdownMenu:Item data-action="live#action"
+                                                    data-live-action-param="{{ inShelf ? 'removeFromShelf' : 'addToShelf' }}"
+                                                    data-live-shelf-param="{{ shelf.id }}">
+                                <twig:ux:icon name="{{ inShelf ? 'lucide:square-check' : 'lucide:square' }}" />
+                                <span class="truncate">{{ shelf.name }}</span>
+                            </twig:DropdownMenu:Item>
+                        {% endfor %}
+                    </twig:DropdownMenu:SubContent>
+                </twig:DropdownMenu:Sub>
+            {% endif %}
+
+            <twig:DropdownMenu:Separator />
+            <twig:DropdownMenu:Item command="show-modal" commandfor="dialog-{{ menuId }}-edit">
+                <twig:ux:icon name="lucide:pencil" />
+                {{ 'inlineeditinteraction.edit'|trans }}
+            </twig:DropdownMenu:Item>
+        </twig:DropdownMenu:Content>
+    </twig:DropdownMenu>
+
+    {% endif %}
+
+    <twig:Dialog id="{{ menuId }}-edit" data-action="interaction:saved@window->dialog#close">
+        <twig:Dialog:Content class="sm:max-w-md">
+            <twig:Dialog:Header>
+                <twig:Dialog:Title>{{ book.title }}</twig:Dialog:Title>
+            </twig:Dialog:Header>
+            {% form_theme form 'form/ui_layout.html.twig' %}
+            {{ form(form, {
                 attr: {
-                    'novalidate': true,
-                    'class': '',
-                    'data-action': 'live#action',
-                    'data-live-action-param': 'prevent|saveInteraction',
+                    novalidate: true,
+                    'data-action': 'live#action:prevent',
+                    'data-live-action-param': 'saveInteraction',
                 }
             }) }}
-        {% endblock %}
-    {% endcomponent %}
+        </twig:Dialog:Content>
+    </twig:Dialog>
 
-    {% if flashMessage %}
-        <small class="text-muted alert-remove">{{ flashMessage | trans }}</small>
+    {% if flashMessage and layout != 'panel' %}
+        <span class="alert-remove mt-1 block text-xs text-muted-foreground">{{ flashMessage|trans }}</span>
     {% endif %}
 </div>
