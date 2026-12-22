@@ -58,6 +58,7 @@ class McpToolsTest extends KernelTestCase
         $book->setSerie(null);
         $book->setSerieIndex(null);
         $book->setVerified(false);
+        $book->setLanguage('en');
         $em = $this->service(EntityManagerInterface::class);
         $em->flush();
         // A title change makes a new slug: the smoke test opens the fixture's URL
@@ -210,6 +211,17 @@ class McpToolsTest extends KernelTestCase
             self::fail('An empty title must be refused.');
         } catch (ToolCallException) {
         }
+
+        $result = ($this->service(UpdateMetadataTool::class))($id, language: ' FR ');
+        self::assertSame('fr', $result['language']);
+        try {
+            ($this->service(UpdateMetadataTool::class))($id, language: 'french');
+            self::fail('A language must be a two-letter code.');
+        } catch (ToolCallException) {
+        }
+        self::assertSame('fr', $this->odyssey()->getLanguage());
+        ($this->service(UpdateMetadataTool::class))($id, language: '');
+        self::assertNull($this->odyssey()->getLanguage());
 
         $this->expectException(ToolCallException::class);
         ($this->service(UpdateMetadataTool::class))($id);
