@@ -11,6 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Exception\ToolCallException;
+use Symfony\Component\Intl\Locales;
 
 class UpdateMetadataTool
 {
@@ -28,7 +29,7 @@ class UpdateMetadataTool
      */
     #[McpTool(
         name: 'update_metadata',
-        description: 'Correct the title, the authors or the series of a book: typos in a title, or harmonizing how an author or a series is written across the library. Give only the fields to change. Verified books were checked by a librarian: only change them when asked.',
+        description: 'Correct the title, the authors, the series or the language of a book: typos in a title, harmonizing how an author or a series is written across the library, or a wrong language (it is the language summaries and tags are written in, see get_book). Give only the fields to change. Verified books were checked by a librarian: only change them when asked.',
     )]
     public function __invoke(
         int $bookId,
@@ -40,13 +41,21 @@ class UpdateMetadataTool
         ?string $serie = null,
         #[Schema(description: 'Position in the series', minimum: 0)]
         ?float $serieIndex = null,
+        #[Schema(description: 'Language the book is written in, as a two-letter ISO 639-1 code ("en", "fr", "de"); an empty string removes it')]
+        ?string $language = null,
     ): array {
         $book = $this->bookRepository->find($bookId);
         if (!$book instanceof Book) {
             throw new ToolCallException(sprintf('No book with id %d.', $bookId));
         }
-        if ($title === null && $authors === null && $serie === null && $serieIndex === null) {
-            throw new ToolCallException('Nothing to change: give title, authors, serie or serieIndex.');
+        if ($title === null && $authors === null && $serie === null && $serieIndex === null && $language === null) {
+            throw new ToolCallException('Nothing to change: give title, authors, serie, serieIndex or language.');
+        }
+        if ($language !== null) {
+            $language = strtolower(trim($language));
+            if ($language !== '' && (strlen($language) !== 2 || !Locales::exists($language))) {
+                throw new ToolCallException(sprintf('"%s" is not a two-letter ISO 639-1 language code, such as "en" or "fr".', $language));
+            }
         }
 
         if ($title !== null) {
@@ -68,6 +77,9 @@ class UpdateMetadataTool
         }
         if ($serieIndex !== null) {
             $book->setSerieIndex($serieIndex);
+        }
+        if ($language !== null) {
+            $book->setLanguage($language === '' ? null : $language);
         }
         $this->entityManager->flush();
 
