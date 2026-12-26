@@ -80,6 +80,19 @@ class FilterByTypesenseTest extends KernelTestCase
         self::assertSame($expected, $ids);
     }
 
+    public function testInMatchesEachExactValue(): void
+    {
+        $result = $this->client->getCollection(self::COLLECTION)->documents->search([
+            'q' => '*',
+            'filter_by' => FilterBy::in('serie', ['Foo', 'Batman (Detective Comics)', 'The `Quoted` saga']),
+        ]);
+
+        $ids = array_map(fn (array $hit) => $hit['document']['id'], $result['hits']);
+        sort($ids);
+
+        self::assertSame(['1', '4', '5'], $ids);
+    }
+
     private function deleteCollection(): void
     {
         $collection = $this->client->getCollection(self::COLLECTION);

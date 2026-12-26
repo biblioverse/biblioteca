@@ -32,4 +32,9 @@ class FilterByTest extends TestCase
     {
         self::assertSame('serie:!=`Bar Baz`', FilterBy::notEqual('serie', 'Bar Baz'));
     }
+
+    public function testIn(): void
+    {
+        self::assertSame('authors:=[`Frank Herbert`,`Brian (Jr), Herbert`]', FilterBy::in('authors', ['Frank Herbert', 'Brian (Jr), Herbert']));
+    }
 }

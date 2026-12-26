@@ -86,6 +86,7 @@ book.book-path: Book path
 book.book: book
 book.books-in-consume-folder: Books in consume folder
 book.books_placed_in_public_books_consume_folder_will_be_listed_here: Books place in the consume folder will be listed here
+book.by-same-authors: '{count, plural, one {By the same author} other {By the same authors}}'
 book.consume-books: Consume books
 book.delete-book: Delete book
 book.download: Download
