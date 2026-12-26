@@ -1,0 +1,30 @@
+{# A tag and its first sub-tags: tile (see TagExplorer::tile()), explore (route of the explorer), librarian (shows the problems, else the reading progress) #}
+{% set explore = explore|default('app_tags') %}
+<div class="flex flex-col gap-2 rounded-xl border bg-card p-4" data-tag-tile="{{ tile.name }}">
+    <div class="flex items-baseline justify-between gap-2">
+        <a href="{{ path(explore, {tag: tile.name}) }}" class="truncate font-medium hover:underline">{{ tile.name }}</a>
+        <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ 'tags.book-count'|trans({count: tile.total}) }}</span>
+    </div>
+    {% if tile.isParent %}
+        <div class="flex flex-wrap gap-1">
+            {% for child in tile.children %}
+                <twig:Badge as="a" variant="outline" href="{{ path(explore, {tag: child}) }}">{{ child }}</twig:Badge>
+            {% endfor %}
+            {% if tile.childCount > tile.children|length %}
+                <span class="text-xs text-muted-foreground">{{ 'tags.more'|trans({count: tile.childCount - tile.children|length}) }}</span>
+            {% endif %}
+        </div>
+        {% if librarian|default(false) and tile.subtagsOnly and tile.direct > 0 %}
+            <a href="{{ path('app_allbooks', {filters: {tags: [tile.name], attention: ['tags_parent']}}) }}" class="inline-flex items-center gap-1 text-xs text-amber-700 hover:underline dark:text-amber-400" data-tag-used-directly>
+                <twig:ux:icon name="lucide:triangle-alert" class="size-3.5" />{{ 'tags.used-directly'|trans({count: tile.direct}) }}
+            </a>
+        {% endif %}
+    {% endif %}
+    {% if not librarian|default(false) and tile.total > 0 %}
+        {% set percent = (tile.finished * 100 / tile.total)|round %}
+        <div class="mt-auto flex items-center gap-2 text-xs text-muted-foreground" title="{{ 'tags.read-progress'|trans({count: tile.finished, total: tile.total}) }}">
+            <span class="w-16"><twig:Progress value="{{ percent }}" /></span>
+            <span class="tabular-nums">{{ tile.finished }}/{{ tile.total }}</span>
+        </div>
+    {% endif %}
+</div>

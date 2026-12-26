@@ -1,0 +1,55 @@
+{# The book to read now. book, and either interaction + days (being read) or entry (up next, HomeFeed::upNext()) #}
+{%- set interaction = interaction|default(null) -%}
+{%- set bookUrl = path('app_book', {book: book.id, slug: book.slug}) -%}
+{%- set cover = book.imageFilename is not null
+    ? asset('covers/' ~ book.imagePath ~ book.imageFilename)|imagine_filter('thumb')
+    : asset('images/blank.jpg')|imagine_filter('thumb') -%}
+{%- set page = interaction ? interaction.readPages : null -%}
+{%- set total = book.pageNumber -%}
+<twig:Card class="overflow-hidden bg-gradient-to-br from-primary/10 via-card to-card shadow-xs" data-home-hero="{{ interaction ? 'reading' : 'next' }}">
+    <div class="flex gap-5 p-5 sm:gap-8 sm:p-6">
+        <a href="{{ bookUrl }}" class="w-28 shrink-0 sm:w-40">
+            <img src="{{ cover }}" alt="{{ book.displayTitle }}" class="aspect-[2/3] w-full rounded-md object-cover shadow-md ring-1 ring-foreground/10">
+        </a>
+        <div class="flex min-w-0 flex-1 flex-col gap-3">
+            <div class="flex flex-col gap-1">
+                <span class="text-xs font-medium uppercase tracking-wide text-primary">
+                    {{ (interaction ? 'home.hero.reading' : 'home.hero.next')|trans }}
+                </span>
+                <a href="{{ bookUrl }}" class="line-clamp-2 text-xl font-semibold leading-tight tracking-tight hover:underline sm:text-3xl" data-home-hero-title>{{ book.displayTitle }}</a>
+                {% if book.serie and not book.hasVolumeOnlyTitle %}
+                    <a href="{{ path('app_serie_detail', {name: book.serie}) }}" class="truncate text-sm text-muted-foreground hover:text-foreground">
+                        {{ book.serie }}{% if book.serieIndex >= 1 %} · #{{ book.serieIndex }}{% endif %}
+                    </a>
+                {% endif %}
+                <span class="truncate text-sm text-muted-foreground">{{ book.authors|join(', ') }}</span>
+            </div>
+
+            {% if interaction %}
+                <div class="flex max-w-md flex-col gap-1.5" data-home-hero-progress>
+                    {% if total and page %}
+                        {% set percent = min(100, (page / total * 100)|round) %}
+                        <div class="h-2 overflow-hidden rounded-full bg-foreground/10">
+                            <div class="h-full rounded-full bg-primary" style="width: {{ percent }}%"></div>
+                        </div>
+                        <span class="text-sm tabular-nums text-muted-foreground">
+                            {{ 'home.hero.progress'|trans({percent: percent, left: max(0, total - page)}) }}
+                        </span>
+                    {% elseif page %}
+                        <span class="text-sm tabular-nums text-muted-foreground">{{ 'home.hero.page'|trans({page: page}) }}</span>
+                    {% endif %}
+                    <span class="text-xs text-muted-foreground">{{ 'home.hero.last-read'|trans({days: days}) }}</span>
+                </div>
+            {% elseif entry is defined %}
+                {{ include('default/_home_reason.html.twig', {entry: entry}) }}
+            {% endif %}
+
+            <div class="mt-auto flex flex-wrap gap-2">
+                <twig:Button as="a" href="{{ path('app_book_read', {book: book.id, slug: book.slug, page: page}) }}" data-home-hero-read>
+                    <twig:ux:icon name="lucide:book-open" />{{ (interaction ? 'home.hero.resume' : 'home.hero.start')|trans }}
+                </twig:Button>
+                <twig:Button as="a" variant="outline" href="{{ bookUrl }}">{{ 'home.hero.details'|trans }}</twig:Button>
+            </div>
+        </div>
+    </div>
+</twig:Card>

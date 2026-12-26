@@ -1,0 +1,62 @@
+{# MCP tab of the profile page: tokens of the MCP clients acting as this user #}
+{% set endpoint = url('_mcp_endpoint_default') %}
+<twig:Card>
+    <twig:Card:Header>
+        <twig:Card:Title>{{ 'mcp.title'|trans }}</twig:Card:Title>
+        <twig:Card:Description>{{ 'mcp.intro'|trans }}</twig:Card:Description>
+    </twig:Card:Header>
+    <twig:Card:Content class="flex flex-col gap-5">
+        <div class="flex flex-col gap-1.5">
+            <span class="text-xs text-muted-foreground">{{ 'mcp.endpoint'|trans }}</span>
+            <code class="w-fit break-all rounded bg-muted px-2 py-1 text-xs">{{ endpoint }}</code>
+        </div>
+
+        {% for plain in app.flashes('mcp_token_created') %}
+            <div class="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                <p class="text-sm font-medium">{{ 'mcp.token-created'|trans }}</p>
+                <input type="text" readonly value="{{ plain }}" onclick="this.select()"
+                       class="h-9 w-full rounded-lg border bg-background px-3 font-mono text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                <p class="text-xs text-muted-foreground">{{ 'mcp.claude-code'|trans }}</p>
+                <pre class="overflow-x-auto rounded-md bg-muted p-3 text-xs"><code>claude mcp add --transport http biblioteca {{ endpoint }} --header "Authorization: Bearer {{ plain }}"</code></pre>
+            </div>
+        {% endfor %}
+
+        <div class="overflow-hidden rounded-lg border">
+            <table class="w-full text-sm">
+                <thead class="border-b bg-muted/50 text-xs text-muted-foreground">
+                    <tr>
+                        <th class="px-3 py-2 text-start font-medium">{{ 'mcp.name'|trans }}</th>
+                        <th class="px-3 py-2 text-start font-medium">{{ 'mcp.created'|trans }}</th>
+                        <th class="px-3 py-2 text-start font-medium">{{ 'mcp.last-used'|trans }}</th>
+                        <th class="w-12 px-3 py-2"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% for token in mcp_tokens %}
+                        <tr>
+                            <td class="px-3 py-2 font-medium">{{ token.name }}</td>
+                            <td class="px-3 py-2 tabular-nums text-muted-foreground">{{ token.createdAt|date('Y-m-d H:i') }}</td>
+                            <td class="px-3 py-2 tabular-nums text-muted-foreground">{{ token.lastUsedAt ? token.lastUsedAt|date('Y-m-d H:i') : '—' }}</td>
+                            <td class="px-3 py-1.5 text-end">
+                                <form method="post" action="{{ path('app_mcp_token_delete', {id: token.id}) }}" onsubmit="return confirm('{{ 'mcp.revoke-confirm'|trans|e('js') }}');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('mcp_token_delete_' ~ token.id) }}">
+                                    <twig:Button type="submit" variant="ghost" size="icon-sm" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="{{ 'mcp.revoke'|trans }}">
+                                        <twig:ux:icon name="lucide:trash-2" /><span class="sr-only">{{ 'mcp.revoke'|trans }}</span>
+                                    </twig:Button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="px-3 py-4 text-center text-muted-foreground">{{ 'mcp.no-token'|trans }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <form method="post" action="{{ path('app_mcp_token_new') }}" class="flex gap-2">
+            <input type="hidden" name="_token" value="{{ csrf_token('mcp_token_new') }}">
+            <twig:Input type="text" name="name" class="h-9" maxlength="100" placeholder="{{ 'mcp.name-placeholder'|trans }}" aria-label="{{ 'mcp.name'|trans }}" />
+            <twig:Button type="submit" size="lg"><twig:ux:icon name="lucide:plus" />{{ 'mcp.create'|trans }}</twig:Button>
+        </form>
+    </twig:Card:Content>
+</twig:Card>

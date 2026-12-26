@@ -1,40 +1,45 @@
-{% extends themedTemplate('base.html.twig') %}
+{% extends 'ui/base.html.twig' %}
 
 {% block title %}{{ "user.manage-users"|trans }}{% endblock %}
 
-{% block body %}
-    <table class="table table-bordered table-striped table-hover">
-        <thead>
-            <tr>
-                <th>{{ 'user.username'|trans }}</th>
-                <th>{{ 'user.roles'|trans }}</th>
-                <th>{{ "user.max-age-category"|trans }}</th>
-                <th>{{ "user.last-login"|trans }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for user in users %}
-            <tr>
-                <td>
-                    <a href="{{ path('app_user_edit', {'id': user.id}) }}">{{ user.username }}</a>
-                </td>
-                <td>
-                    <small>{{ user.roles|join(', ') }}</small>
-                </td>
-                <td>
-                    {% if user.maxAgeCategory is not null %}
-                       {{ enum("App\\Enum\\AgeCategory").getLabel(user.maxAgeCategory)|trans }}
-                    {% endif %}
-                </td>
-                <td>
-                    {% if user.lastLogin is not null %}
-                    {{ user.lastLogin|date('Y-m-d H:i') }}
-                    {% endif %}
-                </td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+{% block actions %}
+    <twig:Button as="a" size="sm" href="{{ path('app_user_new') }}"><twig:ux:icon name="lucide:user-plus" />{{ "generic.create"|trans }}</twig:Button>
+{% endblock %}
 
-    <a href="{{ path('app_user_new') }}" class="btn btn-primary">{{ "generic.create"|trans }}</a>
+{% block body %}
+    <div class="overflow-hidden rounded-xl border bg-card">
+        <table class="w-full text-sm">
+            <thead class="border-b bg-muted/50 text-xs text-muted-foreground">
+                <tr>
+                    <th class="px-4 py-2.5 text-start font-medium">{{ 'user.username'|trans }}</th>
+                    <th class="px-4 py-2.5 text-start font-medium">{{ 'user.roles'|trans }}</th>
+                    <th class="hidden px-4 py-2.5 text-start font-medium sm:table-cell">{{ "user.allowed-tags"|trans }}</th>
+                    <th class="hidden px-4 py-2.5 text-start font-medium md:table-cell">{{ "user.last-login"|trans }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for user in users %}
+                    <tr class="transition-colors hover:bg-muted/30">
+                        <td class="px-4 py-3">
+                            <a href="{{ path('app_user_edit', {id: user.id}) }}" class="inline-flex items-center gap-3 font-medium hover:underline">
+                                <twig:Avatar class="size-7"><twig:Avatar:Fallback class="text-xs">{{ user.username|slice(0, 2)|upper }}</twig:Avatar:Fallback></twig:Avatar>
+                                {{ user.username }}
+                            </a>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex flex-wrap gap-1">
+                                {% for role in user.roles %}
+                                    <twig:Badge variant="{{ role == 'ROLE_ADMIN' ? 'default' : 'secondary' }}">{{ role|replace({'ROLE_': ''})|lower|capitalize }}</twig:Badge>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="hidden px-4 py-3 text-muted-foreground sm:table-cell">
+                            {{ user.limited ? user.allowedTags|join(', ') : 'user.all-books'|trans }}
+                        </td>
+                        <td class="hidden px-4 py-3 tabular-nums text-muted-foreground md:table-cell">{{ user.lastLogin ? user.lastLogin|date('Y-m-d H:i') : '—' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}

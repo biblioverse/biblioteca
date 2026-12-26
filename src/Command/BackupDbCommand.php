@@ -76,11 +76,11 @@ class BackupDbCommand extends Command
 
         $process->run(null, [
             'MYSQL_DUMP' => $mysqldump,
-            'DB_USER' => $params['user'],
-            'DB_HOST' => $params['host'],
-            'DB_PORT' => $params['port'],
-            'DB_NAME' => $database,
-            'MYSQL_PWD' => $params['password'],
+            'DB_USER' => $params['user'] ?? '',
+            'DB_HOST' => $params['host'] ?? 'localhost',
+            'DB_PORT' => (string) ($params['port'] ?? 3306),
+            'DB_NAME' => (string) $database,
+            'MYSQL_PWD' => $params['password'] ?? '',
             'FILEPATH' => $filePath,
         ]);
 

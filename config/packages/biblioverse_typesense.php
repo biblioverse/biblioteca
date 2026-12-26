@@ -13,7 +13,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ],
         'collections' => [
             'books' => [
-                'name' => 'books',
+                // Tests get their own collection, so running them never replaces the dev index
+                'name' => $containerConfigurator->env() === 'test' ? 'books_test' : 'books',
                 'entity' => Book::class,
                 'mapping' => [
                     'fields' => [
@@ -23,6 +24,12 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                         ],
                         'title' => [
                             'name' => 'title',
+                            'type' => 'string',
+                        ],
+                        // "Astérix #5" for a volume-only title ("T05"): finds it when searching "asterix 5"
+                        'display_title' => [
+                            'entity_attribute' => 'displayTitle',
+                            'name' => 'display_title',
                             'type' => 'string',
                         ],
                         'sortable_id' => [
@@ -73,37 +80,50 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                             'facet' => true,
                             'optional' => true,
                         ],
+                        // The tags and their parent tags: filtering on a parent finds the books of its sub-tags
+                        'tag_paths' => [
+                            'name' => 'tag_paths',
+                            'type' => 'string[]',
+                            'facet' => true,
+                            'optional' => true,
+                            'entity_attribute' => 'tagPaths',
+                        ],
+                        // What is wrong with the tags: parent, missing, several, unsorted (TagCatalog::marks())
+                        // Kinds of the book's tags: readers limited to some tags may see the books without a tag of a kind (BookAccess)
+                        'tag_kinds' => [
+                            'name' => 'tag_kinds',
+                            'type' => 'string[]',
+                            'optional' => true,
+                            'entity_attribute' => 'tagKinds',
+                        ],
+                        'tag_marks' => [
+                            'name' => 'tag_marks',
+                            'type' => 'string[]',
+                            'facet' => true,
+                            'optional' => true,
+                            'entity_attribute' => 'tagMarks',
+                        ],
                         'tags_empty' => [
                             'name' => 'tags_empty',
                             'type' => 'bool',
+                            'facet' => true,
                             'entity_attribute' => 'isTagsEmpty',
                         ],
                         'summary_empty' => [
                             'name' => 'summary_empty',
                             'type' => 'bool',
+                            'facet' => true,
                             'entity_attribute' => 'isSummaryEmpty',
                         ],
                         'updated' => [
                             'name' => 'updated',
                             'type' => 'int64',
                         ],
-                        'age' => [
-                            'name' => 'age',
-                            'type' => 'string',
-                            'facet' => true,
-                            'optional' => true,
-                            'entity_attribute' => 'ageCategoryLabel',
-                        ],
-                        'book_path' => [
-                            'name' => 'book_path',
-                            'type' => 'string',
-                            'optional' => true,
-                            'entity_attribute' => 'bookPath',
-                        ],
                         'user.read' => [
                             'name' => 'read',
                             'optional' => true,
                             'type' => 'int32[]',
+                            'facet' => true,
                             'entity_attribute' => 'users.read',
                         ],
                         'user.hidden' => [
@@ -116,6 +136,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                             'name' => 'favorite',
                             'optional' => true,
                             'type' => 'int32[]',
+                            'facet' => true,
                             'entity_attribute' => 'users.favorite',
                         ],
                     ],
@@ -133,6 +154,15 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $embedModel = $_ENV['TYPESENSE_EMBED_MODEL'] ?? $_SERVER['TYPESENSE_EMBED_MODEL'] ?? getenv('TYPESENSE_EMBED_MODEL') ?: null;
 
     if ($embedModel) {
+        // What the embedding is computed from: the tags and the summary. Left out of the updates while an admin paused
+        // the embeddings (EmbeddingPause): Typesense then keeps the embedding it has.
+        $config['collections']['books']['mapping']['fields']['embedding_source'] = [
+            'name' => 'embedding_source',
+            'type' => 'string',
+            'optional' => true,
+            'index' => false,
+            'entity_attribute' => 'embeddingSource',
+        ];
         $config['collections']['books']['mapping']['fields']['embedding'] = [
             'name' => 'embedding',
             'type' => 'float[]',
@@ -140,7 +170,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'mapped' => false,
             'numDim' => '%TYPESENSE_EMBED_NUM_DIM%',
             'embed' => [
-                'from' => ['extension', 'tags', 'summary'],
+                // Content only: names and volume titles ("T03") would make similar books "same author" or "same volume number"
+                'from' => ['embedding_source'],
                 'model_config' => [
                     'model_name' => '%TYPESENSE_EMBED_MODEL%',
                     'api_key' => '%TYPESENSE_EMBED_KEY%',

@@ -7,8 +7,8 @@ services:
       - "48480:8080" # Web
       - "48181:8181" # NPM
     depends_on:
-      db:  
-        condition: service_started  
+      db:
+        condition: service_started
       typesense:
         condition: service_started
     volumes:
@@ -51,9 +51,6 @@ services:
   typesense:
       image: typesense/typesense:30.2
       restart: on-failure
-      ports:
-        - 8983
-        - "8108:8108"
       volumes:
         - searchdata:/data
       command: '--data-dir /data --api-key=xyz --enable-cors'
@@ -66,6 +63,3 @@ volumes:
 networks:
   pontsun:
     external: true
-
-
-

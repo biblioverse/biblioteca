@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 // src/Twig/AppExtension.php
 
 namespace App\Twig;
@@ -28,23 +30,18 @@ class FilteredBookUrl extends AbstractExtension
 
     public function filteredBookUrl(array $params): string
     {
-        $params = $this->filteredBookUrlGenerator->getParametersArray($params);
-
-        $key = '';
-        $value = '';
-        if (array_key_exists('filterQuery', $params) && preg_match('/^(serie|authors):=`(.+)`\s+$/', (string) $params['filterQuery'], $matches) === 1) {
-            $key = $matches[1];
-            $value = $matches[2];
-        }
-        $route = match ($key) {
-            'authors' => 'app_author_detail',
-            'serie' => 'app_serie_detail',
-            default => 'app_allbooks',
-        };
-        if ($route !== 'app_allbooks') {
-            return $this->router->generate($route, ['name' => $value]);
+        // A single author or serie has its own page
+        if (count($params) === 1) {
+            $key = array_key_first($params);
+            $value = $params[$key];
+            if (is_array($value) && count($value) === 1) {
+                $value = reset($value);
+            }
+            if (in_array($key, ['authors', 'serie'], true) && is_scalar($value)) {
+                return $this->router->generate($key === 'authors' ? 'app_author_detail' : 'app_serie_detail', ['name' => (string) $value]);
+            }
         }
 
-        return $this->router->generate('app_allbooks', $params);
+        return $this->router->generate('app_allbooks', $this->filteredBookUrlGenerator->getParametersArray($params));
     }
 }

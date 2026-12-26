@@ -36,6 +36,11 @@ class EpubMetadataService
             return $originalPath;
         }
 
+        // Closing an empty ZIP archive deletes the file
+        if (filesize($originalPath) === 0) {
+            throw new \RuntimeException('The EPUB file is empty: '.$originalPath);
+        }
+
         // Create temporary directories
         $tempDir = sys_get_temp_dir().'/'.uniqid('epub_extract_', true);
         $tempPath = sys_get_temp_dir().'/'.uniqid('epub_metadata_', true).'.epub';
@@ -43,7 +48,7 @@ class EpubMetadataService
         try {
             // Extract the EPUB file
             $zip = new \ZipArchive();
-            if ($zip->open($originalPath) !== true) {
+            if ($zip->open($originalPath, \ZipArchive::RDONLY) !== true) {
                 throw new \RuntimeException('Could not open EPUB file');
             }
 

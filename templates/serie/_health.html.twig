@@ -1,0 +1,45 @@
+{# What is wrong with a series (librarians): health (see SeriesHealth), serie #}
+{% set ok = health.missing is empty and health.duplicates is empty and health.unnumbered == 0 and health.volumeOnlyTitles == 0 and health.occasionalAuthors is empty %}
+<twig:Card size="sm" data-series-health>
+    <twig:Card:Header>
+        <twig:Card:Title class="flex items-center gap-2">
+            <twig:ux:icon name="{{ ok ? 'lucide:circle-check' : 'lucide:triangle-alert' }}" class="size-4 {{ ok ? 'text-primary' : 'text-amber-600 dark:text-amber-400' }}" />
+            {{ 'series.health.title'|trans }}
+        </twig:Card:Title>
+    </twig:Card:Header>
+    <twig:Card:Content class="text-sm">
+        {% if ok %}
+            <p class="text-muted-foreground">{{ 'series.health.ok'|trans }}</p>
+        {% else %}
+            <ul class="flex flex-col gap-2">
+                {% if health.missing is not empty %}
+                    <li data-series-issue="missing">{{ 'series.health.missing'|trans({count: health.missing|length, numbers: health.missing|slice(0, 20)|join(', ') ~ (health.missing|length > 20 ? '…' : '')}) }}</li>
+                {% endif %}
+                {% for number, count in health.duplicates %}
+                    <li data-series-issue="duplicate">{{ 'series.health.duplicate'|trans({number: number, count: count}) }}</li>
+                {% endfor %}
+                {% if health.unnumbered > 0 %}
+                    <li data-series-issue="unnumbered">{{ 'series.health.unnumbered'|trans({count: health.unnumbered}) }}</li>
+                {% endif %}
+                {% if health.volumeOnlyTitles > 0 %}
+                    <li data-series-issue="volume-titles">{{ 'series.health.volume-titles'|trans({count: health.volumeOnlyTitles}) }}</li>
+                {% endif %}
+                {% if health.occasionalAuthors is not empty %}
+                    <li data-series-issue="authors">
+                        {{ 'series.health.authors'|trans }}
+                        {% for author, count in health.occasionalAuthors %}
+                            <a href="{{ path('app_author_detail', {name: author}) }}" class="font-medium hover:underline">{{ author }}</a> ({{ count }}){{ not loop.last ? ', ' }}
+                        {% endfor %}
+                    </li>
+                {% endif %}
+            </ul>
+        {% endif %}
+    </twig:Card:Content>
+    {% if not ok %}
+        <twig:Card:Footer class="flex-wrap gap-2 border-t-0 bg-transparent pt-0">
+            <twig:Button as="a" size="sm" variant="outline" href="{{ path('app_series_editor', {name: serie}) }}">
+                <twig:ux:icon name="lucide:list-ordered" />{{ 'series-editor.title'|trans }}
+            </twig:Button>
+        </twig:Card:Footer>
+    {% endif %}
+</twig:Card>

@@ -1,10 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'ui/base.html.twig' %}
 
 {% block title %}{{ "kobo.device.create-new"|trans }}{% endblock %}
 
 {% block body %}
-
     {{ include('kobodevice_user/_form.html.twig') }}
-
     {{ include('kobodevice_user/instructions.html.twig') }}
 {% endblock %}

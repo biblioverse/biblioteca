@@ -1,22 +1,28 @@
-{% extends themedTemplate('base.html.twig') %}
+{% extends 'ui/base.html.twig' %}
 
 {% block title %}{{ shelf.name }}{% endblock %}
 
+{% block actions %}
+    <twig:Button as="a" variant="ghost" size="sm" href="{{ path('app_shelf_crud_edit', {id: shelf.id}) }}">
+        <twig:ux:icon name="lucide:pencil" /><span class="hidden sm:inline">{{ "generic.edit"|trans }}</span>
+    </twig:Button>
+{% endblock %}
+
 {% block body %}
-
-    <div class="row mt-4">
-        {% if books|length==200 %}
-            <div class="col-12">
-                <div class="alert alert-warning">
-                    {{ 'shelf.max-number-of-books'|trans }}
-                </div>
-            </div>
-        {% endif %}
-        {% for book in books %}
-            <div class="col-md-4 col-lg-3 col-xl-2 col-sm-4 col-6">
-                {% include themedTemplate('book/_teaser.html.twig') with {book: book} %}
-            </div>
-        {% endfor %}
-    </div>
-
+    {% if books|length == 200 %}
+        <twig:Alert>
+            <twig:ux:icon name="lucide:info" />
+            <twig:Alert:Description>{{ 'shelf.max-number-of-books'|trans }}</twig:Alert:Description>
+        </twig:Alert>
+    {% endif %}
+    {% if books|length > 0 %}
+        {{ include('ui/book/_grid.html.twig', {books: books}) }}
+    {% else %}
+        <twig:Empty class="flex-none border border-dashed">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:library-big" /></twig:Empty:Media>
+                <twig:Empty:Description>{{ 'search.no-results'|trans }}</twig:Empty:Description>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% endif %}
 {% endblock %}

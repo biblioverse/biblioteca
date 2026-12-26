@@ -1,0 +1,107 @@
+{# Where the tag is: kind › parents › tag #}
+<nav class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground" data-tag-breadcrumb>
+    {% if tag.kind %}
+        <a href="{{ path('app_tags', {kind: tag.kind.id}) }}" class="hover:text-foreground hover:underline">{{ tag.kind.name }}</a>
+    {% else %}
+        <a href="{{ path('app_tags', {view: 'unsorted'}) }}" class="hover:text-foreground hover:underline">{{ 'tags.to-sort'|trans }}</a>
+    {% endif %}
+    {% for ancestor in tag.ancestors %}
+        <twig:ux:icon name="lucide:chevron-right" class="size-3.5" />
+        <a href="{{ path('app_tags', {tag: ancestor}) }}" class="hover:text-foreground hover:underline">{{ ancestor }}</a>
+    {% endfor %}
+</nav>
+
+<div class="flex flex-col gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-xl font-semibold" data-tag-name>{{ tag.name }}</h2>
+        {% if tag.isParent %}<twig:Badge variant="outline" data-tag-parent>{{ 'tags.parent-badge'|trans }}</twig:Badge>{% endif %}
+        <form method="post" action="{{ path('app_tags_delete') }}" class="ms-auto">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <twig:Button type="submit" variant="outline" size="sm" name="delete" value="{{ tag.name }}"
+                         class="text-destructive hover:bg-destructive/10 hover:text-destructive" title="{{ 'tags.delete-tag-help'|trans }}"
+                         data-controller="confirm" data-confirm-message-value="{{ 'tags.delete-confirm'|trans({tag: tag.name, count: tag.direct}) }}" data-action="confirm#ask" data-tag-delete="{{ tag.name }}">
+                <twig:ux:icon name="lucide:trash-2" />{{ 'tags.delete-tag'|trans }}
+            </twig:Button>
+        </form>
+    </div>
+    <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        <span data-tag-direct>{{ 'tags.direct-books'|trans({count: tag.direct}) }}</span>
+        {% if tag.isParent %}<span>·</span><span data-tag-total>{{ 'tags.all-books'|trans({count: tag.total}) }}</span>{% endif %}
+        {% if tag.total > 0 %}<a href="{{ filter_book_url({tags: [tag.name]}) }}" class="font-medium text-foreground hover:underline">{{ 'tags.see-books'|trans }} →</a>{% endif %}
+    </p>
+</div>
+
+{% if tag.subtagsOnly and tag.direct > 0 %}
+    <twig:Alert data-tag-used-directly>
+        <twig:ux:icon name="lucide:triangle-alert" />
+        <twig:Alert:Title>{{ 'tags.parent-used-warning'|trans({count: tag.direct}) }}</twig:Alert:Title>
+        <twig:Alert:Description>
+            <a href="{{ path('app_allbooks', {filters: {tags: [tag.name], attention: ['tags_parent']}}) }}" class="underline">{{ 'tags.see-books'|trans }}</a>
+        </twig:Alert:Description>
+    </twig:Alert>
+{% endif %}
+
+{# Sub-tags #}
+<div class="flex flex-col gap-3">
+    <h3 class="text-sm font-medium">{{ 'tags.subtags'|trans }}</h3>
+    {% if tag.children is not empty %}
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tag-tiles>
+            {% for tile in tag.children %}{{ include('tag/_tile.html.twig', {tile: tile}) }}{% endfor %}
+        </div>
+    {% endif %}
+    <form method="post" action="{{ path('app_tags_save') }}" class="flex flex-wrap items-center gap-2" data-tag-add-subtag>
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="hidden" name="back" value="{{ tag.name }}">
+        <input type="hidden" name="newParent" value="{{ tag.name }}">
+        <input type="hidden" name="newKind" value="{{ tag.kind.id ?? '' }}">
+        <input type="text" name="newTag" placeholder="{{ 'tags.add-subtag'|trans({tag: tag.name}) }}" class="{{ input }} w-72" required>
+        <twig:Button type="submit" size="sm" variant="outline"><twig:ux:icon name="lucide:plus" />{{ 'tags.add'|trans }}</twig:Button>
+    </form>
+</div>
+
+{# Kind, parent, name #}
+<div class="grid gap-4 lg:grid-cols-2">
+    <form method="post" action="{{ path('app_tags_save') }}" class="flex flex-col gap-3 rounded-xl border bg-card p-4" data-tag-organize>
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="hidden" name="back" value="{{ tag.name }}">
+        <input type="hidden" name="tag[0]" value="{{ tag.name }}">
+        <input type="hidden" name="origKind[0]" value="{{ tag.kind.id ?? '' }}">
+        <input type="hidden" name="origParent[0]" value="{{ tag.parent }}">
+        <h3 class="text-sm font-medium">{{ 'tags.organize'|trans }}</h3>
+        <div class="flex flex-wrap gap-2">
+            <select name="kind[0]" class="{{ input }} w-40" aria-label="{{ 'tags.kind'|trans }}">
+                <option value="">{{ 'tags.no-kind'|trans }}</option>
+                {% for kind in kinds %}<option value="{{ kind.id }}" {{ (tag.kind.id ?? null) == kind.id ? 'selected' }}>{{ kind.name }}</option>{% endfor %}
+            </select>
+            <input type="text" name="parent[0]" value="{{ tag.parent }}" list="tag-parents" placeholder="{{ 'tags.parent'|trans }}" class="{{ input }} min-w-0 flex-1" aria-label="{{ 'tags.parent'|trans }}">
+        </div>
+        <p class="text-xs text-muted-foreground">{{ 'tags.kind-help'|trans }}</p>
+        <div class="flex items-center justify-between gap-2">
+            <twig:Button type="submit" size="sm" data-tags-save>{{ 'generic.save'|trans }}</twig:Button>
+            {% if tag.known %}
+                <button type="submit" formaction="{{ path('app_tags_forget') }}" name="forget" value="{{ tag.name }}" class="text-xs text-muted-foreground hover:text-destructive" title="{{ 'tags.forget-help'|trans }}">{{ 'tags.forget'|trans }}</button>
+            {% endif %}
+        </div>
+    </form>
+    <form method="post" action="{{ path('app_tags_rename') }}" class="flex flex-col gap-3 rounded-xl border bg-card p-4" data-tag-rename>
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="hidden" name="tag" value="{{ tag.name }}">
+        <h3 class="text-sm font-medium">{{ 'tags.rename'|trans }}</h3>
+        <input type="text" name="into" value="{{ tag.name }}" list="tag-parents" class="{{ input }} w-full" aria-label="{{ 'tags.rename'|trans }}" required>
+        <p class="text-xs text-muted-foreground">{{ 'tags.rename-help'|trans({count: tag.direct}) }}</p>
+        <div><twig:Button type="submit" size="sm" variant="outline">{{ 'tags.rename'|trans }}</twig:Button></div>
+    </form>
+</div>
+
+{# A few of the books #}
+<div class="flex flex-col gap-3">
+    <div class="flex items-baseline justify-between gap-2">
+        <h3 class="text-sm font-medium">{{ 'tags.books'|trans }}</h3>
+        {% if tag.total > books|length %}<a href="{{ filter_book_url({tags: [tag.name]}) }}" class="text-sm hover:underline">{{ 'tags.see-books'|trans }} →</a>{% endif %}
+    </div>
+    {% if books is not empty %}
+        <div data-tag-books>{{ include('ui/book/_grid.html.twig', {books: books}) }}</div>
+    {% else %}
+        <p class="text-sm text-muted-foreground">{{ 'tags.no-books'|trans }}</p>
+    {% endif %}
+</div>

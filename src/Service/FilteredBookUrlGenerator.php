@@ -4,20 +4,15 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Service\Search\SearchCriteria;
+
 class FilteredBookUrlGenerator
 {
+    /**
+     * Query-string parameters of the search page filtered on the given facet values, e.g. ['tags' => ['Fantasy']].
+     */
     public function getParametersArray(array $values): array
     {
-        $fullQuery = '';
-        foreach ($values as $key => $value) {
-            if (!is_array($value)) {
-                $value = [$value];
-            }
-            foreach ($value as $v) {
-                $fullQuery .= $key.':=`'.$v.'` ';
-            }
-        }
-
-        return ['filterQuery' => $fullQuery];
+        return (new SearchCriteria('', $values))->toUrlParameters();
     }
 }

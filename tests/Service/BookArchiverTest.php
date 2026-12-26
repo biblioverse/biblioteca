@@ -36,6 +36,7 @@ class BookArchiverTest extends KernelTestCase
         // Put back MobyDick in the shelf
         $mobyDick = $this->getBook(['uuid' => BookFixture::UUID_MOBY_DICK]);
         $this->getShelf()->addBook($mobyDick);
+        $this->deleteAllSyncedBooks();
 
         $this->getEntityManager()->flush();
 

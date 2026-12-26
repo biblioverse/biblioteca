@@ -1,0 +1,7 @@
+<div class="flex flex-col gap-1">
+    <h2 class="text-xl font-semibold">{{ kind.name }}</h2>
+    <span class="text-sm text-muted-foreground">{{ 'tags.tag-count'|trans({count: kindStats[kind.id].tags}) }} · {{ 'tags.book-count'|trans({count: kindStats[kind.id].books}) }}</span>
+</div>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tag-tiles>
+    {% for tile in roots %}{{ include('tag/_tile.html.twig', {tile: tile}) }}{% endfor %}
+</div>

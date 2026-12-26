@@ -4,7 +4,9 @@ namespace App\Service;
 
 use App\Entity\Book;
 use App\Exception\BookExtractionException;
+use App\Metadata\Quality\TextCleaner;
 use App\Repository\BookRepository;
+use App\Service\BookFiles\SafeEbook;
 use Doctrine\ORM\EntityManagerInterface;
 use Kiwilan\Ebook\Ebook;
 use Kiwilan\Ebook\EbookCover;
@@ -53,7 +55,9 @@ class BookManager
             $book->addAuthor('unknown');
         }
 
-        $book->setSummary($extractedMetadata['description']);
+        // Publisher descriptions often come as HTML
+        $description = $extractedMetadata['description'];
+        $book->setSummary($description === null ? null : TextCleaner::clean($description));
         if (null !== $extractedMetadata['serie']) {
             $book->setSerie($extractedMetadata['serie']);
             $book->setSerieIndex($extractedMetadata['serie_index']);
@@ -119,11 +123,11 @@ class BookManager
     public function extractEbookMetadata(\SplFileInfo $file): array
     {
         try {
-            if (!Ebook::isValid($file->getRealPath())) {
+            if (!SafeEbook::isValid($file->getRealPath())) {
                 throw new BookExtractionException('Invalid eBook', $file->getRealPath());
             }
 
-            $ebook = Ebook::read($file->getRealPath());
+            $ebook = SafeEbook::read($file->getRealPath());
             if (!$ebook instanceof Ebook) {
                 throw new BookExtractionException('Could not read eBook', $file->getRealPath());
             }

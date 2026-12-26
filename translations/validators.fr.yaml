@@ -23,6 +23,7 @@
 'This value should not be null.': 'Cette valeur ne doit pas être nulle.'
 'This value should be null.': 'Cette valeur doit être nulle.'
 'This value is not valid.': "Cette valeur n'est pas valide."
+'The value {{ value }} is not valid.': "La valeur {{ value }} n'est pas valide."
 'This value is not a valid time.': "Cette valeur n'est pas une heure valide."
 'This value is not a valid URL.': "Cette valeur n'est pas une URL valide."
 'The two values should be equal.': 'Les deux valeurs doivent être identiques.'

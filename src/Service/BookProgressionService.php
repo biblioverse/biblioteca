@@ -6,6 +6,7 @@ use App\Entity\Book;
 use App\Entity\BookInteraction;
 use App\Entity\User;
 use App\Enum\ReadStatus;
+use App\Service\BookFiles\SafeEbook;
 use Doctrine\ORM\EntityManagerInterface;
 use Kiwilan\Ebook\Ebook;
 use Psr\Log\LoggerInterface;
@@ -16,6 +17,7 @@ class BookProgressionService
         private readonly BookFileSystemManagerInterface $fileSystemManager,
         private readonly LoggerInterface $logger,
         private readonly EntityManagerInterface $em,
+        private readonly SeriesReadingListService $seriesReadingListService,
     ) {
     }
 
@@ -74,6 +76,9 @@ class BookProgressionService
         }
         $interaction->setReadPages((int) $readPages);
         if ($progress >= 1.0) {
+            if ($interaction->getReadStatus() !== ReadStatus::Finished) {
+                $this->seriesReadingListService->queueNextInSerie($book, $user);
+            }
             $interaction->setReadStatus(ReadStatus::Finished);
         } else {
             $interaction->setReadStatus(ReadStatus::Started);
@@ -99,7 +104,7 @@ class BookProgressionService
         // Read from the file
         try {
             $file = $this->fileSystemManager->getBookFile($book);
-            $ebook = Ebook::read($file->getRealPath());
+            $ebook = SafeEbook::read($file->getRealPath());
             if ($ebook instanceof Ebook) {
                 $count = $ebook->getPagesCount();
                 $book->setPageNumber($count);

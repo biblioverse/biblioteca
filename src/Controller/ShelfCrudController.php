@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Shelf;
+use App\Entity\User;
 use App\Form\ShelfType;
 use App\Repository\ShelfRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,6 +32,7 @@ class ShelfCrudController extends AbstractController
     #[Route('/{id}/edit', name: 'app_shelf_crud_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Shelf $shelf): Response
     {
+        $this->denyUnlessOwner($shelf);
         $form = $this->createForm(ShelfType::class, $shelf);
         $form->handleRequest($request);
 
@@ -46,12 +48,24 @@ class ShelfCrudController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_shelf_crud_delete')]
-    public function delete(Shelf $shelf): Response
+    #[Route('/{id}', name: 'app_shelf_crud_delete', methods: ['POST'])]
+    public function delete(Request $request, Shelf $shelf): Response
     {
+        $this->denyUnlessOwner($shelf);
+        if (!$this->isCsrfTokenValid('shelf_delete_'.$shelf->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
         $this->entityManager->remove($shelf);
         $this->entityManager->flush();
 
         return $this->redirectToRoute('app_shelf_crud_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    private function denyUnlessOwner(Shelf $shelf): void
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User || $shelf->getUser()->getId() !== $user->getId()) {
+            throw $this->createAccessDeniedException('This shelf belongs to another user');
+        }
     }
 }

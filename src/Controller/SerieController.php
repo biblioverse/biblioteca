@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Metadata\Series\SeriesHealth;
 use App\Repository\BookRepository;
 use App\Repository\ShelfRepository;
 use App\Service\BookInteractionService;
@@ -13,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/series')]
 class SerieController extends AbstractController
 {
-    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionService $bookInteractionService, private readonly ShelfRepository $shelfRepository)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionService $bookInteractionService, private readonly ShelfRepository $shelfRepository, private readonly SeriesHealth $seriesHealth)
     {
     }
 
@@ -37,7 +38,6 @@ class SerieController extends AbstractController
 
         $tags = [];
         $publishers = [];
-        $ageCategories = [];
         $serie = [];
         $serieMax = 0;
         foreach ($books as $book) {
@@ -56,10 +56,6 @@ class SerieController extends AbstractController
 
             if ($book->getPublisher() !== null) {
                 $publishers[$book->getPublisher()][] = $book;
-            }
-
-            if ($book->getAgeCategory() !== null) {
-                $ageCategories[$book->getAgeCategory()->label()][] = $book;
             }
 
             $index = $book->getSerieIndex();
@@ -86,11 +82,11 @@ class SerieController extends AbstractController
             'authors' => $authors,
             'firstUnreadBook' => $firstUnreadBook,
             'tags' => $tags,
-            'ageCategories' => $ageCategories,
             'publishers' => $publishers,
             'readBooks' => $stats['readBooks'],
             'hiddenBooks' => $stats['hiddenBooks'],
             'inProgressBooks' => $stats['inProgressBooks'],
+            'health' => $this->seriesHealth->forBooks($books),
         ]);
     }
 }

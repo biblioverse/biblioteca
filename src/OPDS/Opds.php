@@ -3,7 +3,7 @@
 namespace App\OPDS;
 
 use App\Entity\Book;
-use App\Service\BookFileSystemManager;
+use App\Service\BookFileSystemManagerInterface;
 use Kiwilan\Opds\Entries\OpdsEntryBook;
 use Kiwilan\Opds\Entries\OpdsEntryBookAuthor;
 use Kiwilan\Opds\Entries\OpdsEntryNavigation;
@@ -22,7 +22,7 @@ class Opds
     public function __construct(
         private readonly RouterInterface $router,
         private readonly CacheManager $imagineCacheManager,
-        private readonly BookFileSystemManager $bookFileSystemManager,
+        private readonly BookFileSystemManagerInterface $bookFileSystemManager,
     ) {
     }
 
@@ -86,7 +86,7 @@ class Opds
 
         return new OpdsEntryBook(
             'book:'.$book->getId(),
-            $book->getTitle(),
+            $book->getDisplayTitle(),
             $this->router->generate('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()], UrlGeneratorInterface::ABSOLUTE_URL),
             content: $book->getSummary() ?? ' ',
             updated: new \DateTime($updated->format('Y-m-d h:i:s')),

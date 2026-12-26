@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<files version="1">
+ <file path="vendor/kiwilan/php-ebook/src/Formats/Epub/Parser/OpfItem.php">
+  <line number="328" hash="58b7130af90632a36324d65e2a9c43bbe144a365">
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+   <issue><![CDATA[Using null as an array offset is deprecated, use an empty string instead]]></issue>
+  </line>
+ </file>
+</files>

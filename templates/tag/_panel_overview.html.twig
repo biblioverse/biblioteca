@@ -1,0 +1,73 @@
+<p class="max-w-3xl text-sm text-muted-foreground">{{ 'tags.intro'|trans }}</p>
+
+{# Kinds: how many tags, how many books have one #}
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-tag-kind-cards>
+    {% for kind in kinds %}
+        {% set stats = kindStats[kind.id] %}
+        <a href="{{ path('app_tags', {kind: kind.id}) }}" class="flex flex-col gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-accent/40" data-tag-kind-card="{{ kind.name }}">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-medium">{{ kind.name }}</span>
+                {{ include('tag/_rules.html.twig', {kind: kind}) }}
+                <span class="ms-auto text-xs tabular-nums text-muted-foreground">{{ 'tags.tag-count'|trans({count: stats.tags}) }}</span>
+            </div>
+            <twig:Progress value="{{ bookCount > 0 ? (stats.books * 100 / bookCount)|round : 0 }}" />
+            <span class="text-xs text-muted-foreground">{{ 'tags.coverage'|trans({count: stats.books, total: bookCount}) }}</span>
+        </a>
+    {% endfor %}
+    <a href="{{ path('app_tags', {view: 'unsorted'}) }}" class="flex flex-col gap-3 rounded-xl border border-dashed p-4 transition-colors hover:bg-accent/40">
+        <div class="flex items-center gap-2">
+            <span class="font-medium">{{ 'tags.to-sort'|trans }}</span>
+            <span class="ms-auto text-xs tabular-nums text-muted-foreground">{{ 'tags.tag-count'|trans({count: unsortedCount}) }}</span>
+        </div>
+        <span class="text-xs text-muted-foreground">{{ (unsortedCount > 0 ? 'tags.to-sort-help' : 'tags.all-sorted')|trans }}</span>
+    </a>
+</div>
+
+{% if parentsUsed is not empty %}
+    <div class="flex flex-col gap-3 rounded-xl border bg-card p-4" data-tag-parents-used>
+        <div class="flex items-center gap-2 text-sm font-medium">
+            <twig:ux:icon name="lucide:triangle-alert" class="size-4 text-amber-600 dark:text-amber-400" />{{ 'tags.parents-used'|trans }}
+        </div>
+        <p class="text-xs text-muted-foreground">{{ 'tags.parents-used-help'|trans }}</p>
+        <ul class="flex flex-wrap gap-2">
+            {% for parent in parentsUsed|slice(0, 20) %}
+                <li class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-sm">
+                    <a href="{{ path('app_tags', {tag: parent.name}) }}" class="hover:underline">{{ parent.name }}</a>
+                    <a href="{{ path('app_allbooks', {filters: {tags: [parent.name], attention: ['tags_parent']}}) }}" class="text-xs tabular-nums text-amber-700 hover:underline dark:text-amber-400">{{ 'tags.used-directly'|trans({count: parent.books}) }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+{# Kinds and their rules #}
+<details class="group rounded-xl border bg-card" data-tag-kinds {{ kinds is empty ? 'open' }}>
+    <summary class="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+        <twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
+        {{ 'tags.kinds'|trans }}
+    </summary>
+    <form method="post" action="{{ path('app_tags_kinds') }}" class="flex flex-col gap-3 border-t p-4">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <p class="text-xs text-muted-foreground">{{ 'tags.kinds-help'|trans }}</p>
+        <div class="grid grid-cols-[minmax(0,16rem)_auto_auto_auto_auto] items-center gap-x-4 gap-y-2 text-sm">
+            <span class="text-xs font-medium text-muted-foreground">{{ 'tags.kind-name'|trans }}</span>
+            <span class="text-xs font-medium text-muted-foreground" title="{{ 'tags.required-help'|trans }}">{{ 'tags.required'|trans }}</span>
+            <span class="text-xs font-medium text-muted-foreground" title="{{ 'tags.single-help'|trans }}">{{ 'tags.single'|trans }}</span>
+            <span class="text-xs font-medium text-muted-foreground" title="{{ 'tags.leaf-only-help'|trans }}">{{ 'tags.leaf-only'|trans }}</span>
+            <span class="text-xs font-medium text-muted-foreground">{{ 'tags.delete'|trans }}</span>
+            {% for kind in kinds %}
+                <input type="text" name="kindName[{{ kind.id }}]" value="{{ kind.name }}" class="{{ input }}" aria-label="{{ 'tags.kind-name'|trans }}">
+                <input type="checkbox" name="kindRequired[{{ kind.id }}]" value="1" class="size-4 accent-primary" {{ kind.required ? 'checked' }} aria-label="{{ 'tags.required'|trans }}">
+                <input type="checkbox" name="kindSingle[{{ kind.id }}]" value="1" class="size-4 accent-primary" {{ kind.single ? 'checked' }} aria-label="{{ 'tags.single'|trans }}">
+                <input type="checkbox" name="kindLeafOnly[{{ kind.id }}]" value="1" class="size-4 accent-primary" {{ kind.leafOnly ? 'checked' }} aria-label="{{ 'tags.leaf-only'|trans }}">
+                <input type="checkbox" name="kindDelete[{{ kind.id }}]" value="1" class="size-4 accent-destructive" aria-label="{{ 'tags.delete'|trans }}">
+            {% endfor %}
+            <input type="text" name="newKindName" placeholder="{{ 'tags.add-kind'|trans }}" class="{{ input }}" data-new-kind>
+            <input type="checkbox" name="newKindRequired" value="1" class="size-4 accent-primary" aria-label="{{ 'tags.required'|trans }}">
+            <input type="checkbox" name="newKindSingle" value="1" class="size-4 accent-primary" aria-label="{{ 'tags.single'|trans }}">
+            <input type="checkbox" name="newKindLeafOnly" value="1" class="size-4 accent-primary" aria-label="{{ 'tags.leaf-only'|trans }}">
+            <span></span>
+        </div>
+        <div><twig:Button type="submit" size="sm" variant="outline">{{ 'generic.save'|trans }}</twig:Button></div>
+    </form>
+</details>

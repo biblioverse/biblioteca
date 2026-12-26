@@ -1,38 +1,19 @@
 <span {{ attributes.defaults(stimulus_controller('inline-edit')) }}>
 {% if isEditing and is_granted('ROLE_ADMIN') %}
-    <form class="input-group"  onsubmit="return false">
-            <select
-                multiple
-                class="form-select form-select-sm"
-                id="books_{{ field }}"
-                data-model="fieldValue"
-                {{ stimulus_controller('symfony/ux-autocomplete/autocomplete', {
-                    url: path('app_autocomplete_group', {type: field}),
-                }) }}
-            ></select>
-            <button
-                data-action="live#action"
-                data-live-action-param="prevent|save"
-                class="btn btn-sm btn-outline-danger"
-            >
-                <i class="bi bi-journal-check"></i> Override {{ field }} for {{ books|length }} books
-            </button>
+    <form class="flex w-full flex-wrap items-center gap-2" onsubmit="return false">
+        <select multiple class="min-w-64 flex-1" id="books_{{ field }}" data-model="fieldValue"
+            {{ stimulus_controller('symfony/ux-autocomplete/autocomplete', {url: path('app_autocomplete_group', {type: field})}) }}
+        ></select>
+        <twig:Button variant="destructive" data-action="live#action:prevent" data-live-action-param="save">
+            <twig:ux:icon name="lucide:replace" />Override {{ field }} for {{ books|length }} books
+        </twig:Button>
     </form>
 {% elseif is_granted('ROLE_ADMIN') %}
-
-    <button
-        data-action="live#action"
-        data-live-action-param="activateEditing"
-        class="btn btn-sm btn-outline-primary"
-        style="text-align: left"
-        title="Click to edit!"
-    >
-        {{ "generic.edit"|trans }} {{ field }}
-    </button>
-
+    <twig:Button variant="outline" data-action="live#action" data-live-action-param="activateEditing" title="Click to edit!">
+        <twig:ux:icon name="lucide:pencil" />{{ "generic.edit"|trans }} {{ field }}
+    </twig:Button>
     {% if flashMessage %}
-        <i class="bi bi-hourglass-split alert-remove"></i>
+        <span class="alert-remove ms-1 inline-block size-3 animate-spin rounded-full border-2 border-current border-e-transparent text-muted-foreground"></span>
     {% endif %}
 {% endif %}
-
 </span>

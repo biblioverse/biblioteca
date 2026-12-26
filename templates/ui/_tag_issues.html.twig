@@ -1,0 +1,21 @@
+{# What is wrong with tags: `issues` (tag_issues()) #}
+{% if issues is not empty %}
+    <ul class="flex flex-col gap-1 text-xs text-amber-700 dark:text-amber-400" data-tag-issues>
+        {% for issue in issues %}
+            <li class="flex items-start gap-1.5" data-tag-issue="{{ issue.type }}">
+                <twig:ux:icon name="lucide:triangle-alert" class="mt-px size-3.5 shrink-0" />
+                <span>
+                    {%- if issue.type == 'parent' -%}
+                        {{ 'tags.issue.parent'|trans({tag: issue.tag, subtags: issue.subtags|join(', ')}) }}
+                    {%- elseif issue.type == 'missing' -%}
+                        {{ 'tags.issue.missing'|trans({kind: issue.kind}) }}
+                    {%- elseif issue.type == 'several' -%}
+                        {{ 'tags.issue.several'|trans({kind: issue.kind, tags: issue.tags|join(', ')}) }}
+                    {%- else -%}
+                        {{ 'tags.issue.unsorted'|trans({tags: issue.tags|join(', ')}) }}
+                    {%- endif -%}
+                </span>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

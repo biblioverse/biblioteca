@@ -74,6 +74,10 @@ class SmokeTest extends WebTestCase
                 $client->followRedirect();
             }
             self::assertResponseIsSuccessful($url);
+            // The page body must be rendered as HTML, not escaped as text by the layout
+            if (str_starts_with((string) $client->getResponse()->headers->get('Content-Type'), 'text/html')) {
+                self::assertGreaterThan(0, $client->getCrawler()->filter('#js-main > *')->count(), $url.': empty or escaped page body');
+            }
         }
     }
 
@@ -98,23 +102,32 @@ class SmokeTest extends WebTestCase
             '/books/new/consume/files' => [],
             '/books/new/consume/upload' => [],
             '/groups/serie' => [],
+            '/groups/serie?view=all' => [],
+            '/groups/authors' => [],
+            '/groups/authors?view=all&sort=progress' => [],
             '/groups/author' => [],
             '/groups/author/h' => [],
             '/groups/tags' => [],
+            '/groups/tags?view=other' => [],
+            '/groups/tags?kind=1' => [],
             '/groups/publisher' => [],
             '/books/1/the-odyssey' => [],
             '/not-verified' => [],
-            '/not-verified?action=validate' => ['redirect' => true],
-            '/not-verified?action=relocate' => ['redirect' => true],
-            '/not-verified?action=extract' => ['redirect' => true],
-            '/timeline' => ['redirect' => true],
-            '/timeline/comic' => ['redirect' => true],
-            '/timeline/book/2023' => [],
+            '/librarian/authors' => [],
+            '/librarian/series' => [],
+            '/librarian/tags' => [],
+            '/librarian/tags?view=unsorted' => [],
+            '/librarian/tags?kind=1' => [],
+            '/librarian/relocation' => [],
+            '/librarian/series/edit?name=test' => [],
+            '/timeline' => [],
+            '/timeline?type=book' => [],
+            '/timeline?year=2023' => [],
+            '/timeline/book/2023' => ['redirect' => true],
             '/autocomplete/group/serie' => [],
             '/autocomplete/group/authors' => [],
             '/autocomplete/group/tags' => [],
             '/autocomplete/group/publisher' => [],
-            '/autocomplete/group/ageCategory' => [],
             '/autocomplete/group/serie?query=a' => [],
             '/autocomplete/group/authors?query=a' => [],
             '/autocomplete/group/tags?query=a' => [],

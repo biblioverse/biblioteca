@@ -1,0 +1,57 @@
+{# A series or an author: card (see GroupExplorer::card()), isSeries, explore (route of the explorer) #}
+{% set blank = asset('images/blank.jpg')|imagine_filter('thumb') %}
+<div class="group/card flex min-w-0 flex-col gap-2" data-group-card="{{ card.name }}">
+    <a href="{{ card.url }}" class="block" aria-label="{{ card.name }}">
+        {% if isSeries %}
+            {# The first volumes, fanned #}
+            <div class="relative mx-auto aspect-[3/4] w-full transition duration-200 group-hover/card:-translate-y-0.5">
+                {% set covers = card.covers|slice(0, 3)|reverse %}
+                {% for cover in covers %}
+                    {% set depth = covers|length - loop.index %}
+                    <img src="{{ asset('covers/' ~ cover)|imagine_filter('thumb') }}" alt="" loading="lazy"
+                         class="absolute bottom-0 aspect-[2/3] w-[72%] rounded-md object-cover shadow-sm ring-1 ring-foreground/10 {{ depth == 0 ? 'start-0 z-30' : (depth == 1 ? 'start-[14%] z-20 brightness-95' : 'start-[28%] z-10 brightness-90') }}">
+                {% else %}
+                    <img src="{{ blank }}" alt="" class="absolute bottom-0 start-0 aspect-[2/3] w-[72%] rounded-md object-cover ring-1 ring-foreground/10">
+                {% endfor %}
+            </div>
+        {% else %}
+            {# A few of their books: one fills the tile, two side by side, more in a grid #}
+            {% set covers = card.covers %}
+            <div class="grid aspect-square gap-1 overflow-hidden rounded-xl bg-muted p-1 ring-1 ring-foreground/5 transition duration-200 group-hover/card:-translate-y-0.5 group-hover/card:shadow-md {{ covers|length >= 3 ? 'grid-cols-2 grid-rows-2' : (covers|length == 2 ? 'grid-cols-2' : 'grid-cols-1') }}">
+                {% for cover in covers|slice(0, 4) %}
+                    <img src="{{ asset('covers/' ~ cover)|imagine_filter('thumb') }}" alt="" loading="lazy" class="size-full min-h-0 rounded-md object-cover object-top">
+                {% else %}
+                    <span class="flex items-center justify-center text-3xl font-semibold text-muted-foreground">{{ card.name|slice(0, 1)|upper }}</span>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </a>
+    <div class="flex min-w-0 flex-col gap-1">
+        <a href="{{ card.url }}" class="line-clamp-2 text-sm font-medium leading-snug hover:underline" data-group-name>{{ card.name }}</a>
+        {% if card.related is not empty %}
+            <span class="truncate text-xs text-muted-foreground">{{ card.related|join(', ') }}</span>
+        {% endif %}
+        <div class="flex items-center gap-2 text-xs text-muted-foreground">
+            <span class="tabular-nums">{{ 'groups.books'|trans({count: card.count}) }}</span>
+            {% if app.user and card.finished > 0 %}
+                <span class="w-10"><twig:Progress value="{{ (card.finished * 100 / card.count)|round }}" /></span>
+                <span class="tabular-nums" data-group-progress>{{ card.finished }}/{{ card.count }}</span>
+            {% endif %}
+        </div>
+        {% if card.next %}
+            <span class="truncate text-xs" data-group-next>{{ 'groups.next'|trans({title: card.next.index > 0 ? '#' ~ card.next.index ~ ' ' ~ card.next.title : card.next.title}) }}</span>
+        {% endif %}
+        {% if card.tags is not empty %}
+            <div class="flex flex-wrap gap-1">
+                {% for tag in card.tags %}
+                    <twig:Badge as="a" variant="outline" href="{{ path(explore, {tag: tag}) }}" class="max-w-full truncate">{{ tag }}</twig:Badge>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if card.badge %}
+            <a href="{{ card.badgeUrl }}" class="inline-flex items-center gap-1 text-xs text-amber-700 hover:underline dark:text-amber-400" data-group-badge>
+                <twig:ux:icon name="lucide:triangle-alert" class="size-3.5" />{{ card.badge|trans }}
+            </a>
+        {% endif %}
+    </div>
+</div>

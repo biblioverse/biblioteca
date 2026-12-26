@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Form;
 
 use App\Entity\Book;
-use App\Enum\AgeCategory;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -68,10 +66,6 @@ class BookType extends AbstractType
                 'autocomplete_url' => $this->router->generate('app_autocomplete_group', ['type' => 'tags']),
             ])
             ->add('verified', CheckboxType::class, [
-                'required' => false,
-            ])
-            ->add('ageCategory', EnumType::class, [
-                'class' => AgeCategory::class,
                 'required' => false,
             ])
         ;

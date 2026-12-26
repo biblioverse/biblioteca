@@ -1,0 +1,14 @@
+{# Why a book is up next. entry: HomeFeed::upNext() entry #}
+{% set icons = {series: 'lucide:library-big', list: 'lucide:bookmark', genre: 'lucide:sparkles'} %}
+<p class="flex min-w-0 items-center gap-1 text-xs text-muted-foreground" data-up-next-reason>
+    <twig:ux:icon name="{{ icons[entry.reason] }}" class="size-3.5 shrink-0 text-primary" />
+    <span class="truncate">
+        {%- if entry.reason == 'series' -%}
+            {{ entry.index != '' ? 'home.reason.series-volume'|trans({index: entry.index, serie: entry.serie}) : 'home.reason.series'|trans({serie: entry.serie}) }}
+        {%- elseif entry.reason == 'list' -%}
+            {{ 'home.reason.list'|trans({since: entry.since|format_date(pattern: 'MMM y')}) }}
+        {%- else -%}
+            {{ 'home.reason.genre'|trans({tag: entry.tag}) }}
+        {%- endif -%}
+    </span>
+</p>

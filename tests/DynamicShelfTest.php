@@ -34,9 +34,14 @@ class DynamicShelfTest extends WebTestCase
         $entityManager->persist($shelf);
         $entityManager->flush();
 
-        $client->request(Request::METHOD_GET, '/shelf/test-dyn');
-        self::assertResponseIsSuccessful();
+        try {
+            $client->request(Request::METHOD_GET, '/shelf/test-dyn');
+            self::assertResponseIsSuccessful();
 
-        self::assertSelectorExists('.book');
+            self::assertSelectorExists('[data-book-card]');
+        } finally {
+            $entityManager->remove($entityManager->find(Shelf::class, $shelf->getId()) ?? $shelf);
+            $entityManager->flush();
+        }
     }
 }

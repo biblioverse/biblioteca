@@ -23,6 +23,7 @@
 'This value should not be null.': 'This value should not be null.'
 'This value should be null.': 'This value should be null.'
 'This value is not valid.': 'This value is not valid.'
+'The value {{ value }} is not valid.': 'The value {{ value }} is not valid.'
 'This value is not a valid time.': 'This value is not a valid time.'
 'This value is not a valid URL.': 'This value is not a valid URL.'
 'The two values should be equal.': 'The two values should be equal.'

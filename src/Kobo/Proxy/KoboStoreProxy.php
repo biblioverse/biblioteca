@@ -73,7 +73,9 @@ class KoboStoreProxy
      */
     public function proxyOrRedirect(Request $request, array $options = []): Response
     {
-        if ($request->isMethod('GET')) {
+        // With firmware 6, a Kobo redirected to the store for calls like /v1/user/profile stops its sync before asking
+        // for the library: answer them through the proxy, and only redirect when the proxy is off.
+        if (!$this->isEnabled() && $request->isMethod('GET')) {
             return new RedirectResponse((string) $this->getTransformedUrl($request), Response::HTTP_TEMPORARY_REDIRECT);
         }
 
@@ -179,12 +181,11 @@ class KoboStoreProxy
 
     private function getUpstreamUrl(Request $request): string
     {
-        $url = $this->configuration->isImageHostUrl($request) ? $this->configuration->getImageApiUrl() : $this->configuration->getStoreApiUrl();
         if ($this->configuration->isReadingServiceUrl($request)) {
-            $url = $this->configuration->getReadingServiceUrl();
+            return $this->configuration->getReadingServiceUrl();
         }
 
-        return $url;
+        return $this->configuration->isImageHostUrl($request) ? $this->configuration->getImageApiUrl() : $this->configuration->getStoreApiUrl();
     }
 
     private function getConfig(array $config): array

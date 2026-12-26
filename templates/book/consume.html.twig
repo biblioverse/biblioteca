@@ -1,53 +1,68 @@
-{% extends themedTemplate('base.html.twig') %}
+{% extends 'ui/base.html.twig' %}
 
+{% block title %}{{ "book.books-in-consume-folder"|trans }}{% endblock %}
 
-{% block title %}
-    {{ "book.books-in-consume-folder"|trans }}
+{% block actions %}
+    <twig:Button as="a" size="sm" href="{{ path('app_book_upload_consume') }}"><twig:ux:icon name="lucide:upload" />Upload</twig:Button>
 {% endblock %}
 
 {% block body %}
-    <div class="text-muted small mb-3">{{ "book.books_placed_in_public_books_consume_folder_will_be_listed_here"|trans }}</div>
+    <p class="text-sm text-muted-foreground">{{ "book.books_placed_in_public_books_consume_folder_will_be_listed_here"|trans }}</p>
 
-    <a href="{{ path('app_book_upload_consume') }}" class="btn btn-secondary">Upload</a>
-    <br /><br />
-
-    <table class="table table-bordered table-striped table-hover">
-        <tr>
-            <th>{{ "book.book"|trans }}</th>
-            <th>{{ "book.size"|trans }}</th>
-            <th>{{ "book.actions"|trans }}</th>
-        </tr>
-        {% set previousPath='' %}
-        {% for path,book in books %}
-            {% set parts = path|split('/consume/') %}
-            {% set folders = parts[1]|split('/') %}
-            {% set folderPath ='' %}
-            {% for path in folders %}
-                {% if not loop.last %}
-                    {% set folderPath = folderPath~((not loop.first)?"-":'')~path %}
-                {% endif %}
-            {% endfor %}
-            {% if folderPath!=previousPath %}
-            <tr>
-                <td colspan="3" class="bg-dark text-light"><i class="bi bi-folder-fill"></i> {{ folderPath }}</td>
-            </tr>
-                {% set previousPath = folderPath %}
-            {% endif %}
-            <tr>
-                <td>{{ book.relativePathname }}</td>
-                <td>{{ (book.size/1024/1024)|round(2) }}Mb</td>
-                <td>
-                    <div class="btn-group">
-                        <a href="{{ path('app_book_consume', {'consume': book.realPath}) }}" class="btn btn-sm btn-primary">Consume</a>
-                        <a href="{{ path('app_book_consume', {'delete': book.realPath}) }}" class="btn btn-sm btn-primary">Delete</a>
-                    </div>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="3">{{ "book.no-books-in-consume-folder"|trans }}</td>
-            </tr>
-        {% endfor %}
-    </table>
+    {% if books|length == 0 %}
+        <twig:Empty class="flex-none border border-dashed">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:folder-open" /></twig:Empty:Media>
+                <twig:Empty:Description>{{ "book.no-books-in-consume-folder"|trans }}</twig:Empty:Description>
+            </twig:Empty:Header>
+            <twig:Empty:Content>
+                <twig:Button as="a" variant="outline" href="{{ path('app_book_upload_consume') }}"><twig:ux:icon name="lucide:upload" />Upload</twig:Button>
+            </twig:Empty:Content>
+        </twig:Empty>
+    {% else %}
+        <div class="overflow-hidden rounded-xl border bg-card">
+            <table class="w-full text-sm">
+                <thead class="border-b bg-muted/50 text-xs text-muted-foreground">
+                    <tr>
+                        <th class="px-4 py-2.5 text-start font-medium">{{ "book.book"|trans }}</th>
+                        <th class="w-24 px-4 py-2.5 text-end font-medium">{{ "book.size"|trans }}</th>
+                        <th class="w-44 px-4 py-2.5"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% set previousPath = null %}
+                    {% for path, book in books %}
+                        {% set folders = (path|split('/consume/'))[1]|split('/') %}
+                        {% set folderPath = folders|slice(0, -1)|join(' / ') %}
+                        {% if folderPath != previousPath %}
+                            <tr class="bg-muted/30">
+                                <td colspan="3" class="px-4 py-2 text-xs font-medium text-muted-foreground">
+                                    <span class="inline-flex items-center gap-1.5"><twig:ux:icon name="lucide:folder" class="size-3.5" />{{ folderPath ?: '/' }}</span>
+                                </td>
+                            </tr>
+                            {% set previousPath = folderPath %}
+                        {% endif %}
+                        <tr class="transition-colors hover:bg-muted/30">
+                            <td class="px-4 py-2.5"><span class="break-all">{{ book.filename }}</span></td>
+                            <td class="px-4 py-2.5 text-end tabular-nums text-muted-foreground">{{ (book.size/1024/1024)|round(2) }} MB</td>
+                            <td class="px-4 py-2">
+                                <form method="post" action="{{ path('app_book_consume') }}" class="flex justify-end gap-1.5">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('consume_action') }}">
+                                    <twig:Button type="submit" size="sm" name="consume" value="{{ book.realPath }}">
+                                        <twig:ux:icon name="lucide:import" />Consume
+                                    </twig:Button>
+                                    <twig:Button type="submit" size="icon-sm" variant="ghost" name="delete" value="{{ book.realPath }}"
+                                                 class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                                 onclick="return confirm('{{ 'generic.are-you-sure'|trans|e('js') }}')"
+                                                 aria-label="Delete" title="Delete">
+                                        <twig:ux:icon name="lucide:trash-2" />
+                                    </twig:Button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
 {% endblock %}
-

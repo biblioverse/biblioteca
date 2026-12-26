@@ -215,9 +215,7 @@ class Shelf
 
     public function getUuid(): ?string
     {
-        if ($this->uuid === null) {
-            $this->uuid = $this->generateUuid();
-        }
+        $this->uuid ??= $this->generateUuid();
 
         return $this->uuid;
     }

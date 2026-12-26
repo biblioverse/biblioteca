@@ -1,0 +1,92 @@
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ 'series-editor.title'|trans }} · {{ serie }}{% endblock %}
+
+{% block actions %}
+    <twig:Button as="a" variant="ghost" size="sm" href="{{ path('app_serie_detail', {name: serie}) }}">
+        <twig:ux:icon name="lucide:arrow-left" />{{ serie }}
+    </twig:Button>
+{% endblock %}
+
+{% block body %}
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" data-controller="series-editor">
+        <form method="post" action="{{ path('app_series_editor_save') }}" class="flex min-w-0 flex-col gap-4">
+            <input type="hidden" name="_token" value="{{ csrf_token('series_editor') }}">
+            <input type="hidden" name="name" value="{{ serie }}">
+
+            {% if fromFiles %}
+                <twig:Alert>
+                    <twig:ux:icon name="lucide:file-search" />
+                    <twig:Alert:Description>{{ 'series-editor.from-files-hint'|trans }}</twig:Alert:Description>
+                </twig:Alert>
+            {% endif %}
+
+            <div class="overflow-x-auto rounded-xl border bg-card">
+                <table class="w-full text-sm">
+                    <thead class="border-b bg-muted/50 text-xs text-muted-foreground">
+                        <tr>
+                            <th class="w-24 px-3 py-2 text-start font-medium">{{ 'book.file-metadata.fields.serieIndex'|trans }}</th>
+                            <th class="px-3 py-2 text-start font-medium">{{ 'book.file-metadata.fields.title'|trans }}</th>
+                            <th class="hidden px-3 py-2 text-start font-medium md:table-cell">{{ 'book.file-metadata.fields.authors'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        {% for row in rows %}
+                            {% set book = row.book %}
+                            <tr class="align-top" data-series-editor-row="{{ book.id }}">
+                                <td class="px-3 py-2">
+                                    <input type="text" inputmode="decimal" name="books[{{ book.id }}][index]" value="{{ row.index is not null and row.index > 0 ? row.index : '' }}"
+                                           class="h-8 w-20 rounded-md border bg-transparent px-2 text-sm tabular-nums shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 {{ 'index' in row.fromFile ? 'border-primary bg-primary/5' }}">
+                                </td>
+                                <td class="px-3 py-2">
+                                    <input type="text" name="books[{{ book.id }}][title]" value="{{ row.title }}" data-series-editor-target="title"
+                                           class="h-8 w-full rounded-md border bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 {{ 'title' in row.fromFile ? 'border-primary bg-primary/5' }}">
+                                    <div class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                                        <a href="{{ path('app_book', {book: book.id, slug: book.slug}) }}" class="hover:text-foreground hover:underline">{{ book.bookFilename }}</a>
+                                        {% if 'title' in row.fromFile %}<span class="text-primary">{{ 'series-editor.was'|trans({title: book.title}) }}</span>{% endif %}
+                                        {% if 'unreadable' in row.fromFile %}<span class="text-destructive">{{ 'book.file-metadata.unreadable'|trans }}</span>{% endif %}
+                                    </div>
+                                </td>
+                                <td class="hidden px-3 py-2 text-muted-foreground md:table-cell">{{ book.authors|join(', ') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="flex justify-end gap-2">
+                <twig:Button as="a" variant="ghost" href="{{ path('app_serie_detail', {name: serie}) }}">{{ 'generic.cancel'|trans }}</twig:Button>
+                <twig:Button type="submit" data-series-editor-save><twig:ux:icon name="lucide:check" />{{ 'generic.save'|trans }}</twig:Button>
+            </div>
+        </form>
+
+        <div class="flex flex-col gap-6">
+            {{ include('serie/_health.html.twig', {health: health, serie: serie}) }}
+
+            <twig:Card size="sm">
+                <twig:Card:Header>
+                    <twig:Card:Title>{{ 'series-editor.from-files'|trans }}</twig:Card:Title>
+                    <twig:Card:Description>{{ 'series-editor.from-files-description'|trans }}</twig:Card:Description>
+                </twig:Card:Header>
+                <twig:Card:Content>
+                    <twig:Button as="a" variant="outline" size="sm" href="{{ path('app_series_editor', {name: serie, from: 'files'}) }}" data-series-editor-from-files>
+                        <twig:ux:icon name="lucide:file-search" />{{ 'series-editor.read-files'|trans }}
+                    </twig:Button>
+                </twig:Card:Content>
+            </twig:Card>
+
+            <twig:Card size="sm">
+                <twig:Card:Header>
+                    <twig:Card:Title>{{ 'series-editor.paste'|trans }}</twig:Card:Title>
+                    <twig:Card:Description>{{ 'series-editor.paste-description'|trans }}</twig:Card:Description>
+                </twig:Card:Header>
+                <twig:Card:Content class="flex flex-col gap-2">
+                    <textarea rows="8" data-series-editor-target="list" placeholder="{{ 'series-editor.paste-placeholder'|trans }}"
+                              class="w-full rounded-md border bg-transparent px-2.5 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"></textarea>
+                    <twig:Button variant="outline" size="sm" data-action="series-editor#fill" data-series-editor-fill>
+                        {{ 'series-editor.fill'|trans }}
+                    </twig:Button>
+                </twig:Card:Content>
+            </twig:Card>
+        </div>
+    </div>
+{% endblock %}

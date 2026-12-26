@@ -1,57 +1,23 @@
-ai.actions: 'Actions possibles'
-ai.ai-features: 'Fonctionnalités IA'
-ai.assistantmodel.form-placeholder: "Choisir un modèle pour l'assistant d'édition"
-ai.bookprompt.form-help: "Utilisez {book} pour les informations du livre. Ce prompt ne sera utilisé que si l'utilisateur n'a pas défini de prompt dans son profil."
-ai.configuration.form.ai_assistant_model: "Connecteur pour l'assistant d'édition"
-ai.configuration.form.ai_context_model: "Connecteur pour les recherches de contexte"
-ai.configuration.form.ai_search_model: 'Connecteur pour les requêtes de recherche'
-ai.configuration.form.ai_summarization_model: 'Connecteur pour les résumés'
-ai.configuration.form.ai_summary_prompt: 'Prompt pour les résumés'
-ai.configuration.form.ai_tag_model: 'Connecteur pour les catégories'
-ai.configuration.form.ai_tag_prompt: 'Prompt pour les catégories'
-ai.configuration.form.submit: Enregistrer
-ai.context: Contexte
-ai.create-new-model: 'Créer un nouveau connecteur IA'
-ai.edit-ai-model: 'Modifier connecteur IA'
-ai.edit-model-configuration: 'Modifier la configuration du connecteur'
-ai.edit-prompt: 'Modifier le prompt'
-ai.form.model: 'Nom du modèle'
-ai.form.systemprompt: 'Prompt système'
-ai.form.token: 'Token API'
-ai.form.type: "Fournisseur"
-ai.form.url: 'URL API'
-ai.form.useamazoncontext: 'Utiliser le contexte Amazon'
-ai.form.useepubcontext: 'Utiliser le contexte EPUB'
-ai.form.usewikipediacontext: 'Utiliser le contexte Wikipedia'
-ai.generate: Générer
-ai.id: Id
-ai.initial-summary-prompt: 'Prompt de résumé initial'
-ai.initial-tag-prompt: 'Prompt de catégorie initial'
-ai.model-information: 'Informations du connecteur'
-ai.model-type: 'Type de connecteur'
-ai.model: Connecteur
-ai.new-aimodel: 'Nouveau connecteur'
-ai.prompts-and-context: 'Prompts et contexte'
-ai.querying-for-context-and-building-a-response-please-wait: 'Construction du contexte et génération de la réponse, merci de patienter.'
-ai.responses-to-prompt-with-context: 'Réponses aux prompt avec contexte'
-ai.contextmodel.form-placeholder: "Choisir un modèle pour la recherche de contexte"
-ai.searchmodel.form-placeholder: 'Choisir un modèle pour la conversion des requêtes de recherche'
-ai.summary-prompt-with-context: 'Prompt de résumé avec contexte'
-ai.summary-prompt: 'Prompt de résumé'
-ai.contextmodel.form-help: "Sélectionnez un modèle capable de faire des recherches sur le web pour fournir du contexte, comme Perplexica ou Perplexity"
-ai.summaryprompt.form-help: "Vous pouvez utiliser {book} pour insérer le titre du livre ainsi que {language} pour insérer la langue du livre. Ce prompt ne sera utilisé que si l'utilisateur courant n'a pas rempli de prompt personnalisé dans son profil"
-ai.system-prompt: 'Prompt système'
-ai.tag-prompt-with-context: 'Prompt de catégorie avec contexte'
-ai.tag-prompt: 'Prompt de catégorie'
-ai.test-book: 'Livre de test'
-ai.test-model: 'Tester le connecteur'
-ai.token: "Clé d'identification"
-ai.type: 'Type de connecteur'
-ai.url: 'URL du connecteur'
-ai.usage-configuration: Configuration
-ai.use-amazon-context: 'Utiliser le contexte Amazon'
-ai.use-epub-context: 'Utiliser le contexte'
-ai.use-wikipedia-context: 'Utiliser le contexte Wikipedia'
+author-cleanup.aliases: 'Orthographes mémorisées'
+author-cleanup.aliases-hint: 'Les livres ajoutés plus tard avec l’une de ces orthographes reçoivent le nom conservé.'
+author-cleanup.forget: 'Oublier cette orthographe'
+author-cleanup.intro: '{count} noms d’auteurs. Fusionner des noms donne l’orthographe conservée à tous les livres et mémorise les autres pour les livres ajoutés plus tard.'
+author-cleanup.invalid: 'Choisissez les noms à fusionner et l’orthographe à garder.'
+author-cleanup.keep: 'Orthographe à garder'
+author-cleanup.merge: 'Fusionner'
+author-cleanup.merged: "{count, plural, =0 {Aucun livre modifié} one {# livre désormais de {into}} other {# livres désormais de {into}}}"
+author-cleanup.not-same: 'Pas la même personne'
+author-cleanup.other-spelling: 'Ou une autre orthographe…'
+author-cleanup.problems.filename: 'Nom de fichier ou numéro'
+author-cleanup.problems.placeholder: 'Pas un vrai nom'
+author-cleanup.problems.role: 'Traducteur, illustrateur…'
+author-cleanup.problems.several: 'Plusieurs personnes'
+author-cleanup.problems.title: 'Noms à vérifier'
+author-cleanup.same: 'Même nom, orthographes différentes'
+author-cleanup.same-hint: 'Identiques sans tenir compte de la casse, des accents, de la ponctuation, des initiales et de l’ordre des noms.'
+author-cleanup.similar: 'Noms proches'
+author-cleanup.similar-hint: 'Orthographes proches (fautes de frappe, translittérations) : vérifiez les livres avant de fusionner.'
+author-cleanup.title: 'Nettoyage des auteurs'
 author.books: >-
   {books_count, plural,
       =0    {0 books}
@@ -75,7 +41,6 @@ author.standalone-books: 'Livres en dehors des séries'
 author.tags: Tags
 book.actions: Actions
 book.add-to-favorites: 'Ajouter à la listre de lecture'
-book.age-category: "Catégorie d'âge"
 book.all-books: 'Tous les livres'
 book.and-rename: 'et renommer'
 book.author: auteur
@@ -87,25 +52,41 @@ book.book: livre
 book.books-in-consume-folder: 'Livre dans le dossier consume'
 book.books_placed_in_public_books_consume_folder_will_be_listed_here: 'Les livres placés dans le dossier consume seront listés ici'
 book.consume-books: 'Consommer les livres'
+book.cover.change: 'Changer la couverture'
+book.cover.extract: 'Depuis le fichier du livre'
+book.cover.no-file: "Choisissez d'abord une image"
+book.cover.or: ou
+book.cover.search: 'Chercher en ligne'
+book.cover.upload-hint: 'Choisissez une image (JPEG, PNG ou WebP)'
+book.cover.uploaded: 'Couverture mise à jour'
 book.delete-book: 'Supprimer le livre'
 book.download: Télécharger
 book.edition: "Edition"
 book.extract-cover-from-file: 'Extraire la couverture du fichier'
-book.form.accept-suggestion: "Accepter"
-book.form.agecategory: "Catégorie d'âge"
-book.form.ask-assistant: "Demander à l'assistant..."
+book.file-metadata.applied: 'Le livre a repris les valeurs de son fichier'
+book.file-metadata.apply: 'Utiliser les valeurs choisies'
+book.file-metadata.compare: 'Comparer avec le fichier'
+book.file-metadata.current: 'Livre'
+book.file-metadata.field: 'Champ'
+book.file-metadata.fields.authors: 'Auteurs'
+book.file-metadata.fields.language: 'Langue'
+book.file-metadata.fields.publisher: 'Éditeur'
+book.file-metadata.fields.serie: 'Série'
+book.file-metadata.fields.serieIndex: 'Tome'
+book.file-metadata.fields.summary: 'Résumé'
+book.file-metadata.fields.title: 'Titre'
+book.file-metadata.file: 'Fichier'
+book.file-metadata.same: 'Le fichier n’a rien de plus que le livre.'
+book.file-metadata.title: 'Métadonnées du fichier'
+book.file-metadata.unreadable: 'Les métadonnées de ce fichier n’ont pas pu être lues.'
 book.form.authorsstring: "Auteur(s)"
 book.form.close-without-saving: "Fermer sans enregistrer"
 book.form.delete: Supprimer
-book.form.generate-categories: "Générer des tags"
-book.form.generate-summary: "Générer un résumé"
-book.form.initial-system-prompt: "Instruction système initiales"
 book.form.language: "Langue"
 book.form.pagenumber: "Nombre de pages"
 book.form.publishdate: "Sorti le"
 book.form.publisher: "Editeur"
 book.form.save-book: "Enregistrer"
-book.form.send-message: "Envoyer"
 book.form.serie: "Série"
 book.form.serieindex: "N°"
 book.form.summary: "Résumé"
@@ -127,6 +108,7 @@ book.rating: Notation
 book.read-in-browser: 'Lire dans le navigateur'
 book.read-state: 'Etat de lecture'
 book.readinglist-state: 'Liste de lecture'
+book.calculated-path: 'Chemin calculé'
 book.relocate: Relocation
 book.search-google-images: 'Chercher une couverture sur Google Images'
 book.serie: série
@@ -134,7 +116,7 @@ book.serieIndex: 'Index dans la série'
 book.similar: Livres similaires
 book.size: Taille
 book.summary: Résumé
-book.tags: Catégories
+book.tags: Tags
 book.this-action-is-irreversible: 'Cette action est irréversible'
 book.title: Titre
 book.unknown-author: 'Auteur inconnu'
@@ -155,29 +137,39 @@ books.same-index: 'Livres avec le même index'
 books.stat.hidden: "{count, plural,\n    =0    {0 livres cachés}\n    =1    {1 livre caché}\n    other {# livres cachés}\n}"
 books.stat.progress: "{count, plural,\n    =0    {0 livres en cours}\n    =1    {1 livre en cours}\n    other {# livres en cours}\n}"
 books.stat.read: "{count, plural,\n    =0    {0 livre lu}\n    =1    {1 livre lu}\n    other {# livres lus}\n}"
+dashboard.activity.books: "{count, plural, =0 {aucun livre} one {# livre} other {# livres}}"
+dashboard.activity.description: 'Livres terminés ces 12 derniers mois'
+dashboard.activity.title: 'Activité de lecture'
 dashboard.continue-reading: 'Continuer à lire'
 dashboard.hello: Aloha
 dashboard.need-inspiration: "Besoin d'inspiration?"
-dashboard.reading-list: 'Dans votre liste de lecture'
-dashboard.series-in-progress: 'Séries entamées'
-enum.agecategories.adults: Adultes
-enum.agecategories.everyone: 'Tout le monde'
-enum.agecategories.notset: 'Non défini'
-enum.agecategories.sixteenplus: '16+ ans'
-enum.agecategories.tenplus: '10+ ans'
-enum.agecategories.thirteenplus: '13+ ans'
+dashboard.stats.added: "{count, plural, =0 {Aucun nouveau livre ces 30 derniers jours} one {# nouveau livre ces 30 derniers jours} other {# nouveaux livres ces 30 derniers jours}}"
+dashboard.stats.in-progress: 'En cours'
+dashboard.stats.in-progress-hint: 'Livres commencés'
+dashboard.stats.library: 'Livres dans la bibliothèque'
+dashboard.stats.read-this-year: 'Lus en {year}'
+dashboard.stats.same-period-last-year: "Même période l'an dernier : {count}"
+dashboard.stats.to-read: 'À lire'
+dashboard.stats.to-read-hint: 'En attente dans votre liste de lecture'
 enum.readinglist.ignored: Ignoré
-enum.readinglist.notdefined: 'Non défini'
+enum.readinglist.notdefined: Aucune
 enum.readinglist.toread: 'A lire'
 enum.readstatus.finished: Terminé
 enum.readstatus.not-started: 'Pas commencé'
 enum.readstatus.started: Commencé
+error.copied: 'Copié'
+error.copy: 'Copier les détails de l’erreur'
 error.error-happened: 'Une erreur est survenue'
+error.reference: 'Référence de l’erreur'
+error.report: 'Si cela se reproduit, envoyez ces détails à votre administrateur.'
 error.stack-trace: 'Stack trace'
+error.time: 'Heure'
+error.url: 'Adresse'
 generic.accept: 'Accepter'
 generic.are-you-sure-you-want-to-delete-this-item: 'Etes-vous sûr(e) de vouloir supprimer cet élément?'
 generic.are-you-sure: 'Etes-vous sûr(e)?'
 generic.back-to-list: 'Retour à la liste'
+generic.cancel: 'Annuler'
 generic.create: Créer
 generic.delete: Supprimer
 generic.edit: Modifier
@@ -194,6 +186,57 @@ generic.yes: Oui
 group.filter-placeholder: Filtrer...
 group.rename: Renommer
 group.search: Chercher
+groups.all: 'Tous'
+groups.badge.series-issues: 'Tomes à vérifier'
+groups.badge.similar-names: 'Noms proches'
+groups.books: '{count, plural, one {# livre} other {# livres}}'
+groups.find-authors: 'Trouver un auteur'
+groups.find-series: 'Trouver une série'
+groups.found-authors: '{count, plural, one {# auteur} other {# auteurs}}'
+groups.found-series: '{count, plural, one {# série} other {# séries}}'
+groups.next: 'Suivant : {title}'
+groups.overview: 'Vue d’ensemble'
+groups.reading: 'Vos lectures'
+groups.remove-filter: 'Retirer ce filtre'
+groups.section.continue-series: 'Continuer'
+groups.section.most-read: 'Les auteurs que vous lisez le plus'
+groups.section.new-to-you: 'À découvrir'
+groups.section.recent: 'Ajoutés récemment'
+groups.section.start-series: 'À commencer'
+groups.section.waiting: 'Des livres vous attendent'
+groups.see-all: 'Tout voir'
+groups.sort: 'Trier'
+groups.sort.activity: 'Lus récemment'
+groups.sort.added: 'Ajoutés récemment'
+groups.sort.books: 'Plus de livres'
+groups.sort.name: 'Nom'
+groups.sort.progress: 'Progression'
+groups.status.finished: 'Terminés'
+groups.status.in_progress: 'En cours'
+groups.status.not_started: 'Pas commencés'
+home.also-reading: 'Également en cours'
+home.because-you-read: 'Parce que vous avez lu {title}'
+home.because-you-read-book: 'Le livre'
+home.health.description: "{count, plural, one {# livre dans la bibliothèque} other {# livres dans la bibliothèque}} : ce qui reste à faire"
+home.health.mcp: "Un client IA connecté par MCP peut faire l'essentiel de ce travail pour vous."
+home.health.mcp-link: 'En connecter un'
+home.health.ok: 'Rien à corriger : tous les livres sont vérifiés, résumés et bien tagués.'
+home.health.tags: 'Tags'
+home.health.title: 'Santé de la bibliothèque'
+home.hero.details: 'Détails'
+home.hero.last-read: "{days, plural, =0 {Lu aujourd'hui} one {Lu hier} other {Lu il y a # jours}}"
+home.hero.next: 'À lire ensuite'
+home.hero.page: 'Page {page}'
+home.hero.progress: "{percent} % · {left, plural, =0 {dernière page} one {# page restante} other {# pages restantes}}"
+home.hero.reading: 'Reprenez où vous en étiez'
+home.hero.resume: 'Reprendre'
+home.hero.start: 'Commencer'
+home.reason.genre: 'Nouveau en {tag}'
+home.reason.list: 'Dans votre liste depuis {since}'
+home.reason.series: 'Suite de {serie}'
+home.reason.series-volume: '#{index} de {serie}'
+home.up-next: 'À lire ensuite'
+home.up-next-empty: "Ajoutez des livres à votre liste de lecture ou terminez un livre : vos prochaines lectures s'afficheront ici."
 inlineeditinteraction.edit: "Editer l'interaction"
 inlineeditinteraction.favorites.add: 'Ajouter aux favoris'
 inlineeditinteraction.favorites.remove: 'Retirer des favoris'
@@ -202,6 +245,8 @@ inlineeditinteraction.finished.remove: 'Marquer comme non lu'
 inlineeditinteraction.flash.favorite: 'Ajouter a la liste de lecture'
 inlineeditinteraction.flash.hide: Caché
 inlineeditinteraction.flash.read: 'Bon travail!'
+inlineeditinteraction.flash.readinglist: 'Liste de lecture mise à jour'
+inlineeditinteraction.flash.readstatus: 'Statut de lecture mis à jour'
 inlineeditinteraction.flash.saveInteraction: Sauvegardé
 inlineeditinteraction.flash.saveShelf: 'Etagère sauvegardée'
 inlineeditinteraction.flash.shelf: "Ajouté a l'étagère"
@@ -217,12 +262,7 @@ inlineeditinteraction.shelf.new: 'Create une étagère'
 inlineeditinteraction.title: Actions
 instance-configuration.current-value: 'Valeur actuelle'
 instance-configuration.description: Description
-instance-configuration.edit-configuration: 'Modifier la configuration'
-instance-configuration.edit: 'Modifier la valeur'
-instance-configuration.form.name: Nom
-instance-configuration.form.value: Valeur
 instance-configuration.parameter: Paramètre
-instance-configuration.this-value-can-be-set-from-dotenv-or-from-this-page: 'This value can be set from .env file or from this page'
 instance-configuration.title: Configuration
 interaction.form.favorite: 'Liste de lecture'
 interaction.form.finished: Fini
@@ -257,31 +297,37 @@ kobo.form.lastsynctoken: Dernier jeton de synchronisation
 kobo.logs.channel: 'Log Channel'
 kobo.logs.date: Date
 kobo.logs.device: Appareil
+kobo.logs.latest: '{shown} derniers enregistrements du jour'
 kobo.logs.message: Message
 kobo.logs.show-kobo-logs: 'Afficher les logs Kobo'
 kobo.logs.title: 'Kobo Logs'
 login.login: Connexion
 menu.addbooks: 'Ajouter des livres'
-menu.admin: Administrateur
-menu.aimodels: 'Connecteurs AI'
+menu.admin: Administration
 menu.allbooks: 'Tous les livres'
+menu.author-cleanup: 'Nettoyage des auteurs'
 menu.authors: Auteurs
 menu.books: Bibliothèque
 menu.editshelves: 'Gérer les étagères'
-menu.home: 'Tableau de bord'
+menu.home: Accueil
 menu.instanceconfig: "Configuration de l'application"
 menu.kobodevices: 'Appareils Kobo'
+menu.librarian: Bibliothécaire
 menu.logout: Déconnexion
-menu.notverified: 'Non vérifiés'
+menu.myreading: Mes lectures
+menu.notverified: 'À vérifier'
 menu.profile: Profil
 menu.publishers: Editeurs
 menu.readinglist: 'Liste de lecture'
+menu.relocation: 'Déplacement'
+menu.search: Rechercher
 menu.series: Séries
+menu.series-cleanup: 'Nettoyage des séries'
 menu.shelves: Etagères
-menu.suggestions: Suggestions
-menu.tags: Catégories
+menu.tag-cleanup: 'Tags'
+menu.tags: Tags
 menu.timeline: 'Historique de lectures'
-menu.useradmin: 'Gestion des utilisateurs'
+menu.useradmin: Utilisateurs
 notverified.all-books-have-been-verified: 'Tous les livres ont été vérifiés!'
 notverified.all-books: 'Vérifiez les données des livres'
 notverified.batch-edit-all-books-in-the-list: 'Editer tous les livres de la liste'
@@ -293,13 +339,11 @@ notverified.relocate-all-books: 'Repositionner tous les livres'
 opds.access-settings: 'Accès OPDS'
 opds.catalog: 'Catalogue OPDS'
 profile.customize: 'Personnaliser'
-profile.form.bookkeywordprompt: 'Prompt de génération de catégories'
-profile.form.booksummaryprompt: 'Prompt de génération de résumé'
 profile.form.displayallbooks: 'Afficher le lien "Tous les livres" dans le menu'
 profile.form.displayauthors: 'Afficher le lien "Auteurs" dans le menu'
 profile.form.displaypublishers: 'Afficher le lien "Editeurs" dans le menu'
 profile.form.displayseries: 'Afficher le lien "Séries" dans le menu'
-profile.form.displaytags: 'Afficher le lien "Catégories" dans le menu'
+profile.form.displaytags: 'Afficher le lien "Tags" dans le menu'
 profile.form.displaytimeline: 'Afficher le lien "Historique de lecture" dans le menu'
 profile.form.first: 'Entrez votre mot de passe'
 profile.form.language.english: English
@@ -313,20 +357,159 @@ profile.form.theme: Apparence
 profile.kobo: Paramètres de Liseuse Kobo
 profile.my-profile: 'Mon profil'
 profile.user-information: "Informations de l'utilisateur"
+reader.back: 'Retour au livre'
+reader.contents: 'Sommaire'
+reader.error: 'Ce livre n’a pas pu être ouvert dans le navigateur.'
+reader.finished: 'Vous avez terminé ce livre'
+reader.fit-width: 'Pleine largeur'
+reader.font: 'Police'
+reader.fonts.book: 'Livre'
+reader.fonts.sans: 'Sans'
+reader.fonts.serif: 'Serif'
+reader.fullscreen: 'Plein écran'
+reader.next: 'Page suivante'
+reader.page: 'Page'
+reader.previous: 'Page précédente'
+reader.progress: 'Progression'
+reader.read-again: 'Relire depuis le début'
+reader.read-next: 'Lire la suite : {title}'
+reader.right-to-left: 'De droite à gauche'
+reader.settings: 'Affichage'
+reader.spacing: 'Interligne'
+reader.text-size: 'Taille du texte'
+reader.theme: 'Thème'
+reader.themes.auto: 'Comme l’application'
+reader.themes.dark: 'Sombre'
+reader.themes.light: 'Clair'
+reader.themes.sepia: 'Sépia'
+reader.width: 'Largeur'
+reader.widths.narrow: 'Étroite'
+reader.widths.wide: 'Large'
 reading-list.add-to-favorites: 'Ajouter aux favoris'
 reading-list.finished: Terminés
 reading-list.showall: 'Afficher toute la liste de lecture'
 reading-list.title: 'Liste de lecture'
 reading-list.to-read: 'Livres à lire'
-search.advanced-filters: 'Filtres avancés'
+relocation.all-in-place: 'Tous les fichiers sont là où le format de nommage les place.'
+relocation.current: 'Actuel'
+relocation.disabled: 'Le déplacement des fichiers est désactivé : définissez ALLOW_BOOK_RELOCATION=true pour l’autoriser.'
+relocation.expected: 'attendu'
+relocation.misplaced: 'Livres à déplacer'
+relocation.missing: 'Fichiers manquants'
+relocation.missing-hint: 'Ces livres n’ont pas de fichier à leur emplacement : la commande books:cleanup peut les supprimer.'
+relocation.move-all: "{count, plural, one {Déplacer # livre} other {Déplacer les # livres}}"
+relocation.move-selected: 'Déplacer la sélection'
+relocation.moved: "{count, plural, one {# livre déplacé} other {# livres déplacés}}"
+relocation.rescan: 'Analyser à nouveau'
+relocation.summary: '{books} livres analysés à {time} : {misplaced} pas là où le format de nommage les place, {missing} sans fichier.'
+relocation.title: 'Déplacement'
+search-index.help: 'Pour beaucoup de travail sur les livres : les livres restent indexés et cherchables à chaque modification, mais leur embedding (recherche sémantique, livres similaires) n’est pas recalculé à chaque fois. Quand vous avez fini, reprenez et lancez {command} une fois pour recalculer tous les embeddings.'
+search-index.no-embedding: 'Aucun modèle d’embedding n’est configuré (TYPESENSE_EMBED_MODEL) : rien à mettre en pause.'
+search-index.outdated-help: 'L’index de recherche a été créé avant que la pause existe : il recalcule toujours les embeddings depuis les tags et le résumé, à chaque modification. Lancez une fois sur le serveur (cela recalcule tous les embeddings), la pause fonctionne ensuite :'
+search-index.outdated-title: 'Les embeddings ne sont pas encore en pause'
+search-index.pause: 'Mettre les embeddings en pause'
+search-index.paused-flash: 'Embeddings en pause : les livres restent indexés, leur embedding n’est pas recalculé. Reprenez quand vous avez fini, puis lancez l’indexation complète.'
+search-index.paused-help: 'Les livres restent indexés et cherchables, mais la recherche sémantique et les livres similaires utilisent leur ancien embedding. Quand vous avez fini, reprenez et lancez'
+search-index.paused-title: 'Les embeddings sont en pause'
+search-index.resume: 'Reprendre les embeddings'
+search-index.resumed-flash: 'Embeddings repris. Lancez {command} sur le serveur pour recalculer les embeddings des livres modifiés pendant la pause.'
+search-index.stale-help: 'Les livres modifiés pendant la pause gardent leur ancien embedding. Lancez sur le serveur :'
+search-index.stale-title: 'Des embeddings ne sont pas à jour'
+search-index.state-on: 'À jour'
+search-index.state-paused: 'En pause'
+search-index.state-stale: 'En attente d’une indexation complète'
+search-index.title: 'Embeddings de recherche'
+search.flag.tags-missing: 'Tag obligatoire manquant'
+search.flag.tags-parent: 'Tag parent utilisé'
+search.flag.tags-several: 'Trop de tags d’un type'
+search.flag.tags-unsorted: 'Tags sans type'
 search.records: enregistrements
 search.save-to-shelf: 'Enregistrer dans une étagère dynamique'
 search.search-for: 'Que voulez-vous lire?'
 search.sort-results: 'Ordonner les résultats'
-search.write-a-search-query-in-natural-language-and-let-ai-convert-it-to-filters: "entrez une question et laisser l'IA la convertir en filtres"
+search.bulk-actions: "Actions groupées sur cette page"
+search.clear-filters: "Effacer tous les filtres"
+search.facet.extension: "Format"
+search.filters: "Filtres"
+search.for: "pour"
+search.no-results: "Aucun livre ne correspond à votre recherche."
+search.order.relevance: "Pertinence"
+search.order.serie-index-asc: "Index dans la série croissant"
+search.order.serie-index-desc: "Index dans la série décroissant"
+search.order.updated-asc: "Modifiés il y a longtemps"
+search.order.updated-desc: "Modifiés récemment"
+search.per-page: "Résultats par page"
+search.remove-filter: "Retirer le filtre"
+search.show-hidden: "Afficher les livres masqués"
+search.show-more: "Afficher plus"
+search.clear-search: "Effacer la recherche"
+search.facet.publisher: "Éditeur"
+search.open-palette: "Rechercher des livres"
+search.palette.books: "Livres"
+search.palette.close: "Fermer"
+search.palette.label: "Rechercher des livres"
+search.palette.load-more: "Plus de résultats"
+search.palette.navigate: "Naviguer"
+search.palette.open: "Ouvrir"
+search.palette.recent: "Ouverts récemment"
+search.palette.see-all: "{count, plural, one {Voir le résultat} other {Voir les # résultats}}"
+search.palette.see-all-short: "Tous les résultats"
+search.palette.start-typing: "Tapez pour chercher par titre, auteur, série, tag ou résumé"
+search.results-count: "{count, plural, one {# résultat} other {# résultats}}"
+search.facet.attention: "À compléter"
+search.facet.status: "Statut de lecture"
+search.flag.favorite: "Favoris"
+search.flag.missing-summary: "Sans résumé"
+search.flag.missing-tags: "Sans tags"
+search.flag.not-verified: "Non vérifiés"
+search.flag.read: "Lus"
+search.flag.unread: "Non lus"
+search.palette.add-filter: "Filtrer"
+search.palette.author: "Auteur"
+search.palette.serie: "Série"
+search.palette.book-count: "{count, plural, one {# livre} other {# livres}}"
+search.palette.read-count: "{count, plural, one {# lu} other {# lus}}"
+search.palette.group.authors: "Auteurs"
+search.palette.group.series: "Séries"
+series-cleanup.badges.authors: 'Auteurs de certains tomes'
+series-cleanup.badges.duplicates: "{count, plural, one {# numéro en double} other {# numéros en double}}"
+series-cleanup.badges.missing: "{count, plural, one {# manquant} other {# manquants}}"
+series-cleanup.badges.unnumbered: "{count, plural, one {# sans numéro} other {# sans numéro}}"
+series-cleanup.badges.volume-titles: "{count, plural, one {# titre est un numéro} other {# titres sont des numéros}}"
+series-cleanup.issues: 'Séries à vérifier'
+series-cleanup.merged: "{count, plural, =0 {Aucun livre modifié} one {# livre désormais dans {into}} other {# livres désormais dans {into}}}"
+series-cleanup.spellings: 'Même série, orthographes différentes'
+series-cleanup.spellings-hint: 'Identiques sans tenir compte de la casse, des accents et de la ponctuation.'
+series-cleanup.title: 'Nettoyage des séries'
+series-editor.fill: 'Remplir les titres'
+series-editor.from-files: 'Depuis les fichiers'
+series-editor.from-files-description: 'Propose les titres et numéros écrits dans les fichiers (métadonnées EPUB, ComicInfo.xml des BD).'
+series-editor.from-files-hint: 'Les valeurs en surbrillance viennent des fichiers : vérifiez-les, puis enregistrez.'
+series-editor.paste: 'Coller une liste de titres'
+series-editor.paste-description: 'Un titre par ligne, dans l’ordre des tomes (les numéros en début de ligne comme « 3. » sont ignorés).'
+series-editor.paste-placeholder: "Le Tour de Gaule\nAstérix gladiateur\n…"
+series-editor.read-files: 'Lire les fichiers'
+series-editor.saved: "{count, plural, =0 {Rien n’a changé} one {# tome enregistré} other {# tomes enregistrés}}"
+series-editor.title: 'Modifier les tomes'
+series-editor.was: 'était « {title} »'
+series.continue: 'Continuer'
+series.health.authors: 'Auteurs de certains tomes seulement :'
+series.health.duplicate: "Le numéro {number} est utilisé par {count} livres"
+series.health.missing: "{count, plural, one {Numéro manquant : {numbers}} other {Numéros manquants : {numbers}}}"
+series.health.ok: 'Tous les tomes sont numérotés, sans trou.'
+series.health.title: 'État de la série'
+series.health.unnumbered: "{count, plural, one {# livre n’a pas de numéro} other {# livres n’ont pas de numéro}}"
+series.health.volume-titles: "{count, plural, one {# titre n’est que son numéro} other {# titres ne sont que leur numéro}}"
+series.missing: "{count, plural, one {manque le {numbers}} other {manquent {numbers}}}"
+series.start: 'Commencer'
+series.volumes-owned: '{owned} tomes sur {highest}'
 shelf.actions: Actions
 shelf.edit-shelf: "Modifier l'étagère"
 shelf.filters: Filtres
+shelf.form.name: "Nom"
+shelf.form.querystring: "Recherche"
+shelf.form.queryfilter: "Filtres"
+shelf.form.queryorder: "Ordre"
 shelf.max-number-of-books: 'Nombre maximal de livres atteint'
 shelf.my-shelves: 'Mes étagères'
 shelf.name: Nom
@@ -336,24 +519,107 @@ shelf.order: Ordre
 shelf.parameters: Paramètres
 shelf.query: Requête
 shelf.shelves: Etagères
-timeline.timeline-for: 'Historique pour'
-timeline.title: Titre
-user.edit-user: "Modifier l'utilisateur"
+tags.add: 'Ajouter'
+tags.add-kind: 'Nouveau type'
+tags.add-subtag: 'Nouveau sous-tag de {tag}'
+tags.all-books: '{count, plural, one {# livre avec ses sous-tags} other {# livres avec ses sous-tags}}'
+tags.all-sorted: 'Tous les tags ont un type.'
+tags.book-count: '{count, plural, =0 {aucun livre} one {# livre} other {# livres}}'
+tags.books: 'Livres'
+tags.coverage: '{count} livres sur {total} en ont un'
+tags.delete: 'Supprimer'
+tags.delete-confirm: 'Retirer « {tag} » de {count, plural, =0 {la bibliothèque} one {# livre} other {# livres}} ? C’est définitif.'
+tags.delete-tag: 'Supprimer'
+tags.delete-tag-help: 'Retirer le tag de tous les livres et de l’arbre'
+tags.deleted: '« {tag} » retiré de {count, plural, =0 {la bibliothèque} one {# livre} other {# livres}}'
+tags.direct-books: '{count, plural, =0 {Aucun livre n’a directement ce tag} one {# livre a directement ce tag} other {# livres ont directement ce tag}}'
+tags.empty: 'Aucun tag de ce type pour l’instant.'
+tags.filter: 'Filtrer les tags'
+tags.forget: 'Oublier'
+tags.forget-help: 'Oublier son type et son parent (les livres gardent le tag, ses sous-tags remontent)'
+tags.intro: 'Donnez un type à chaque tag (genre, lieu, public…) et rangez des tags sous d’autres. Chercher un parent trouve les livres de ses sous-tags. Dans un type à sous-tags uniquement (les genres par exemple), les livres reçoivent les tags les plus précis : un parent ne sert qu’à chercher.'
+tags.issue.missing: 'Aucun tag {kind}'
+tags.issue.parent: '« {tag} » a des sous-tags : utilisez-en un ({subtags})'
+tags.issue.several: 'Plusieurs tags {kind} : {tags}'
+tags.issue.unsorted: 'Tags sans type : {tags}'
+tags.kind: 'Type'
+tags.kind-help: 'Les sous-tags sont listés sous leur parent. Dans un type à sous-tags uniquement, les livres utilisent les sous-tags, pas le parent. Changer le parent déplace le tag (il prend le type de son nouveau parent).'
+tags.kind-name: 'Nom'
+tags.kinds: 'Types'
+tags.kinds-help: 'Obligatoire : chaque livre devrait avoir un tag de ce type. Unique : un au plus par livre. Sous-tags uniquement : les livres reçoivent les tags les plus précis, pas un tag qui a des sous-tags. Supprimer un type laisse ses tags sans type.'
+tags.kinds-saved: 'Types enregistrés'
+tags.leaf-only: 'Sous-tags uniquement'
+tags.leaf-only-help: 'Les livres devraient avoir les tags les plus précis de ce type : un tag avec des sous-tags ne sert qu’à chercher (genres : « Fantasy urbaine » plutôt que « Fantasy »)'
+tags.more: '+{count} autres'
+tags.new-tag: 'Nouveau tag {kind}, par exemple un parent'
+tags.no-books: 'Aucun livre n’a encore ce tag.'
+tags.no-kind: 'Sans type'
+tags.no-match: 'Aucun tag ne correspond.'
+tags.organize: 'Type et parent'
+tags.other: 'Autres tags'
+tags.overview: 'Vue d’ensemble'
+tags.parent: 'Tag parent'
+tags.parent-badge: 'Parent'
+tags.parent-used-warning: '{count, plural, one {# livre utilise ce tag parent} other {# livres utilisent ce tag parent}} : donnez-leur plutôt un de ses sous-tags'
+tags.parents-used: 'Tags parents utilisés par des livres'
+tags.parents-used-help: 'Ces livres devraient plutôt avoir un des sous-tags.'
+tags.read-progress: '{count} sur {total} lus'
+tags.reindex: 'Mettre à jour l’index de recherche'
+tags.reindex-help: 'Les règles obligatoire et unique ont changé : mettez à jour l’index de recherche pour que les filtres « à vérifier » les suivent.'
+tags.reindex-needed: 'La recherche ne connaît pas encore les nouvelles règles'
+tags.rename: 'Renommer ou fusionner'
+tags.rename-help: 'Change le tag sur {count, plural, one {# livre} other {# livres}}. Donnez le nom d’un autre tag pour les fusionner : il garde son type et ses sous-tags.'
+tags.renamed: '« {tag} » est devenu « {into} » sur {count, plural, one {# livre} other {# livres}}'
+tags.required: 'Obligatoire'
+tags.required-help: 'Chaque livre devrait avoir un tag de ce type'
+tags.saved: '{count, plural, one {# tag enregistré} other {# tags enregistrés}}'
+tags.search: 'Chercher un tag'
+tags.see-all: 'Tout voir ({count})'
+tags.see-books: 'Voir les livres'
+tags.single: 'Unique'
+tags.single-help: 'Un livre devrait avoir au plus un tag de ce type'
+tags.subtags: 'Sous-tags'
+tags.tag: 'Tag'
+tags.tag-count: '{count, plural, one {# tag} other {# tags}}'
+tags.title: 'Tags'
+tags.to-sort: 'À trier'
+tags.to-sort-help: 'Les tags sans type, les plus utilisés d’abord. Choisissez un type, ou un tag parent (le tag prend son type), puis enregistrez.'
+tags.used-directly: '{count, plural, one {utilisé par # livre} other {utilisé par # livres}}'
+timeline.empty: 'Aucun livre terminé pour le moment'
+timeline.empty-hint: 'Les livres marqués comme terminés apparaissent ici, par mois.'
+timeline.loading: 'Chargement…'
+timeline.more: 'Voir plus'
+timeline.newer: 'Revenir aux livres les plus récents'
+timeline.no-date: 'Sans date'
+timeline.title: "Historique"
+timeline.type: 'Type'
+timeline.types.all: 'Tous'
+timeline.types.book: 'Livres'
+timeline.types.comic: 'BD'
+timeline.types.pdf: PDF
+timeline.years: 'Années'
+upload.limits: 'jusqu’à {file} par fichier, {total} au total'
+upload.too-large: 'Les fichiers dépassent la limite d’envoi ({limit}) : envoyez moins de fichiers ou des fichiers plus petits, ou augmentez PHP_POST_MAX_SIZE et PHP_UPLOAD_MAX_FILESIZE.'
 upload.form.file: Fichier
 upload.form.submit: Téléverser
+user.all-books: 'Tous'
+user.allowed-tags: 'Livres autorisés'
+user.edit-user: "Modifier l'utilisateur"
+user.form.allowedtags-help: 'Vide : tous les livres. Sinon l’utilisateur ne voit que les livres ayant un de ces tags ou un de leurs sous-tags, partout (recherche, Kobo, OPDS, outils IA).'
+user.form.allowedtagsstring: 'Tags autorisés'
+user.form.allowedwithoutkind: 'Aussi les livres sans tag du type'
+user.form.allowedwithoutkind-help: 'Avec des tags autorisés : les livres qui n’ont pas encore de tag de ce type sont aussi affichés (par exemple les livres dont le public n’est pas défini).'
+user.form.language: Langue
 user.form.language.english: English
 user.form.language.french: Français
-user.form.language: Langue
 user.form.leave-blank-to-keep-current-password: 'Laissez vide pour conserver votre mode de passe actuel'
-user.form.maxagecategory: "Catégorie d'âge maximale"
 user.form.plainpassword: 'Mot de passe'
+user.form.roles: Roles
 user.form.roles.admin: Administrateur
 user.form.roles.user: Utilisateur
-user.form.roles: Roles
 user.form.username: "Nom d'utilisateur(ice)"
 user.last-login: 'Dernière connexion'
 user.manage-users: 'Gérer les utilisateurs'
-user.max-age-category: "Catégorie d'âge maximale"
 user.new-user: 'Nouvel utilisateur(ice)'
 user.roles: Roles
 user.username: "Nom d'utilisateur(ice)"
@@ -376,3 +642,34 @@ ereader_email.create-new: "Ajouter un Email pour l'E-reader"
 ereader_email.no-records: "Aucun Email pour l'E-reader configuré."
 ereader_email.edit: "Modifier l'email pour l'E-reader"
 generic.back: "Retour"
+
+
+
+mcp.title: "MCP"
+mcp.intro: "Connectez un client IA (Claude, ChatGPT, un IDE…) à votre bibliothèque avec le Model Context Protocol : il peut chercher les livres, lire leurs sources et modifier leurs résumés, tags, auteurs et séries. Chaque jeton agit en votre nom."
+mcp.endpoint: "Adresse"
+mcp.token-created: "Votre nouveau jeton. Copiez-le maintenant : il ne sera plus affiché."
+mcp.claude-code: "Par exemple, avec Claude Code :"
+mcp.name: "Nom"
+mcp.name-placeholder: "par ex. Claude sur mon portable"
+mcp.created: "Créé le"
+mcp.last-used: "Dernière utilisation"
+mcp.revoke: "Révoquer"
+mcp.revoke-confirm: "Révoquer ce jeton ? Les clients qui l’utilisent perdront l’accès."
+mcp.no-token: "Aucun jeton."
+mcp.create: "Créer un jeton"
+kobo.config.title: "Connecter votre Kobo"
+kobo.config.step-plug: "Branchez votre Kobo à votre ordinateur."
+kobo.config.step-find: "Trouvez le fichier {file}. Le dossier .kobo est caché : affichez les fichiers cachés dans votre gestionnaire de fichiers."
+kobo.config.step-upload: "Envoyez ce fichier ici : vous le récupérez configuré pour Biblioteca."
+kobo.config.target-biblioteca: "Connecter à Biblioteca"
+kobo.config.target-kobo: "Rétablir la boutique Kobo (annuler)"
+kobo.config.generate: "Télécharger le nouveau fichier"
+kobo.config.step-replace: "Remplacez le fichier sur votre Kobo par celui téléchargé (même nom, même dossier)."
+kobo.config.step-open-device: "Enregistrez l'appareil, puis ouvrez-le : vous pourrez y envoyer le fichier et le récupérer configuré pour Biblioteca."
+kobo.config.step-sync: "Éjectez votre Kobo et lancez une synchronisation. Lors de cette première synchronisation, la Kobo récupère le reste de ses réglages depuis Biblioteca."
+kobo.config.manual: "Ou modifiez le fichier vous-même"
+kobo.config.manual-help: "Dans la section [OneStoreServices], définissez api_endpoint (ajoutez la ligne si elle manque). Les autres adresses sont mises à jour par la première synchronisation."
+kobo.config.manual-token: "Remplacez TOKEN par la clé d'accès de votre appareil."
+kobo.config.invalid-token: "Le formulaire a expiré, veuillez réessayer."
+kobo.config.not-a-kobo-config: "Ce n'est pas un fichier de configuration Kobo : envoyez .kobo/Kobo/Kobo eReader.conf depuis votre Kobo."

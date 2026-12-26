@@ -1,0 +1,65 @@
+{# Search palette of the new UI: same markup as search/_palette.html.twig (search-palette-controller.js), opened from the header #}
+<div class="search-palette"
+     data-controller="search-palette"
+     data-search-palette-url-value="{{ path('app_search_palette') }}"
+     data-search-palette-all-url-value="{{ path('app_allbooks') }}"
+     data-search-palette-labels-value="{{ {
+         recent: 'search.palette.recent'|trans,
+         books: 'search.palette.books'|trans,
+         start: 'search.palette.start-typing'|trans,
+         removeFilter: 'search.remove-filter'|trans,
+     }|json_encode }}"
+     data-search-palette-open-class="search-palette--open">
+
+    <div class="search-palette__backdrop" data-action="click->search-palette#close"></div>
+
+    <div class="search-palette__dialog" role="dialog" aria-modal="true" aria-label="{{ "search.palette.label"|trans }}">
+        <div class="search-palette__header">
+            <twig:ux:icon name="lucide:search" class="search-palette__icon size-5" />
+            <div class="search-palette__chips" data-search-palette-target="chips"></div>
+            <input class="search-palette__input"
+                   type="text"
+                   placeholder="{{ "search.search-for"|trans }}"
+                   autocomplete="off"
+                   spellcheck="false"
+                   role="combobox"
+                   aria-expanded="true"
+                   aria-controls="search-palette-results"
+                   data-search-palette-target="input"
+                   data-action="input->search-palette#handleInput keydown->search-palette#handleKeyDown">
+            <button type="button" class="search-palette__clear" data-search-palette-target="clear" hidden
+                    data-action="click->search-palette#clear" aria-label="{{ "search.clear-search"|trans }}">
+                <twig:ux:icon name="lucide:circle-x" class="size-4" />
+            </button>
+            <span class="search-palette__shortcut" data-search-palette-shortcut></span>
+        </div>
+
+        <div class="search-palette__facets" data-search-palette-target="facets" hidden></div>
+
+        <div class="search-palette__main">
+            <div class="search-palette__body" data-search-palette-target="body">
+                <div class="search-palette__loading" data-search-palette-target="loading" hidden>
+                    <span class="inline-block size-4 animate-spin rounded-full border-2 border-current border-e-transparent"></span>
+                </div>
+                <div class="search-palette__results" id="search-palette-results" role="listbox" data-search-palette-target="results"></div>
+                <button type="button" class="search-palette__load-more" data-search-palette-target="loadMore" hidden
+                        data-action="click->search-palette#loadMore">
+                    {{ "search.palette.load-more"|trans }}
+                </button>
+                <div class="search-palette__empty" data-search-palette-target="empty" hidden>
+                    {{ "search.no-results"|trans }}
+                </div>
+            </div>
+            <aside class="search-palette__preview" data-search-palette-target="preview"></aside>
+        </div>
+
+        <div class="search-palette__footer">
+            <span><kbd>↑</kbd><kbd>↓</kbd> {{ "search.palette.navigate"|trans }}</span>
+            <span><kbd>↵</kbd> {{ "search.palette.open"|trans }}</span>
+            <span><kbd>Tab</kbd> {{ "search.palette.add-filter"|trans }}</span>
+            <span><kbd>⇧</kbd><kbd>↵</kbd> {{ "search.palette.see-all-short"|trans }}</span>
+            <span><kbd>⌫</kbd> {{ "search.remove-filter"|trans }}</span>
+            <span><kbd>esc</kbd> {{ "search.palette.close"|trans }}</span>
+        </div>
+    </div>
+</div>

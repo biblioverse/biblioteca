@@ -37,7 +37,7 @@ interface BookFileSystemManagerInterface
 
     public function extractCover(Book $book): Book;
 
-    public function extractFilesToRead(Book $book): array;
+    public function uploadBookCover(UploadedFile $file, Book $book): Book;
 
     public function getCalculatedFileName(Book $book): string;
 

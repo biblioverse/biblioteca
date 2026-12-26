@@ -1,7 +1,11 @@
-{% extends 'base.html.twig' %}
+{% extends 'ui/base.html.twig' %}
 
 {% block title %}{{ "shelf.edit-shelf"|trans }}{% endblock %}
 
 {% block body %}
-    {{ include('shelf_crud/_form.html.twig', {'button_label': 'generic.update'}) }}
+    <twig:Card class="max-w-2xl">
+        <twig:Card:Content>
+            {{ include('shelf_crud/_form.html.twig', {button_label: 'generic.update'}) }}
+        </twig:Card:Content>
+    </twig:Card>
 {% endblock %}

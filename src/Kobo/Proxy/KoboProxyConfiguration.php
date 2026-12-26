@@ -62,7 +62,7 @@ class KoboProxyConfiguration
     {
         $uri = $request instanceof Request ? $request->getRequestUri() : (string) $request->getUri();
 
-        return str_contains($uri, '/api/v3/content/');
+        return str_contains($uri, '/api/v3/content/') || str_contains($uri, '/api/UserStorage/');
     }
 
     public function setImageApiUrl(string $imageApiUrl): KoboProxyConfiguration

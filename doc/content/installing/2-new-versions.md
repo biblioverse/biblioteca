@@ -48,3 +48,57 @@ docker-compose exec biblioteca bin/console cache:clear
 ```
 
 {{% /steps %}}
+
+## Before upgrading: backup and database version
+
+- **Back up your database.** The migrations of this version delete the pending suggestions, the AI settings and the age
+  categories (replaced by tags), and going back does not restore them.
+- Check `serverVersion` in your `DATABASE_URL`: it must match your MariaDB. Former examples said `mariadb-10.3.39`; with a
+  database created by a recent MariaDB, the migrations then stop with
+  `TableEditor::setOptions(): Argument #1 ($options) must be of type array, null given`. For MariaDB 10.11 or later, use:
+
+  ```env
+  DATABASE_URL="mysql://db:db@db:3306/db?serverVersion=10.11.0-MariaDB&charset=utf8"
+  ```
+
+## Tags, explorers and reader access
+
+This version adds kinds and nesting to tags, the series, authors and tags explorers, and replaces the age categories
+with allowed tags. After `doctrine:migrations:migrate`:
+
+- Books with an age category get the matching **Audience** tag (*All Ages*, *10+*, *13+*, *16+*, *Adults*), and users
+  limited to an age category get these tags as **allowed tags**. See [Users and access](../../guides/administrator/adding-users/).
+- Re-index once, so that the search knows the tags' parents and kinds:
+
+  ```bash
+  docker compose exec biblioteca bin/console biblioverse:typesense:populate
+  ```
+
+  Until then, the search falls back to exact tags, and limited users only find the books with one of their allowed tags.
+- Then sort your tags into kinds and trees on Librarian → [Tags](../../guides/administrator/tags/), or let an AI client
+  do it with the `organize_tags` prompt.
+
+## Upgrading Typesense to v30
+
+Biblioteca now targets Typesense `30.2`. Change the image in your `docker-compose.yml`:
+
+```yaml
+  typesense:
+    image: typesense/typesense:30.2
+```
+
+Typesense reuses its existing data directory, so documents don't need to be re-imported for the upgrade itself.
+However, this version of Biblioteca changes the books index (embedding fields, new filters) and adds the authors and
+series indexes, so re-index once after upgrading:
+
+```bash
+docker compose up -d typesense
+docker compose exec biblioteca bin/console biblioverse:typesense:populate
+```
+
+## AI features replaced by MCP
+
+Biblioteca no longer calls AI models itself: the AI model settings, the "generate" buttons, the assistant chat and the
+`books:ai*` and `books:*-harmonize` commands are removed. Connect an AI client through [MCP](../../guides/administrator/mcp/)
+instead: it updates summaries, tags, authors and series directly. The Suggestions page is removed too; the database
+migration deletes the pending suggestions and the stored AI settings.

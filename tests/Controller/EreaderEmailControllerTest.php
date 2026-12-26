@@ -4,6 +4,7 @@ namespace App\Tests\Controller;
 
 use App\DataFixtures\UserFixture;
 use App\Entity\EreaderEmail;
+use App\Entity\User;
 use App\Repository\EreaderEmailRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -13,6 +14,24 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 class EreaderEmailControllerTest extends WebTestCase
 {
+    /**
+     * The tests create e-reader emails (and another user): remove them so that other tests start from the fixtures.
+     */
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        foreach ($em->getRepository(EreaderEmail::class)->findAll() as $ereaderEmail) {
+            $em->remove($ereaderEmail);
+        }
+        $otherUser = $em->getRepository(User::class)->findOneBy(['username' => 'other@example.com']);
+        if ($otherUser instanceof User) {
+            $em->remove($otherUser);
+        }
+        $em->flush();
+        parent::tearDown();
+    }
+
     public function testIndexRequiresAuthentication(): void
     {
         $client = static::createClient();
@@ -150,8 +169,10 @@ class EreaderEmailControllerTest extends WebTestCase
         $client->loginUser($testUser);
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $otherUser = $userRepository->findOneBy(['username' => 'other@example.com']);
-        self::assertNotNull($otherUser);
+        $otherUser = $userRepository->findOneBy(['username' => 'other@example.com']) ?? new User();
+        $otherUser->setUsername('other@example.com');
+        $otherUser->setPassword('-');
+        $em->persist($otherUser);
 
         // Create an ereader email for the other user
         $ereaderEmail = $em->getRepository(EreaderEmail::class)->findOneBy(['user' => $otherUser]) ?? new EreaderEmail();

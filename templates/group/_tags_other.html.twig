@@ -1,0 +1,2 @@
+<h2 class="text-xl font-semibold">{{ (kinds is empty ? 'menu.tags' : 'tags.other')|trans }}</h2>
+{{ include('group/_tags_chips.html.twig', {chips: others}) }}
