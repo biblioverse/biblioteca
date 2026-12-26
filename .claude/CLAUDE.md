@@ -66,7 +66,7 @@ Books keep their tags as strings (`Book::normalizeTag()` spelling). The `tag` ta
 
 ### Reader access
 
-There are no age categories: a user may be limited to some tags (`User::getAllowedTags()`, e.g. Audience tags): they only see the books with one of them or one of their sub-tags, and, with `allowedWithoutKind`, the books without any tag of that kind. `Security/BookAccess` applies it everywhere: `filterBy()` in every search (`SearchHelper::prepareQuery()`, similar books; uses the indexed `tag_paths` and `tag_kinds`), `restrict()` on the database queries (`BookRepository`, Kobo sync, `TagUsage`), `allows()` in `BookVoter`. The fixtures' child user allows "All Ages" and books without an Audience tag, so Moby Dick (tagged "Adults") is hidden from them; tests deleting tags keep `TagFixture::NAME_KEYS`.
+There are no age categories: a user may be limited to some tags (`User::getAllowedTags()`, e.g. Audience tags): they only see the books with one of them or one of their sub-tags, and, with `allowedWithoutKind`, the books without any tag of that kind. `Security/BookAccess` applies it everywhere: `filterBy()` in every search (`SearchHelper::prepareQuery()`, similar books; uses the indexed `tag_paths` and `tag_kinds`), `restrict()` on the database queries (`BookRepository`, Kobo sync, `TagUsage`), `allows()` in `BookVoter`, static shelves), `catalogTags()` for the tag names offered besides those of the books (they tell about hidden books). Editing books is for admins only (`BookVoter::EDIT`), in every Live Component action that writes and in MCP (`ReadableBooks::editable()`). The fixtures' child user allows "All Ages" and books without an Audience tag, so Moby Dick (tagged "Adults") is hidden from them; tests deleting tags keep `TagFixture::NAME_KEYS`.
 
 ### Search
 
@@ -105,7 +105,7 @@ Users must be able to report errors: the error page (`templates/bundles/TwigBund
 
 ### Caches
 
-`BookRepository::getAll{Authors,Series,Tags,Publishers}()` (counts over every book, per reader) are cached in the `book_groups.cache` pool (`EventListener/BookGroupsCache`, array adapter in tests): flushes changing a book's authors, series, tags or publisher clear them all, interaction changes clear the reader's. Writes that bypass Doctrine's unit of work (DQL `update`/`delete`) must call `BookGroupsCache::clear()`.
+`BookRepository::getAll{Authors,Series,Tags,Publishers}()` (counts over every book, per reader) are cached in the `book_groups.cache` pool (`EventListener/BookGroupsCache`, array adapter in tests): flushes changing a book's authors, series, tags or publisher clear them all, interaction and allowed tags changes clear the reader's, tag and kind changes clear them all (they decide which books a limited reader sees). Writes that bypass Doctrine's unit of work (DQL `update`/`delete`) must call `BookGroupsCache::clear()`.
 
 ### Config values
 

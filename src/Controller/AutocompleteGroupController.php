@@ -3,8 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\Tag;
+use App\Entity\User;
 use App\Metadata\Tags\TagCatalog;
 use App\Repository\BookRepository;
+use App\Security\BookAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 class AutocompleteGroupController extends AbstractController
 {
-    public function __construct(private readonly BookRepository $bookRepository, private readonly TagCatalog $tagCatalog)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly TagCatalog $tagCatalog, private readonly BookAccess $bookAccess)
     {
     }
 
@@ -83,7 +85,8 @@ class AutocompleteGroupController extends AbstractController
             $key = Tag::key($item['item']);
             $counts[$key] = ['name' => $counts[$key]['name'] ?? $item['item'], 'count' => ($counts[$key]['count'] ?? 0) + $item['bookCount']];
         }
-        foreach ($this->tagCatalog->all() as $key => $entry) {
+        $user = $this->getUser();
+        foreach ($this->bookAccess->catalogTags($user instanceof User ? $user : null, array_column($counts, 'name')) as $key => $entry) {
             $counts[$key] ??= ['name' => $entry['name'], 'count' => 0];
         }
         uasort($counts, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);

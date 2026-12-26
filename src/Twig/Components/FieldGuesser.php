@@ -3,6 +3,7 @@
 namespace App\Twig\Components;
 
 use App\Entity\Book;
+use App\Security\Voter\BookVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -33,6 +34,8 @@ class FieldGuesser extends AbstractController
     #[LiveListener('submit')]
     public function accept(): void
     {
+        $this->denyAccessUnlessGranted(BookVoter::EDIT, $this->book);
+
         $this->book->setSerie($this->guessSerie());
         $this->book->setSerieIndex((float) $this->guessIndex());
         $this->book->setAuthors([$this->guessAuthor()]);
@@ -45,6 +48,8 @@ class FieldGuesser extends AbstractController
     #[LiveListener('submit')]
     public function acceptIndex(): void
     {
+        $this->denyAccessUnlessGranted(BookVoter::EDIT, $this->book);
+
         $this->book->setSerieIndex((float) $this->guessIndex());
         $this->entityManager->flush();
         $this->dispatchBrowserEvent('manager:flush');
@@ -55,6 +60,8 @@ class FieldGuesser extends AbstractController
     #[LiveListener('submit')]
     public function acceptIndexAndRename(): void
     {
+        $this->denyAccessUnlessGranted(BookVoter::EDIT, $this->book);
+
         $this->book->setSerieIndex((float) $this->guessIndex());
         $title = sprintf('T%02d', $this->guessIndex());
         $this->book->setTitle($title);

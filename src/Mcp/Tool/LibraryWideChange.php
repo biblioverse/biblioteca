@@ -18,7 +18,7 @@ trait LibraryWideChange
     private function requireAdmin(Security $security): void
     {
         if (!$security->isGranted('ROLE_ADMIN')) {
-            throw new ToolCallException('Only an administrator can change the whole library at once. Change the books one by one instead.');
+            throw new ToolCallException('Only an administrator can change the whole library at once.');
         }
     }
 

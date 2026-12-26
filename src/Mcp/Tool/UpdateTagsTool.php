@@ -32,14 +32,14 @@ class UpdateTagsTool
      */
     #[McpTool(
         name: 'update_tags',
-        description: 'Replace the tags of a book: a tag of each required kind of list_tag_kinds (at most one of a single kind), plus a few about themes, setting, period, form and audience, in the language get_book gives. Reuse the spelling of list_tags and never give a parent tag (is_parent): give its most precise sub-tag. Never use the title, the series or an author as a tag. The answer lists what is still wrong (tag_issues). Verified books were checked by a librarian: only change them when asked.',
+        description: 'Replace the tags of a book: a tag of each required kind of list_tag_kinds (at most one of a single kind), plus a few about themes, setting, period, form and audience, in the language get_book gives. Reuse the spelling of list_tags and never give a parent tag (is_parent): give its most precise sub-tag. Never use the title, the series or an author as a tag. The answer lists what is still wrong (tag_issues). Verified books were checked by a librarian: only change them when asked. Administrators only.',
     )]
     public function __invoke(
         int $bookId,
         #[Schema(items: ['type' => 'string'], minItems: 1, maxItems: self::MAX_TAGS)]
         array $tags,
     ): array {
-        $book = $this->readableBooks->get($bookId);
+        $book = $this->readableBooks->editable($bookId);
 
         $tags = $this->normalize($book, array_values(array_filter($tags, is_string(...))));
         if ($tags === []) {

@@ -202,11 +202,13 @@
                         <twig:ux:icon name="lucide:library-big" />{{ "search.save-to-shelf"|trans }}
                     </twig:Button>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    {{ component('InlineEditMultiple', {books: books, field:'authors', fieldValue:[]}) }}
-                    {{ component('InlineEditMultiple', {books: books, field:'serie', fieldValue:[]}) }}
-                    {{ component('InlineEditMultiple', {books: books, field:'tags', fieldValue:[]}) }}
-                </div>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <div class="flex flex-wrap gap-2">
+                        {{ component('InlineEditMultiple', {books: books, field:'authors', fieldValue:[]}) }}
+                        {{ component('InlineEditMultiple', {books: books, field:'serie', fieldValue:[]}) }}
+                        {{ component('InlineEditMultiple', {books: books, field:'tags', fieldValue:[]}) }}
+                    </div>
+                {% endif %}
             </div>
         </details>
     {% endif %}

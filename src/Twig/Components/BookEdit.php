@@ -4,6 +4,7 @@ namespace App\Twig\Components;
 
 use App\Entity\Book;
 use App\Form\BookType;
+use App\Security\Voter\BookVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
@@ -42,6 +43,8 @@ final class BookEdit extends AbstractController
     #[LiveAction]
     public function save(Request $request): RedirectResponse
     {
+        $this->denyAccessUnlessGranted(BookVoter::EDIT, $this->book);
+
         // Submit the form! If validation fails, an exception is thrown
         // and the component is automatically re-rendered with the errors
         $this->submitForm();

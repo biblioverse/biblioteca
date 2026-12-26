@@ -40,7 +40,9 @@
                             </span>
                         </span>
                     </a>
-                    {{ component('InlineEditGroup', {existingValue: item.item, fieldValue: item.item, field: type}) }}
+                    {% if is_granted('ROLE_ADMIN') %}
+                        {{ component('InlineEditGroup', {existingValue: item.item, fieldValue: item.item, field: type}) }}
+                    {% endif %}
                 </li>
             {% endfor %}
         </ul>

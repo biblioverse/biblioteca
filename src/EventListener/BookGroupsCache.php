@@ -6,6 +6,9 @@ namespace App\EventListener;
 
 use App\Entity\Book;
 use App\Entity\BookInteraction;
+use App\Entity\Tag;
+use App\Entity\TagKind;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
@@ -17,7 +20,9 @@ use Symfony\Contracts\Cache\TagAwareCacheInterface;
 /**
  * The authors, series, tags and publishers of the library with their book counts (BookRepository::getAll*()): reading
  * them goes through every book, for the home page, the group pages, the search palette, OPDS and MCP. They are kept
- * per reader (the books they finished) until a book changes one of them, or the reader's interactions change.
+ * per reader (the books they may see and the ones they finished) until a book changes one of them, or the reader's
+ * interactions or allowed tags change. The tree and the kinds of the tags decide which books a limited reader may see
+ * (BookAccess): changing them clears everything too.
  */
 #[AsDoctrineListener(event: Events::onFlush)]
 #[AsDoctrineListener(event: Events::postFlush)]
@@ -27,6 +32,9 @@ class BookGroupsCache
     /** What the counts are made of */
     private const array BOOK_FIELDS = ['authors', 'serie', 'serieIndex', 'tags', 'publisher'];
     private const array INTERACTION_FIELDS = ['readStatus', 'readingList'];
+    /** Which books the reader may see */
+    private const array USER_FIELDS = ['allowedTags', 'allowedWithoutKind'];
+    private const array TAG_FIELDS = ['name', 'nameKey', 'kind', 'parent'];
 
     /** @var array<string, true> cache tags to invalidate after the flush */
     private array $pending = [];
@@ -68,6 +76,8 @@ class BookGroupsCache
             $fields = match (true) {
                 $entity instanceof Book => self::BOOK_FIELDS,
                 $entity instanceof BookInteraction => self::INTERACTION_FIELDS,
+                $entity instanceof User => self::USER_FIELDS,
+                $entity instanceof Tag => self::TAG_FIELDS,
                 default => [],
             };
             if ($fields !== [] && array_intersect_key($unitOfWork->getEntityChangeSet($entity), array_flip($fields)) !== []) {
@@ -87,10 +97,12 @@ class BookGroupsCache
 
     private function changed(object $entity): void
     {
-        if ($entity instanceof Book) {
+        if ($entity instanceof Book || $entity instanceof Tag || $entity instanceof TagKind) {
             $this->pending[self::ALL] = true;
         } elseif ($entity instanceof BookInteraction) {
             $this->pending[self::userTag($entity->getUser()->getId())] = true;
+        } elseif ($entity instanceof User && $entity->getId() !== null) {
+            $this->pending[self::userTag($entity->getId())] = true;
         }
     }
 

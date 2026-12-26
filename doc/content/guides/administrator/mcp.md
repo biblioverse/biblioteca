@@ -5,8 +5,9 @@ title: MCP (AI clients)
 
 Biblioteca has no AI model of its own. Instead, it is an [MCP](https://modelcontextprotocol.io) server: connect the AI
 client you already use (Claude, ChatGPT, an IDE…) and it can search your library, read what is known about each book,
-and update summaries, tags, authors and series. Changes are applied right away (and only to the books you may see), as if you made them yourself; the
-tools ask the client to leave verified books alone unless you tell it otherwise.
+and update summaries, tags, authors and series. A client sees what you see: readers limited to some tags only get their
+books, authors, series and tags. As on the web, only administrators can change books. Changes are applied right away, as if you made them
+yourself; the tools ask the client to leave verified books alone unless you tell it otherwise.
 
 ## Connecting a client
 
@@ -33,20 +34,19 @@ exposed over HTTPS.
 | `list_tags` | The tags of the library, most used first, with their kind and parent tag; filter on a kind (`none`: the tags to sort) |
 | `list_tag_kinds` | The kinds of tags (genre, place, audience…) and their rules |
 | `organize_tags` | Give tags a kind and nest them under a parent tag (administrators) |
-| `update_summary` | Replace the summary. Refused, with the reason, when it is empty, not in the expected language, or reads like a refusal |
-| `update_tags` | Replace the tags; the library's spelling of existing tags is kept, the title, series and authors are never tags, and what still breaks the rules of the kinds is returned |
-| `update_metadata` | Correct the title (typos), the authors, the series or the language of a book |
-| `merge_tags` | Replace some tags with another one on every book: synonyms, translations, typos, renames |
-| `remove_tags` | Remove tags from every book |
+| `update_summary` | Replace the summary. Refused, with the reason, when it is empty, not in the expected language, or reads like a refusal (administrators) |
+| `update_tags` | Replace the tags; the library's spelling of existing tags is kept, the title, series and authors are never tags, and what still breaks the rules of the kinds is returned (administrators) |
+| `update_metadata` | Correct the title (typos), the authors, the series or the language of a book (administrators) |
+| `merge_tags` | Replace some tags with another one on every book: synonyms, translations, typos, renames (administrators) |
+| `remove_tags` | Remove tags from every book (administrators) |
 | `list_authors` | The authors of the library, sorted by name, with their number of books |
 | `list_series` | The series of the library, sorted by name, with their number of books |
-| `merge_series` | Replace the spellings of a series with one on every book |
-| `merge_authors` | Replace the spellings of an author with one on every book ("Tolkien", "J R R Tolkien" → "J.R.R. Tolkien") |
+| `merge_series` | Replace the spellings of a series with one on every book (administrators) |
+| `merge_authors` | Replace the spellings of an author with one on every book ("Tolkien", "J R R Tolkien" → "J.R.R. Tolkien"; administrators) |
 
 The client also gets ready-made prompts: `write_summaries`, `tag_books` (following the [kinds of tags](../tags/)), `organize_tags` (sort the existing tags into kinds and trees), `harmonize_tags`, `harmonize_authors` and `harmonize_series`. The `harmonize_*` prompts have the client propose its merges as a table, with the book counts of a dry run, and wait for your go before applying them.
 
-`merge_tags`, `remove_tags`, `merge_authors`, `merge_series` and `organize_tags` change the whole library at once and cannot be undone, so they
-are reserved to administrators. Each one has a `dryRun` option that lists the books it would change, and every change is
+`merge_tags`, `remove_tags`, `merge_authors`, `merge_series` and `organize_tags` change the whole library at once and cannot be undone. Each one has a `dryRun` option that lists the books it would change, and every change is
 logged (who, what, which books).
 
 Merging authors or series does not move the book files: run `bin/console books:relocate` afterwards if your folder naming

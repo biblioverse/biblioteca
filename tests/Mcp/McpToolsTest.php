@@ -366,6 +366,56 @@ class McpToolsTest extends KernelTestCase
         self::assertSame('The Odyssey', ($this->service(GetBookTool::class))((int) $this->odyssey()->getId())['title']);
     }
 
+    public function testTheListsLeaveOutWhatOnlyHiddenBooksHave(): void
+    {
+        $authors = fn (): array => array_column(($this->service(ListAuthorsTool::class))(), 'books', 'author');
+        $tags = fn (): array => array_column(($this->service(ListTagsTool::class))(), 'books', 'tag');
+        $series = fn (): array => array_column(($this->service(ListSeriesTool::class))(), 'books', 'serie');
+        self::assertArrayHasKey('Herman Melville', $authors());
+        self::assertArrayHasKey('Adults', $tags());
+        $books = $tags()['Book'];
+        self::assertSame(['test' => 3], array_intersect_key($series(), ['test' => 0]));
+
+        $this->actAsChild();
+        self::assertArrayNotHasKey('Herman Melville', $authors());
+        self::assertArrayHasKey('Homer', $authors());
+        self::assertArrayNotHasKey('Adults', $tags());
+        self::assertSame($books - 1, $tags()['Book'], 'Moby Dick is not counted');
+        self::assertSame(['test' => 2], array_intersect_key($series(), ['test' => 0]));
+    }
+
+    public function testOnlyAdministratorsChangeBooks(): void
+    {
+        $book = $this->odyssey();
+        $id = (int) $book->getId();
+        $this->actAsChild();
+        $calls = [
+            'update_metadata' => fn (): array => ($this->service(UpdateMetadataTool::class))($id, title: 'Changed'),
+            'update_summary' => fn (): array => ($this->service(UpdateSummaryTool::class))($id, self::SUMMARY),
+            'update_tags' => fn (): array => ($this->service(UpdateTagsTool::class))($id, ['All Ages']),
+        ];
+        foreach ($calls as $tool => $call) {
+            try {
+                $call();
+                self::fail($tool.' let a reader change a book');
+            } catch (ToolCallException $e) {
+                self::assertSame('Only an administrator can change books.', $e->getMessage());
+            }
+        }
+
+        $this->service(EntityManagerInterface::class)->clear();
+        $book = $this->odyssey();
+        self::assertNull($book->getSummary());
+        self::assertSame([], $book->getTags() ?? []);
+    }
+
+    private function actAsChild(): void
+    {
+        $user = $this->service(UserRepository::class)->findOneBy(['username' => UserFixture::CHILD_USERNAME]);
+        self::assertInstanceOf(User::class, $user);
+        $this->service(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'mcp', $user->getRoles()));
+    }
+
     /**
      * Value at a dotted path of a decoded answer.
      */

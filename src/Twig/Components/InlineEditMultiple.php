@@ -3,6 +3,7 @@
 namespace App\Twig\Components;
 
 use App\Entity\Book;
+use App\Security\Voter\BookVoter;
 use App\Service\Search\BookBulkIndexer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -55,6 +56,10 @@ class InlineEditMultiple extends AbstractController
     #[LiveListener('submit')]
     public function save(): void
     {
+        foreach ($this->books as $book) {
+            $this->denyAccessUnlessGranted(BookVoter::EDIT, $book);
+        }
+
         // The books are indexed by batches, not one request each
         $this->bulkIndexer->deferred(function (): void {
             foreach ($this->books as $book) {

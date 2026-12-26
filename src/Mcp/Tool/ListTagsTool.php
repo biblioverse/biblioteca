@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tool;
 
 use App\Entity\Tag;
+use App\Mcp\ReadableBooks;
 use App\Metadata\Tags\TagCatalog;
 use App\Repository\BookRepository;
 use Mcp\Capability\Attribute\McpTool;
@@ -13,7 +14,7 @@ use Mcp\Schema\ToolAnnotations;
 
 class ListTagsTool
 {
-    public function __construct(private readonly BookRepository $bookRepository, private readonly TagCatalog $catalog)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly TagCatalog $catalog, private readonly ReadableBooks $readableBooks)
     {
     }
 
@@ -41,7 +42,7 @@ class ListTagsTool
             $tags[$key] = ['tag' => $tags[$key]['tag'] ?? $item['item'], 'books' => ($tags[$key]['books'] ?? 0) + $item['bookCount']];
         }
         // Tags known to the library but not on books yet (parents, mostly)
-        foreach ($this->catalog->all() as $key => $entry) {
+        foreach ($this->readableBooks->catalogTags(array_column($tags, 'tag')) as $key => $entry) {
             $tags[$key] ??= ['tag' => $entry['name'], 'books' => 0];
         }
         $result = [];

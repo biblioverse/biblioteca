@@ -125,6 +125,11 @@ class OpdsController extends AbstractController
     #[Route('/shelves/{item}', name: 'shelf_item')]
     public function shelfItem(Shelf $item): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User || $item->getUser()->getId() !== $user->getId()) {
+            throw $this->createAccessDeniedException('This shelf belongs to another user');
+        }
+
         $opds = $this->opds->getOpdsConfig();
         $opds->title('Shelf: '.$item->getName());
 
@@ -160,7 +165,7 @@ class OpdsController extends AbstractController
         $group = match ($type) {
             'authors' => $this->bookRepository->findByAuthor($item),
             'tags' => $this->bookRepository->findByTag($item),
-            'series' => $this->bookRepository->findBy(['serie' => $item]),
+            'series' => $this->bookRepository->findBySerie($item),
             default => throw $this->createAccessDeniedException('Invalid group type'),
         };
 

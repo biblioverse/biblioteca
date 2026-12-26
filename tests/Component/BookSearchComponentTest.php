@@ -23,13 +23,13 @@ class BookSearchComponentTest extends KernelTestCase
         self::bootKernel();
     }
 
-    private function createComponent(): TestLiveComponent
+    private function createComponent(string $username = UserFixture::USER_USERNAME): TestLiveComponent
     {
         $testComponent = $this->createLiveComponent(name: BookSearch::class);
 
         $userRepository = static::getContainer()->get(UserRepository::class);
         self::assertInstanceOf(UserRepository::class, $userRepository);
-        $user = $userRepository->findOneBy(['username' => UserFixture::USER_USERNAME]);
+        $user = $userRepository->findOneBy(['username' => $username]);
         self::assertInstanceOf(User::class, $user);
 
         return $testComponent->actingAs($user);
@@ -62,6 +62,18 @@ class BookSearchComponentTest extends KernelTestCase
 
         // The state is exposed for the search palette
         self::assertStringContainsString('data-search-state-state-value="{&quot;query&quot;:&quot;homer&quot;', $testComponent->render()->toString());
+    }
+
+    public function testBulkEditionIsForAdministrators(): void
+    {
+        $html = $this->createComponent()->render()->toString();
+        self::assertStringContainsString('InlineEditMultiple', $html);
+        self::assertStringContainsString('data-live-action-param="save"', $html);
+
+        // Readers still save their search as a shelf
+        $html = $this->createComponent(UserFixture::CHILD_USERNAME)->render()->toString();
+        self::assertStringNotContainsString('InlineEditMultiple', $html);
+        self::assertStringContainsString('data-live-action-param="save"', $html);
     }
 
     public function testFacetFilters(): void

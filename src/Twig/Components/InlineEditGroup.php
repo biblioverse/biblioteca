@@ -63,6 +63,8 @@ class InlineEditGroup extends AbstractController
     #[LiveAction]
     public function save(): void
     {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
         // The books are indexed by batches, not one request each
         $this->bulkIndexer->deferred(function (): void {
             $qb = $this->bookRepository->createQueryBuilder('book')

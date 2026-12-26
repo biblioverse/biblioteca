@@ -9,6 +9,7 @@ mcp:
                 Write from what get_book returns (the book file's description and opening text) or from a web search for this
                 exact book, not from memory; skip a book rather than guess.
                 Verified books were checked by a librarian: only change them when the user asks.
+                Only administrators can change books: for the other users, every update is refused.
             registry: 'App\Mcp\'
             http:
                 path: /mcp

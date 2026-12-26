@@ -13,7 +13,10 @@ use Doctrine\ORM\QueryBuilder;
 /**
  * Which books a reader may see: a reader limited to some tags (User::getAllowedTags()) only sees the books with one of
  * them or one of their sub-tags, and, when set, the books without any tag of a kind (User::getAllowedWithoutKind()).
- * Applied to the search (filterBy()), to the database queries (restrict()) and to a single book (allows()).
+ * Applied to the search (filterBy()), to the database queries (restrict()), to a single book (allows()) and to the
+ * names of the tags (catalogTags()).
+ *
+ * @phpstan-import-type Entry from TagCatalog
  */
 class BookAccess
 {
@@ -83,6 +86,24 @@ class BookAccess
             $conditions[] = sprintf('NOT (%s)', $this->containsAny($queryBuilder, $alias, $ofKind));
         }
         $queryBuilder->andWhere(implode(' OR ', array_map(static fn (string $condition): string => '('.$condition.')', $conditions)));
+    }
+
+    /**
+     * The tags of the catalog a user may know of. The names of the others tell a limited reader about the books hidden
+     * from them: they only get the tags of the books they may see, and the parents of these tags.
+     *
+     * @param list<string> $used tags of the books the user may see
+     *
+     * @return array<int|string, Entry> by key (numeric tags become int keys)
+     */
+    public function catalogTags(?User $user, array $used): array
+    {
+        $tags = $this->catalog->all();
+        if (!$user instanceof User || !$user->isLimited()) {
+            return $tags;
+        }
+
+        return array_intersect_key($tags, array_flip(array_map(Tag::key(...), $this->catalog->paths($used))));
     }
 
     private function withoutKind(User $user): ?int

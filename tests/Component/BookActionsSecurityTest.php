@@ -12,12 +12,20 @@ use App\Entity\User;
 use App\Repository\BookRepository;
 use App\Repository\ShelfRepository;
 use App\Repository\UserRepository;
+use App\Twig\Components\BookEdit;
+use App\Twig\Components\FieldGuesser;
+use App\Twig\Components\InlineEditGroup;
 use App\Twig\Components\InlineEditInteraction;
+use App\Twig\Components\InlineEditMultiple;
 use App\Twig\Components\InlineEditVerified;
 use App\Twig\Components\UploadBookPicture;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -107,6 +115,54 @@ class BookActionsSecurityTest extends KernelTestCase
     }
 
     /**
+     * Editing books is for administrators only, whatever the component.
+     */
+    public function testReadersCannotEditBooks(): void
+    {
+        $child = $this->user(UserFixture::CHILD_USERNAME);
+        $book = $this->firstBook();
+        $before = [$book->getTitle(), $book->getAuthors(), $book->getSerie(), $book->getSerieIndex(), $book->getTags()];
+        $multiple = ['books' => [$book], 'field' => 'authors', 'fieldValue' => ['Changed']];
+        // The form of the component needs a session for its CSRF token
+        $request = new Request();
+        $request->setSession(new Session(new MockArraySessionStorage()));
+        static::getContainer()->get(RequestStack::class)->push($request);
+        $group = ['field' => 'authors', 'existingValue' => $book->getAuthors()[0], 'fieldValue' => 'Changed'];
+
+        $calls = [
+            fn () => $this->live(BookEdit::class, $child, $book)->call('save'),
+            fn () => $this->mount(InlineEditMultiple::class, $child, $multiple)->call('save'),
+            fn () => $this->mount(InlineEditGroup::class, $child, $group)->call('save'),
+            fn () => $this->mount(InlineEditGroup::class, $child, $group)->call('remove'),
+            fn () => $this->live(FieldGuesser::class, $child, $book)->call('accept'),
+            fn () => $this->live(FieldGuesser::class, $child, $book)->call('acceptIndex'),
+            fn () => $this->live(FieldGuesser::class, $child, $book)->call('acceptIndexAndRename'),
+        ];
+        foreach ($calls as $call) {
+            $this->assertRejected(AccessDeniedException::class, $call);
+        }
+
+        $book = $this->reloadBook($book);
+        self::assertSame($before, [$book->getTitle(), $book->getAuthors(), $book->getSerie(), $book->getSerieIndex(), $book->getTags()]);
+    }
+
+    public function testAdministratorsEditManyBooks(): void
+    {
+        $admin = $this->user(UserFixture::USER_USERNAME);
+        $book = $this->firstBook();
+        $serie = $book->getSerie();
+
+        $component = $this->mount(InlineEditMultiple::class, $admin, ['books' => [$book], 'field' => 'serie', 'fieldValue' => ['Changed serie']])->call('save');
+        self::assertSame(Response::HTTP_OK, $component->response()->getStatusCode());
+        $book = $this->reloadBook($book);
+        self::assertSame('Changed serie', $book->getSerie());
+
+        // Back to the fixture state
+        $book->setSerie($serie);
+        $this->em()->flush();
+    }
+
+    /**
      * @param class-string<\Throwable> $exception
      */
     private function assertRejected(string $exception, callable $call): void
@@ -131,12 +187,21 @@ class BookActionsSecurityTest extends KernelTestCase
      */
     private function live(string $component, User $user, Book $book): TestLiveComponent
     {
+        return $this->mount($component, $user, ['book' => $book]);
+    }
+
+    /**
+     * @param class-string $component
+     * @param array<string, mixed> $data
+     */
+    private function mount(string $component, User $user, array $data): TestLiveComponent
+    {
         // The component is mounted outside a request: it needs the user too
         $tokenStorage = static::getContainer()->get('security.token_storage');
         self::assertInstanceOf(TokenStorageInterface::class, $tokenStorage);
         $tokenStorage->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
 
-        return $this->createLiveComponent(name: $component, data: ['book' => $book])->actingAs($user);
+        return $this->createLiveComponent(name: $component, data: $data)->actingAs($user);
     }
 
     private function user(string $username): User

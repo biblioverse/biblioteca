@@ -28,7 +28,7 @@ class UpdateMetadataTool
      */
     #[McpTool(
         name: 'update_metadata',
-        description: 'Correct the title, the authors, the series or the language of a book: typos in a title, harmonizing how an author or a series is written across the library, or a wrong language (it is the language summaries and tags are written in, see get_book). Give only the fields to change. Verified books were checked by a librarian: only change them when asked.',
+        description: 'Correct the title, the authors, the series or the language of a book: typos in a title, harmonizing how an author or a series is written across the library, or a wrong language (it is the language summaries and tags are written in, see get_book). Give only the fields to change. Verified books were checked by a librarian: only change them when asked. Administrators only.',
     )]
     public function __invoke(
         int $bookId,
@@ -43,7 +43,7 @@ class UpdateMetadataTool
         #[Schema(description: 'Language the book is written in, as a two-letter ISO 639-1 code ("en", "fr", "de"); an empty string removes it')]
         ?string $language = null,
     ): array {
-        $book = $this->readableBooks->get($bookId);
+        $book = $this->readableBooks->editable($bookId);
         if ($title === null && $authors === null && $serie === null && $serieIndex === null && $language === null) {
             throw new ToolCallException('Nothing to change: give title, authors, serie, serieIndex or language.');
         }

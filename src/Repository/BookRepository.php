@@ -51,6 +51,15 @@ class BookRepository extends ServiceEntityRepository
         return $this->groupsCache->get($group, $user instanceof User ? $user->getId() : null, $compute);
     }
 
+    /**
+     * Limits a query on books to the ones the current user may see.
+     */
+    private function restrictToReader(QueryBuilder $qb, string $alias): void
+    {
+        $user = $this->security->getUser();
+        $this->bookAccess->restrict($qb, $alias, $user instanceof User ? $user : null);
+    }
+
     public function getAllBooksQueryBuilder(): QueryBuilder
     {
         $user = $this->security->getUser();
@@ -273,7 +282,7 @@ class BookRepository extends ServiceEntityRepository
     public function getAllSeries(): array
     {
         return $this->cachedGroups('series', function (): array {
-            $result = $this->createQueryBuilder('serie')
+            $qb = $this->createQueryBuilder('serie')
                 ->select('serie.serie as item')
                 ->addSelect('COUNT(serie.id) as bookCount')
                 ->addSelect('MAX(serie.serieIndex) as lastBookIndex')
@@ -283,10 +292,11 @@ class BookRepository extends ServiceEntityRepository
                 ->leftJoin('serie.bookInteractions', 'bookInteraction', 'WITH', '(bookInteraction.readStatus = :finished or bookInteraction.readingList=:ignored) and bookInteraction.user= :user')
                 ->setParameter('ignored', ReadingList::Ignored)
                 ->setParameter('user', $this->security->getUser())
-                ->addGroupBy('serie.serie')->getQuery();
+                ->addGroupBy('serie.serie');
+            $this->restrictToReader($qb, 'serie');
 
             // @phpstan-ignore-next-line
-            return $this->convertResults($result->getResult());
+            return $this->convertResults($qb->getQuery()->getResult());
         });
     }
 
@@ -319,6 +329,7 @@ class BookRepository extends ServiceEntityRepository
                 ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished')
                 ->where('publisher.publisher IS NOT NULL');
             $qb = $this->joinInteractions($qb, 'publisher');
+            $this->restrictToReader($qb, 'publisher');
 
             $results = $qb->addGroupBy('publisher.publisher')->getQuery();
 
@@ -347,6 +358,7 @@ class BookRepository extends ServiceEntityRepository
                 ->addSelect('COUNT(author.id) as bookCount')
                 ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished');
             $qb = $this->joinInteractions($qb, 'author');
+            $this->restrictToReader($qb, 'author');
 
             $qb->addGroupBy('author.authors');
 
@@ -366,6 +378,7 @@ class BookRepository extends ServiceEntityRepository
                 ->addSelect('COUNT(tag.id) as bookCount')
                 ->addSelect('COUNT(bookInteraction.readStatus) as booksFinished');
             $qb = $this->joinInteractions($qb, 'tag');
+            $this->restrictToReader($qb, 'tag');
 
             $qb->addGroupBy('tag.tags');
 
@@ -617,7 +630,7 @@ class BookRepository extends ServiceEntityRepository
             // TODO: Use multi-search (when ready) to avoid many queries
             $shelfBooks = $this->shelfManager->getBooksInShelf($shelf);
             foreach ($shelfBooks as $book) {
-                $dynamicBooksIds[] = $book->getId();
+                $dynamicBooksIds[] = (int) $book->getId();
             }
         }
 
