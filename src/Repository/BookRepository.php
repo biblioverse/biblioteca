@@ -262,9 +262,7 @@ class BookRepository extends ServiceEntityRepository
             }
         }
 
-        if ($firstUnreadBook === null) {
-            $firstUnreadBook = $books[0];
-        }
+        $firstUnreadBook ??= $books[0];
 
         return $firstUnreadBook;
     }

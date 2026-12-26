@@ -106,10 +106,9 @@ class SyncControllerTest extends KoboControllerTestCase
                 2 => [
                     'NewEntitlement' => 7,
                 ],
-                3 => [
+                default => [
                     'NewEntitlement' => 5,
                 ],
-                default => [],
             }, $pageNum), 'Response is not a valid sync response for page '.$pageNum);
 
             $expectedContinueHeader = $pageNum === $numberOfPages ? 'done' : 'continue';
@@ -157,10 +156,9 @@ class SyncControllerTest extends KoboControllerTestCase
                 2 => [
                     'NewEntitlement' => 7,
                 ],
-                3 => [
+                default => [
                     'NewEntitlement' => 5,
                 ],
-                default => [],
             }, $pageNum), 'Response is not a valid sync response for page '.$pageNum);
 
             $expectedContinueHeader = $pageNum === $numberOfPages ? 'done' : 'continue';

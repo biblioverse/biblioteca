@@ -329,6 +329,7 @@ class SearchHelper
      */
     public function getFacetGroups(SearchCriteria $criteria, ?int $userId = null): array
     {
+        /** @var array<string, array<array-key, int>> $byField */
         $byField = [];
         foreach ($this->getFacets() as $facet) {
             if (!is_array($facet) || !is_string($facet['field_name'] ?? null) || !is_array($facet['counts'] ?? null)) {

@@ -66,8 +66,8 @@ class GroupController extends AbstractController
             'selectedKind' => $kindId ?? ($tag !== null ? $this->catalog->kindOf($tag) : null),
         ];
         $parameters += match ($view) {
-            'tag' => $this->tagPanel((string) $tag, $explorer),
-            'kind' => ['kind' => $kinds[(int) $kindId], 'roots' => $explorer->rootTiles($tags['kinds'][(int) $kindId] ?? [])],
+            'tag' => $this->tagPanel($tag, $explorer),
+            'kind' => ['kind' => $kinds[$kindId], 'roots' => $explorer->rootTiles($tags['kinds'][$kindId] ?? [])],
             'other' => ['others' => array_map($explorer->tile(...), array_values($tags['unsorted']))],
             default => [
                 'sections' => array_map(static fn (array $kind): array => ['kind' => $kind, 'roots' => array_slice($explorer->rootTiles($tags['kinds'][$kind['id']] ?? []), 0, 6)], array_values($kinds)),

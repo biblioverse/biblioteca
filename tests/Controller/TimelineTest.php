@@ -129,7 +129,7 @@ class TimelineTest extends WebTestCase
         $next = $crawler->filter('[data-controller="timeline"]')->attr('data-timeline-next-value');
         self::assertNotEmpty($next);
 
-        $crawler = $this->client->request(Request::METHOD_GET, (string) $next);
+        $crawler = $this->client->request(Request::METHOD_GET, $next);
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('X-Timeline-Next', '');
         self::assertCount(4, $crawler->filter('[data-book-card]'));

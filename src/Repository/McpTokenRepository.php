@@ -29,7 +29,7 @@ class McpTokenRepository extends ServiceEntityRepository
      */
     public function findByUser(User $user): array
     {
-        return array_values($this->findBy(['user' => $user], ['createdAt' => 'DESC']));
+        return $this->findBy(['user' => $user], ['createdAt' => 'DESC']);
     }
 
     public static function hashToken(string $token): string

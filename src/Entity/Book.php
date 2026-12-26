@@ -405,9 +405,7 @@ class Book
     public function addTag(string $tag): static
     {
         $tag = self::normalizeTag($tag);
-        if (null === $this->tags) {
-            $this->tags = [];
-        }
+        $this->tags ??= [];
 
         if ('' !== $tag && !in_array($tag, $this->tags, true)) {
             $this->tags[] = $tag;
@@ -419,9 +417,7 @@ class Book
 
     public function removeTag(string $tag): static
     {
-        if (null === $this->tags) {
-            $this->tags = [];
-        }
+        $this->tags ??= [];
 
         foreach ($this->tags as $key => $value) {
             if (strtolower($value) === strtolower($tag)) {
@@ -578,9 +574,7 @@ class Book
 
     public function getUuid(): string
     {
-        if ($this->uuid === null) {
-            $this->uuid = $this->generateUuid();
-        }
+        $this->uuid ??= $this->generateUuid();
 
         return $this->uuid;
     }

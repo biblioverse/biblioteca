@@ -96,8 +96,8 @@ class TagController extends AbstractController
         ];
 
         return $this->render('tag/index.html.twig', $parameters + match ($view) {
-            'tag' => $this->tagPanel((string) $tag),
-            'kind' => ['kind' => $kinds[(int) $kindId], 'roots' => $this->explorer->rootTiles($byKind[(int) $kindId] ?? [])],
+            'tag' => $this->tagPanel($tag),
+            'kind' => ['kind' => $kinds[$kindId], 'roots' => $this->explorer->rootTiles($byKind[$kindId] ?? [])],
             'unsorted' => $this->unsortedPanel($request, $unsorted),
             default => $this->overviewPanel($names),
         });

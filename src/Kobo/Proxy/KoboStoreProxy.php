@@ -181,12 +181,11 @@ class KoboStoreProxy
 
     private function getUpstreamUrl(Request $request): string
     {
-        $url = $this->configuration->isImageHostUrl($request) ? $this->configuration->getImageApiUrl() : $this->configuration->getStoreApiUrl();
         if ($this->configuration->isReadingServiceUrl($request)) {
-            $url = $this->configuration->getReadingServiceUrl();
+            return $this->configuration->getReadingServiceUrl();
         }
 
-        return $url;
+        return $this->configuration->isImageHostUrl($request) ? $this->configuration->getImageApiUrl() : $this->configuration->getStoreApiUrl();
     }
 
     private function getConfig(array $config): array

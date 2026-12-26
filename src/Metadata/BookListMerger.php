@@ -128,7 +128,7 @@ class BookListMerger
             return [];
         }
 
-        $books = array_values($this->bookRepository->findBy(['id' => $ids], ['id' => 'ASC']));
+        $books = $this->bookRepository->findBy(['id' => $ids], ['id' => 'ASC']);
         if ($dryRun) {
             return $books;
         }

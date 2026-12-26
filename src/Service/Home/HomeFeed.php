@@ -92,7 +92,7 @@ class HomeFeed implements ResetInterface
         $last = $interaction->getUpdated() ?? $interaction->getCreated();
         $today = $this->clock->now()->setTime(0, 0);
 
-        return max(0, (int) $last->setTime(0, 0)->diff($today)->days);
+        return max(0, $last->setTime(0, 0)->diff($today)->days);
     }
 
     /**

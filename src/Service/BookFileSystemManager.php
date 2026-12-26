@@ -325,9 +325,7 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
     #[\Override]
     public function removeEmptySubFolders(?string $path = null): bool
     {
-        if (null === $path) {
-            $path = $this->getBooksDirectory();
-        }
+        $path ??= $this->getBooksDirectory();
         $empty = true;
 
         $files = glob($path.DIRECTORY_SEPARATOR.'{,.}[!.,!..]*', GLOB_MARK | GLOB_BRACE);

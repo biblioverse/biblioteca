@@ -36,6 +36,8 @@ class BookSearchComponentTest extends KernelTestCase
     }
 
     /**
+     * @phpstan-impure
+     *
      * @return array<string, list<string>>
      */
     private function getFilters(TestLiveComponent $testComponent): array
