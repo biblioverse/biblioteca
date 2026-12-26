@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../schema.json
+symfonycasts_tailwind:
+    # Update with "bin/console tailwind:update"
+    binary_version: 'v4.3.5'
+    input_css:
+        - '%kernel.project_dir%/assets/styles/ui.css'

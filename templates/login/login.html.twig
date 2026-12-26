@@ -2,10 +2,7 @@
 
 {% block title %}{{ "login.login"|trans }}{% endblock %}
 
-{% block javascripts %}
-    {{ parent() }}
-    {{ encore_entry_script_tags('login') }}
-{% endblock %}
+{% block importmap %}{{ importmap(['ui', 'login']) }}{% endblock %}
 
 {% block content %}
     {# Blurred wall of covers behind the card (assets/login.js) #}

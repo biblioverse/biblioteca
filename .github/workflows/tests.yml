@@ -27,7 +27,7 @@ jobs:
           php -r "file_exists('.env.test.local') || copy('.env.test', '.env.test.local');"
           touch .env.local && echo "APP_ENV=test" >> .env.local
           docker network create pontsun
-          mkdir -p vendor var node_modules public/build public/books public/covers public/media 
+          mkdir -p vendor var public/books public/covers public/media 
           chmod -R 777 .
 
       - name: Install Docker Compose
@@ -39,11 +39,11 @@ jobs:
       - name: Install Composer Dependencies
         run: docker compose exec biblioteca composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist --no-cache
 
-      - name: Install NPM Dependencies
-        run: docker compose exec biblioteca npm i
-
-      - name: Build npm
-        run: docker compose exec biblioteca npm run build
+      - name: Build assets
+        run: |
+          docker compose exec biblioteca bin/console importmap:install
+          docker compose exec biblioteca bin/console tailwind:build --minify
+          docker compose exec biblioteca bin/console asset-map:compile
 
       - name: Prepare Database
         run: |

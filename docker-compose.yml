@@ -5,7 +5,6 @@ services:
     command: ["/bin/sh", "-c" , "apache2-foreground" ]
     ports:
       - "48480:8080" # Web
-      - "48181:8181" # NPM
     depends_on:
       db:
         condition: service_started

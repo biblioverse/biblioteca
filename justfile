@@ -44,5 +44,5 @@ phpunit-xdebug *args="":
 phpstan *args="":
     composer test-phpstan -- {{args}}
 
-npm *args="":
-    npm -- {{args}}
+tailwind *args="":
+    php bin/console tailwind:build {{args}}

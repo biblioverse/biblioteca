@@ -6,7 +6,7 @@
 #
 # !! It will perform a hard reset on the file system. You will lost the file you edited locally (they will be updated to the latest release) !!
 #
-# Usage: ./upgrade.sh [origin/main|branch] [--with-migrations] [--with-npm] [--with-docker-build] [--with-composer] [--all]
+# Usage: ./upgrade.sh [origin/main|branch] [--with-migrations] [--with-assets] [--with-docker-build] [--with-composer] [--all]
 #
 set -e
 
@@ -18,7 +18,7 @@ BRANCH="main"
 REMOTE="origin"
 
 # Parse args
-FLAG_WITH_NPM=0
+FLAG_WITH_ASSETS=0
 FLAG_FAST=0
 FLAG_WITH_DOCKER_BUILD=0
 FLAG_WITH_MIGRATIONS=0
@@ -34,9 +34,9 @@ for arg in "$@"; do
       echo "Build docker" >&2
       FLAG_WITH_DOCKER_BUILD=1
       ;;
-    --with-npm)
-        echo "Build NPM" >&2
-        FLAG_WITH_NPM=1
+    --with-assets|--with-npm) # --with-npm: former name
+        echo "Build assets" >&2
+        FLAG_WITH_ASSETS=1
         ;;
     --with-migrations)
         echo "With migration" >&2
@@ -52,12 +52,12 @@ for arg in "$@"; do
         ;;
     --all)
         echo "Does all the build operations" >&2
-        echo "- npm" >&2
+        echo "- assets" >&2
         echo "- docker" >&2
         echo "- db migrations" >&2
         echo "- composer" >&2
         echo "- typesense" >&2
-        FLAG_WITH_NPM=1
+        FLAG_WITH_ASSETS=1
         FLAG_WITH_DOCKER_BUILD=1
         FLAG_WITH_MIGRATIONS=1
         FLAG_WITH_COMPOSER=1
@@ -116,9 +116,10 @@ if [ $FLAG_WITH_MIGRATIONS -eq 1 ]; then
 fi
 
 # Build frontend assets
-if [ $FLAG_WITH_NPM -eq 1 ]; then
-  docker compose run --rm biblioteca npm install
-  docker compose run --rm biblioteca npm run build
+if [ $FLAG_WITH_ASSETS -eq 1 ]; then
+  docker compose run --rm biblioteca bin/console importmap:install
+  docker compose run --rm biblioteca bin/console tailwind:build --minify
+  docker compose run --rm biblioteca bin/console asset-map:compile
 fi
 
 # restart the containers, clear cache, index data

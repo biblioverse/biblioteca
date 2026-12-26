@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { saveState } from '../search-state';
+import { saveState } from '../search-state.js';
 
 // Mirrors the results page state into the session storage, so the search palette picks it up.
 export default class extends Controller {

@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../schema.json
+asset_mapper:
+    # The paths to make available to the asset mapper.
+    paths:
+        - assets/
+    # Read by UX Icons, inlined in the pages
+    excluded_patterns:
+        - '*/assets/icons/*'
+    metadata_dir: '%kernel.project_dir%/var/assets'
+    # Tailwind v4 already needs browsers that support import maps: no polyfill, which would come from a CDN
+    importmap_polyfill: false
+    minimum_release_age: 604800
