@@ -58,6 +58,13 @@
       "groupName": "infrastructure"
     },
     {
+      "description": "The docs theme (Hextra 0.13.0) does not build with Hugo 0.173: remove once a newer Hextra supports it",
+      "matchDepNames": [
+        "hugo"
+      ],
+      "allowedVersions": "<0.173.0"
+    },
+    {
       "description": "Static analysis and code style. These gate `composer test`, so their updates regularly require source changes - isolated so a broken analyser cannot block every other update.",
       "matchManagers": [
         "composer"
