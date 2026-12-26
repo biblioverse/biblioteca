@@ -31,8 +31,10 @@ WORKDIR /var/www/html
 COPY --from=vendor /var/www/html/vendor /var/www/html/vendor
 
 # Only copy what is needed, improves cacheability
-COPY package.json package-lock.json webpack.config.js /var/www/html/
+COPY package.json package-lock.json webpack.config.js postcss.config.js /var/www/html/
 COPY assets/ /var/www/html/assets/
+# Tailwind reads the classes used in the templates
+COPY templates/ /var/www/html/templates/
 
 RUN npm install
 RUN npm run build
