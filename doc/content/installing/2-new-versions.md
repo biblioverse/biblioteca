@@ -49,6 +49,18 @@ docker-compose exec biblioteca bin/console cache:clear
 
 {{% /steps %}}
 
+## Before upgrading: backup and database version
+
+- **Back up your database.** The migrations of this version delete the pending suggestions, the AI settings and the age
+  categories (replaced by tags), and going back does not restore them.
+- Check `serverVersion` in your `DATABASE_URL`: it must match your MariaDB. Former examples said `mariadb-10.3.39`; with a
+  database created by a recent MariaDB, the migrations then stop with
+  `TableEditor::setOptions(): Argument #1 ($options) must be of type array, null given`. For MariaDB 10.11 or later, use:
+
+  ```env
+  DATABASE_URL="mysql://db:db@db:3306/db?serverVersion=10.11.0-MariaDB&charset=utf8"
+  ```
+
 ## Tags, explorers and reader access
 
 This version adds kinds and nesting to tags, the series, authors and tags explorers, and replaces the age categories

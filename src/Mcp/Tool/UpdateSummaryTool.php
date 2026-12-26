@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tool;
 
-use App\Entity\Book;
 use App\Entity\User;
 use App\Mcp\BookView;
+use App\Mcp\ReadableBooks;
 use App\Metadata\LanguagePolicy;
 use App\Metadata\Quality\SummaryInspector;
 use App\Metadata\Quality\SummaryIssue;
 use App\Metadata\Quality\TextCleaner;
-use App\Repository\BookRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
@@ -30,7 +29,7 @@ class UpdateSummaryTool
     ];
 
     public function __construct(
-        private readonly BookRepository $bookRepository,
+        private readonly ReadableBooks $readableBooks,
         private readonly EntityManagerInterface $entityManager,
         private readonly BookView $bookView,
         private readonly LanguagePolicy $languagePolicy,
@@ -50,10 +49,7 @@ class UpdateSummaryTool
         int $bookId,
         string $summary,
     ): array {
-        $book = $this->bookRepository->find($bookId);
-        if (!$book instanceof Book) {
-            throw new ToolCallException(sprintf('No book with id %d.', $bookId));
-        }
+        $book = $this->readableBooks->get($bookId);
         $user = $this->security->getUser();
         $language = $this->languagePolicy->forBook($book, $user instanceof User ? $user : null) ?? 'en';
 

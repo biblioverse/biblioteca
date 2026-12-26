@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tool;
 
-use App\Entity\Book;
 use App\Mcp\BookView;
-use App\Repository\BookRepository;
+use App\Mcp\ReadableBooks;
 use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
@@ -16,7 +15,7 @@ use Symfony\Component\Intl\Locales;
 class UpdateMetadataTool
 {
     public function __construct(
-        private readonly BookRepository $bookRepository,
+        private readonly ReadableBooks $readableBooks,
         private readonly EntityManagerInterface $entityManager,
         private readonly BookView $bookView,
     ) {
@@ -44,10 +43,7 @@ class UpdateMetadataTool
         #[Schema(description: 'Language the book is written in, as a two-letter ISO 639-1 code ("en", "fr", "de"); an empty string removes it')]
         ?string $language = null,
     ): array {
-        $book = $this->bookRepository->find($bookId);
-        if (!$book instanceof Book) {
-            throw new ToolCallException(sprintf('No book with id %d.', $bookId));
-        }
+        $book = $this->readableBooks->get($bookId);
         if ($title === null && $authors === null && $serie === null && $serieIndex === null && $language === null) {
             throw new ToolCallException('Nothing to change: give title, authors, serie, serieIndex or language.');
         }

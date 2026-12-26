@@ -322,6 +322,50 @@ class McpToolsTest extends KernelTestCase
         ($this->service(MergeTagsTool::class))(['a'], 'b', dryRun: true);
     }
 
+    public function testHiddenBooksAreNeitherReadNorChanged(): void
+    {
+        $user = $this->service(UserRepository::class)->findOneBy(['username' => UserFixture::CHILD_USERNAME]);
+        self::assertInstanceOf(User::class, $user);
+        // Tagged "Adults", which the child's allowed tags leave out
+        $hidden = $this->service(BookRepository::class)->findOneBy(['title' => 'Moby Dick']);
+        self::assertInstanceOf(Book::class, $hidden);
+        $id = (int) $hidden->getId();
+        $tags = $hidden->getTags();
+
+        $listed = ($this->service(ListBooksNeedingWorkTool::class))('missing_summary', 100);
+        self::assertIsArray($listed['books']);
+        self::assertContains($id, array_column($listed['books'], 'id'), 'An administrator sees every book');
+
+        $this->service(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'mcp', $user->getRoles()));
+        $calls = [
+            'get_book' => fn (): array => ($this->service(GetBookTool::class))($id),
+            'update_metadata' => fn (): array => ($this->service(UpdateMetadataTool::class))($id, title: 'Changed'),
+            'update_summary' => fn (): array => ($this->service(UpdateSummaryTool::class))($id, self::SUMMARY),
+            'update_tags' => fn (): array => ($this->service(UpdateTagsTool::class))($id, ['All Ages']),
+        ];
+        foreach ($calls as $tool => $call) {
+            try {
+                $call();
+                self::fail($tool.' reached a hidden book');
+            } catch (ToolCallException $e) {
+                self::assertSame(sprintf('No book with id %d.', $id), $e->getMessage());
+            }
+        }
+
+        $book = $this->service(BookRepository::class)->find($id);
+        self::assertInstanceOf(Book::class, $book);
+        self::assertSame('Moby Dick', $book->getTitle());
+        self::assertSame($tags, $book->getTags());
+
+        $listed = ($this->service(ListBooksNeedingWorkTool::class))('missing_summary', 100);
+        self::assertIsArray($listed['books']);
+        self::assertNotEmpty($listed['books']);
+        self::assertNotContains($id, array_column($listed['books'], 'id'));
+
+        // A book the child may see still works
+        self::assertSame('The Odyssey', ($this->service(GetBookTool::class))((int) $this->odyssey()->getId())['title']);
+    }
+
     /**
      * Value at a dotted path of a decoded answer.
      */

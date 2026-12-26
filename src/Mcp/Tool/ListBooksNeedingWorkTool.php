@@ -4,6 +4,7 @@ namespace App\Mcp\Tool;
 
 use App\Entity\Book;
 use App\Mcp\BookView;
+use App\Mcp\ReadableBooks;
 use App\Metadata\LanguagePolicy;
 use App\Metadata\Quality\SummaryInspector;
 use App\Metadata\Quality\SummaryIssue;
@@ -19,6 +20,7 @@ class ListBooksNeedingWorkTool
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly BookView $bookView,
+        private readonly ReadableBooks $readableBooks,
         private readonly LanguagePolicy $languagePolicy,
     ) {
     }
@@ -48,6 +50,7 @@ class ListBooksNeedingWorkTool
             $query = $this->entityManager->getRepository(Book::class)->createQueryBuilder('b')
                 ->where('b.id > :lastId')->setParameter('lastId', $lastId)
                 ->orderBy('b.id')->setMaxResults(self::BATCH_SIZE);
+            $this->readableBooks->restrict($query, 'b');
             // The database narrows the books down; reasons() has the last word
             match ($problem) {
                 'not_verified' => $query->andWhere('b.verified = false'),

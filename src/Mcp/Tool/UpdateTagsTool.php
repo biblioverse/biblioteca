@@ -4,6 +4,7 @@ namespace App\Mcp\Tool;
 
 use App\Entity\Book;
 use App\Mcp\BookView;
+use App\Mcp\ReadableBooks;
 use App\Metadata\Tags\TagCatalog;
 use App\Repository\BookRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -16,6 +17,7 @@ class UpdateTagsTool
     public const int MAX_TAGS = 8;
 
     public function __construct(
+        private readonly ReadableBooks $readableBooks,
         private readonly BookRepository $bookRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly BookView $bookView,
@@ -37,10 +39,7 @@ class UpdateTagsTool
         #[Schema(items: ['type' => 'string'], minItems: 1, maxItems: self::MAX_TAGS)]
         array $tags,
     ): array {
-        $book = $this->bookRepository->find($bookId);
-        if (!$book instanceof Book) {
-            throw new ToolCallException(sprintf('No book with id %d.', $bookId));
-        }
+        $book = $this->readableBooks->get($bookId);
 
         $tags = $this->normalize($book, array_values(array_filter($tags, is_string(...))));
         if ($tags === []) {

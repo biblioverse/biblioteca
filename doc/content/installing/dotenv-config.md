@@ -8,7 +8,7 @@ The following properties can be set in a `.env.local` file in the root of the pr
 ```dotenv
 APP_ENV=prod
 APP_SECRET=9653a6c476d291323d2db7417c13a814
-DATABASE_URL="mysql://db:db@db:3306/db?serverVersion=mariadb-10.3.39&charset=utf8"
+DATABASE_URL="mysql://db:db@db:3306/db?serverVersion=10.11.0-MariaDB&charset=utf8"
 MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0
 MAILER_DSN=native://default
 TYPESENSE_URL=http://typesense:8108
@@ -35,6 +35,7 @@ SMTP_MAX_FILE_SIZE=25
 - `TYPESENSE_EMBED_MODEL`: Embed model, default is the built-in `ts/all-MiniLM-L12-v2` model. You can use an OpenAi/Palm/Vertex model. Example: `openai/text-embedding-3-small`.
 - `TYPESENSE_EMBED_NUM_DIM`: Dimension of the embed model. `all-MiniLM-L12-v2` is 384, `text-embedding-3-small` is 1536. Read your model documentation to know the dimension.
 - `TYPESENSE_EMBED_DISTANCE_THRESHOLD`: Maximum cosine distance (0-2) for a book to be returned by the semantic part of the search. Defaults to `0.6`; lower is stricter.
+- `READER_CACHE_MAX_MB`: Maximum size of the cache of extracted comic pages (`var/reader/`), in megabytes. Defaults to `2048`.
 - `SUMMARY_LANGUAGE`: language summaries and tags must be written in (empty: each book's language), see [MCP](../../guides/administrator/mcp/).
 - `TYPESENSE_EMBED_KEY`: Authentication for the embed model. Default is `~`, but you can set a token if you use an external model.
 - `BOOK_FOLDER_NAMING_FORMAT`: The format to use to name the folders where the books are stored. You can use the following placeholders: `{authorFirst}`, `{author}`, `{title}`, `{serie}`.

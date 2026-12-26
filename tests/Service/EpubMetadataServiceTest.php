@@ -99,6 +99,20 @@ class EpubMetadataServiceTest extends TestCase
         $this->service->embedMetadata($book, '/path/to/nonexistent/file.epub');
     }
 
+    public function testEmptyFileIsKept(): void
+    {
+        $emptyPath = $this->tempDir.'/empty.epub';
+        touch($emptyPath);
+
+        try {
+            $this->service->embedMetadata(new Book(), $emptyPath);
+            self::fail('An empty file is not an EPUB');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString('is empty', $e->getMessage());
+        }
+        self::assertFileExists($emptyPath);
+    }
+
     public function testEmbedMetadataWithInvalidEpub(): void
     {
         // Create an invalid EPUB (just a text file)
