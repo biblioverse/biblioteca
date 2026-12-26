@@ -38,7 +38,10 @@ export default {
     // Exact position on this device (CFI), else the progress saved on the server (percent, from any device)
     const storageKey = `ebook-reader:cfi:${props.bookId}`
     const initialCfi = new URLSearchParams(window.location.search).get('cfi') ?? localStorage.getItem(storageKey)
-    let pendingFraction = initialCfi ? null : (parseFloat(props.percent) || null)
+    // Given to the reader as its first location: moving once the book is open is ignored, the reader is still displaying it
+    const savedFraction = parseFloat(props.percent)
+    const resuming = !initialCfi && savedFraction > 0 && savedFraction < 1
+    const initOption = resuming ? { lastLocation: { fraction: savedFraction } } : {}
 
     const flatToc = computed(() => {
       const items = []
@@ -85,6 +88,8 @@ export default {
 
     function onRendition(foliateView) {
       view = foliateView
+      // After the view's own listener, which calls onRelocate()
+      view.renderer.addEventListener('relocate', ({ detail }) => onMove(detail.reason))
       applySettings()
     }
 
@@ -92,17 +97,7 @@ export default {
       toc.value = items ?? []
     }
 
-    let saveTimeout
     function onRelocate(detail) {
-      // Resuming from the percent saved on the server, once the book is open
-      if (pendingFraction !== null && view) {
-        const target = pendingFraction
-        pendingFraction = null
-        if (target > 0 && target < 1) {
-          view.goToFraction(target)
-          return
-        }
-      }
       fraction.value = detail.fraction ?? 0
       chapter.value = (detail.tocItem?.label ?? '').trim()
       currentHref.value = detail.tocItem?.href ?? null
@@ -112,13 +107,26 @@ export default {
         address.searchParams.set('cfi', detail.cfi)
         history.replaceState(null, '', address)
       }
+    }
+
+    // Saves the progress when the reader moves, not when opening a saved position: the server rounds it to a page, saving it
+    // again could move it back
+    let saveTimeout
+    let opening = resuming || Boolean(initialCfi)
+    function onMove(reason) {
+      // Same position in a new layout (page displayed, window resized, text size)
+      if (reason === 'anchor') return
+      if (opening && reason === 'navigation') {
+        opening = false
+        return
+      }
       clearTimeout(saveTimeout)
       saveTimeout = setTimeout(() => {
         if (!props.progressionUrl) return
         fetch(props.progressionUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ percent: fraction.value, cfi: detail.cfi }),
+          body: JSON.stringify({ percent: fraction.value, cfi: view.lastLocation?.cfi }),
         }).catch(() => {})
       }, 600)
     }
@@ -141,7 +149,7 @@ export default {
     })
 
     return {
-      themes, settings, palette, reader, panel, toc, fraction, chapter, currentHref, initialCfi, flatToc,
+      themes, settings, palette, reader, panel, toc, fraction, chapter, currentHref, initialCfi, initOption, flatToc,
       setting, onRendition, onToc, onRelocate, next, previous, seek, goTo, toggle, closePanels,
     }
   },
@@ -166,7 +174,7 @@ export default {
       </header>
 
       <main class="relative min-h-0 flex-1">
-        <BookView ref="reader" class="absolute inset-0" :url="file" :location="initialCfi ?? undefined" :get-rendition="onRendition" :toc-changed="onToc" @update:location="onRelocate">
+        <BookView ref="reader" class="absolute inset-0" :url="file" :location="initialCfi ?? undefined" :init-option="initOption" :get-rendition="onRendition" :toc-changed="onToc" @update:location="onRelocate">
           <template #loadingView>
             <div class="flex h-full items-center justify-center gap-2 text-sm opacity-60">
               <span class="inline-block size-4 animate-spin rounded-full border-2 border-current border-e-transparent"></span>{{ labels.loading }}
