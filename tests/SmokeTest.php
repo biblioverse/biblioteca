@@ -46,6 +46,7 @@ class SmokeTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/books/'.$book->getId().'/'.$book->getSlug().'/read');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-controller="ebook-reader"][data-ebook-reader-file-value$=".epub"]');
 
         $client->loginUser($childUser);
 

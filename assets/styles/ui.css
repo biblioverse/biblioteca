@@ -14,7 +14,6 @@
 @source "../../templates";
 @source "../controllers";
 @source "../error-report.js";
-@source "../ReadEbook.js";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -191,8 +190,6 @@
 .ts-dropdown .highlight { @apply rounded-sm bg-primary/15 text-foreground; }
 .ts-wrapper .ts-control, .ts-wrapper.single .ts-control { border-radius: calc(var(--radius) * 0.8); }
 .ts-wrapper.focus .ts-control, .ts-wrapper .ts-control:focus { box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }
-
-/* EPUB reader (assets/ReadEbook.vue) */
 
 @layer base {
     * {

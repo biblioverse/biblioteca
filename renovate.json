@@ -96,7 +96,6 @@
       ],
       "matchPackageNames": [
         "friendsofphp/php-cs-fixer",
-        "nikic/php-parser",
         "phpstan/**",
         "phpunit/**",
         "rector/**",

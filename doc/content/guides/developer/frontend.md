@@ -52,6 +52,9 @@ docker compose exec biblioteca bin/console importmap:require <package>
 
 This adds the package to `importmap.php`, which you commit, and downloads it to `assets/vendor/`, which you do not.
 
+The ebook reader uses [foliate-js](https://github.com/johnfactotum/foliate-js), which its author does not publish on npm:
+`assets/foliate-js/` is a copy of the files it needs. Its `README.md` explains how to update them.
+
 ## Production
 
 The Docker image contains the compiled assets. To build them yourself:
