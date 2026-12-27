@@ -56,7 +56,8 @@ volumes:
 ```
 
 - Don't forget to replace the database password and the typesense.
-- Change the folders with the path you want to use to store the books on your machine.
+- Change the folders with the path you want to use to store the books on your machine. To keep books in several folders or in
+  an S3 bucket, see [Libraries and S3 storage](../../guides/administrator/libraries/).
 
 ### Create a `.env.local` file
 

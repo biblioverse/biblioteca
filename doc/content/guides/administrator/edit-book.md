@@ -15,6 +15,8 @@ Administrators find a **Librarian** panel on each book page:
   the values you choose.
 - **Change cover** uploads another cover.
 
+With several [libraries](../libraries/), **Paths** shows the library of the book and moves it to another one.
+
 ![Editing a book](/images/screenshots/book-edit.webp)
 
 ## Many books at once

@@ -31,9 +31,12 @@ The books of a folder that is not mounted, or of a bucket that does not answer, 
 Will scan the folders and buckets of all the [libraries](../libraries/) and add all books to the database. If a book already
 exists, it will be updated. `--library="Comics"` scans one library.
 
+Without `--library`, the books of the consume folder are added too, to the default library. `--consume` only adds these, and `--library` then
+tells where to put them. `--book-path=<file>` adds one file.
+
 ## `books:move`
 Moves the books of a [library](../libraries/) to another one: `books:move "Books" "Comics" --extension=cbz`. Only shows them
-unless you add `--force`. `--serie="…"` limits it to a series.
+unless you add `--force`. `--extension` and `--serie` limit it to some formats or series, and can be repeated.
 
 ## `cache:clear`
 Clears the cache

@@ -11,8 +11,8 @@ theme: light, dark, or following your system.
 ![Your profile](/images/screenshots/profile.webp)
 
 In the profile settings, you can also:
-- Configure [Kobo device sync](./sync-kobo)
-- Set up [e-reader email addresses](./send-to-ereader) for sending books via email
-- Manage [OPDS access](./opds)
+- Configure [Kobo device sync](../sync-kobo/)
+- Set up [e-reader email addresses](../send-to-ereader/) for sending books via email
+- Manage [OPDS access](../opds/)
 
 In the MCP tab, you can create tokens to connect an AI client, see [MCP](../../administrator/mcp/).

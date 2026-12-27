@@ -10,4 +10,4 @@ and files.
 {{< /callout >}}
 
 On every book page, on the bottom of the page, there is a button to delete the book.
-This will remove the book from the database **and the filesystem**.
+This will remove the book from the database **and the filesystem**, or the bucket of its [library](../libraries/).
