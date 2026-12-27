@@ -6,6 +6,7 @@ use App\Entity\Book;
 use App\Entity\BookInteraction;
 use App\Entity\User;
 use App\Enum\ReadStatus;
+use App\Service\BookFiles\PdfDocument;
 use App\Service\BookFiles\SafeEbook;
 use Doctrine\ORM\EntityManagerInterface;
 use Kiwilan\Ebook\Ebook;
@@ -104,6 +105,12 @@ class BookProgressionService
         // Read from the file
         try {
             $file = $this->fileSystemManager->getBookFile($book);
+            if (PdfDocument::supports($file)) {
+                $count = PdfDocument::open($file)->pageCount();
+                $book->setPageNumber($count);
+
+                return $count;
+            }
             $ebook = SafeEbook::read($file->getRealPath());
             if ($ebook instanceof Ebook) {
                 $count = $ebook->getPagesCount();

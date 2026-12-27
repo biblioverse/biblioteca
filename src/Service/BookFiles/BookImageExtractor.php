@@ -28,19 +28,6 @@ final readonly class BookImageExtractor
         };
     }
 
-    /**
-     * The number of pages of a PDF, without rendering them.
-     */
-    public function pdfPageCount(\SplFileInfo $bookFile): int
-    {
-        $document = new \Imagick();
-        $document->pingImage((string) $bookFile->getRealPath());
-        $count = $document->getNumberImages();
-        $document->clear();
-
-        return $count;
-    }
-
     private function epubCover(\SplFileInfo $bookFile): ?ExtractedImage
     {
         $ebook = SafeEbook::read((string) $bookFile->getRealPath());
@@ -69,23 +56,19 @@ final readonly class BookImageExtractor
     }
 
     /**
-     * A page of a PDF as a JPEG image (page from 0).
+     * A page of a PDF as a JPEG image fitting in this size (page from 0).
      */
-    public function pdfPage(\SplFileInfo $bookFile, int $page, int $width, int $height, bool $bestFit = false): ?ExtractedImage
+    public function pdfPage(\SplFileInfo $bookFile, int $page, int $maxWidth, int $maxHeight): ?ExtractedImage
     {
+        $path = $this->temporaryPath('jpg');
         try {
-            $image = new \Imagick($bookFile->getRealPath().'['.$page.']');
-        } catch (\Exception $e) {
+            PdfDocument::open($bookFile)->renderPage($page, $maxWidth, $maxHeight, $path);
+        } catch (\RuntimeException $e) {
+            (new Filesystem())->remove($path);
             $this->logger->error('Could not read the PDF', ['book' => $bookFile->getPathname(), 'exception' => $e->getMessage()]);
 
             return null;
         }
-        $image->setImageColorspace(\Imagick::COLORSPACE_RGB); // prevent image colors from inverting
-        $image->setImageFormat('jpeg');
-        $image->thumbnailImage($width, $height, $bestFit);
-        $path = $this->temporaryPath('jpg');
-        $image->writeImage($path);
-        $image->clear();
 
         return new ExtractedImage($path, 'jpg');
     }

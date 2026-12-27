@@ -6,6 +6,7 @@ use App\Entity\Book;
 use App\Exception\BookExtractionException;
 use App\Metadata\Quality\TextCleaner;
 use App\Repository\BookRepository;
+use App\Service\BookFiles\PdfDocument;
 use App\Service\BookFiles\SafeEbook;
 use Doctrine\ORM\EntityManagerInterface;
 use Kiwilan\Ebook\Ebook;
@@ -122,6 +123,10 @@ class BookManager
      */
     public function extractEbookMetadata(\SplFileInfo $file): array
     {
+        if (PdfDocument::supports($file)) {
+            return $this->extractPdfMetadata($file);
+        }
+
         try {
             if (!SafeEbook::isValid($file->getRealPath())) {
                 throw new BookExtractionException('Invalid eBook', $file->getRealPath());
@@ -147,6 +152,35 @@ class BookManager
             'serie' => $ebook->getSeries(), // ?string => `calibre:series` in EPUB, `series` in CBA
             'serie_index' => $ebook->getVolume(), // ?int => `calibre:series_index` in EPUB, `number` in CBA
             'cover' => $ebook->getCover(), //  ?EbookCover => cover of book
+        ];
+    }
+
+    /**
+     * @return MetadataType
+     *
+     * @throws BookExtractionException
+     */
+    private function extractPdfMetadata(\SplFileInfo $file): array
+    {
+        try {
+            $info = PdfDocument::open($file)->info();
+        } catch (\RuntimeException $e) {
+            throw new BookExtractionException('Could not read the PDF', $file->getPathname(), $e);
+        }
+        $authors = array_map(static fn (string $name): BookAuthor => new BookAuthor(name: $name), PdfDocument::authors($info));
+
+        return [
+            'title' => $info['Title'] ?? $file->getBasename('.'.$file->getExtension()),
+            'authors' => $authors,
+            'main_author' => $authors[0] ?? null,
+            'description' => $info['Subject'] ?? null,
+            'publisher' => $info['Creator'] ?? null,
+            'publish_date' => null,
+            'language' => null,
+            'tags' => PdfDocument::keywords($info),
+            'serie' => null,
+            'serie_index' => null,
+            'cover' => null,
         ];
     }
 
