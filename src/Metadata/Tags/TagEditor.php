@@ -9,6 +9,7 @@ use App\Entity\Tag;
 use App\Entity\TagKind;
 use Biblioverse\TypesenseBundle\Client\ClientInterface;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -18,6 +19,9 @@ class TagEditor
 {
     private const int BATCH_SIZE = 250;
 
+    /** Cache key set when the kinds' rules changed: every book must be re-indexed (see reindexAll()) */
+    private const string REINDEX_NEEDED = 'tags.reindex_needed';
+
     /** @var array<string, string>|null tags to re-index at the end of deferred(), by key */
     private ?array $pending = null;
 
@@ -26,7 +30,49 @@ class TagEditor
         private readonly TagCatalog $catalog,
         private readonly ClientInterface $client,
         private readonly LoggerInterface $logger,
+        private readonly CacheItemPoolInterface $cache,
     ) {
+    }
+
+    /**
+     * A new kind, after the others.
+     *
+     * @throws \InvalidArgumentException when the name is empty or a kind already has it
+     */
+    public function createKind(string $name, bool $required = false, bool $single = false, bool $leafOnly = false): TagKind
+    {
+        $kind = (new TagKind($name, $required, $single))->setLeafOnly($leafOnly);
+        if ($kind->getName() === '') {
+            throw new \InvalidArgumentException('A kind needs a name');
+        }
+        $kinds = $this->catalog->kinds();
+        foreach ($kinds as $existing) {
+            if (mb_strtolower($existing['name']) === mb_strtolower($kind->getName())) {
+                throw new \InvalidArgumentException(sprintf('The kind "%s" already exists', $existing['name']));
+            }
+        }
+        $kind->setPosition(count($kinds));
+        $this->entityManager->persist($kind);
+        $this->entityManager->flush();
+        $this->catalog->reset();
+        if ($required || $single || $leafOnly) {
+            $this->markReindexNeeded();
+        }
+
+        return $kind;
+    }
+
+    /**
+     * The kinds' rules changed: the search marks of every book are out of date until reindexAll() went through them.
+     */
+    public function markReindexNeeded(): void
+    {
+        $this->cache->save($this->cache->getItem(self::REINDEX_NEEDED)->set(true));
+    }
+
+    public function isReindexNeeded(): bool
+    {
+        return $this->cache->getItem(self::REINDEX_NEEDED)->isHit();
     }
 
     /**
@@ -230,6 +276,9 @@ class TagEditor
         $rows = $this->bookTags($after, $limit);
         $this->updateIndex($rows);
         $last = $rows === [] ? null : $rows[array_key_last($rows)]['id'];
+        if (count($rows) < $limit) {
+            $this->cache->deleteItem(self::REINDEX_NEEDED);
+        }
 
         return ['done' => count($rows), 'last' => count($rows) < $limit ? null : $last];
     }

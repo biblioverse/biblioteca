@@ -14,7 +14,6 @@ use App\Metadata\Tags\TagExplorer;
 use App\Metadata\Tags\TagUsage;
 use App\Repository\BookRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,8 +31,6 @@ class TagController extends AbstractController
     public const int PER_PAGE = 50;
     private const int SAMPLE_BOOKS = 12;
     public const int REINDEX_BATCH = 1000;
-    /** Set when the kinds' rules changed: the "missing" and "several" search marks of every book are outdated */
-    private const string REINDEX_NEEDED = 'tags.reindex_needed';
 
     public function __construct(
         private readonly TagCatalog $catalog,
@@ -43,7 +40,6 @@ class TagController extends AbstractController
         private readonly BookRepository $bookRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly TranslatorInterface $translator,
-        private readonly CacheItemPoolInterface $cache,
         private readonly BookListMerger $merger,
     ) {
     }
@@ -92,7 +88,7 @@ class TagController extends AbstractController
             'selectedKind' => $selectedKind,
             'selectedTag' => $tag,
             'parents' => $this->parentChoices($kinds),
-            'reindexNeeded' => $this->cache->getItem(self::REINDEX_NEEDED)->isHit(),
+            'reindexNeeded' => $this->editor->isReindexNeeded(),
         ];
 
         return $this->render('tag/index.html.twig', $parameters + match ($view) {
@@ -214,18 +210,18 @@ class TagController extends AbstractController
             }
             $kind->setRequired($required)->setSingle($single)->setLeafOnly($leafOnly)->setPosition($position++);
         }
-        $new = trim($request->getPayload()->getString('newKindName'));
-        if ($new !== '') {
-            $required = $request->getPayload()->getBoolean('newKindRequired');
-            $single = $request->getPayload()->getBoolean('newKindSingle');
-            $leafOnly = $request->getPayload()->getBoolean('newKindLeafOnly');
-            $this->entityManager->persist((new TagKind($new, $required, $single, $position))->setLeafOnly($leafOnly));
-            $rulesChanged = $rulesChanged || $required || $single || $leafOnly;
-        }
         $this->entityManager->flush();
         $this->catalog->reset();
         if ($rulesChanged) {
-            $this->cache->save($this->cache->getItem(self::REINDEX_NEEDED)->set(true));
+            $this->editor->markReindexNeeded();
+        }
+        $new = trim($request->getPayload()->getString('newKindName'));
+        if ($new !== '') {
+            try {
+                $this->editor->createKind($new, $request->getPayload()->getBoolean('newKindRequired'), $request->getPayload()->getBoolean('newKindSingle'), $request->getPayload()->getBoolean('newKindLeafOnly'));
+            } catch (\InvalidArgumentException $e) {
+                $this->addFlash('danger', $e->getMessage());
+            }
         }
         $this->addFlash('success', $this->translator->trans('tags.kinds-saved'));
 
@@ -240,9 +236,6 @@ class TagController extends AbstractController
     {
         $this->checkToken($request);
         $batch = $this->editor->reindexAll($request->getPayload()->getInt('after'), self::REINDEX_BATCH);
-        if ($batch['last'] === null) {
-            $this->cache->deleteItem(self::REINDEX_NEEDED);
-        }
 
         return new JsonResponse(['done' => $batch['done'], 'next' => $batch['last']]);
     }
