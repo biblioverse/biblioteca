@@ -26,12 +26,15 @@ Edit `UserType.php` and `ProfileType.php`:
 ```php
 ->add('language', ChoiceType::class, [
     'choices' => [
-        'English' => 'en',
-        'French' => 'fr',
-        'name' => 'iso_code',
+        'profile.form.language.english' => 'en',
+        'profile.form.language.french' => 'fr',
+        'profile.form.language.name' => 'iso_code',
     ],
 ])
 ```
+
+The labels are translation keys, starting with `user.form.language.` in `UserType.php`. Add yours to the `messages`
+files.
 
 ### Create translation files
 
@@ -45,6 +48,10 @@ Create new files for each category in the translations folder:
     {{< filetree/file name="KnpPaginatorBundle.iso_code.yaml" >}}
     {{< filetree/file name="messages+intl-icu.en.yaml" >}}
     {{< filetree/file name="messages+intl-icu.iso_code.yaml" >}}
+    {{< filetree/file name="security.en.yaml" >}}
+    {{< filetree/file name="security.iso_code.yaml" >}}
+    {{< filetree/file name="validators.en.yaml" >}}
+    {{< filetree/file name="validators.iso_code.yaml" >}}
   {{< /filetree/folder >}}
 {{< /filetree/container >}}
 

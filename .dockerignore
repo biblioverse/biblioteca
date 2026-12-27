@@ -40,12 +40,14 @@ public/tmp
 /public/media/cache/
 ###< liip/imagine-bundle ###
 
-###> symfony/webpack-encore-bundle ###
+# Left by the former Webpack Encore build in existing checkouts
 /node_modules/
 /public/build/
-npm-debug.log
-yarn-error.log
-###< symfony/webpack-encore-bundle ###
+
+###> symfony/asset-mapper ###
+/public/assets/
+/assets/vendor/
+###< symfony/asset-mapper ###
 
 ###> friendsofphp/php-cs-fixer ###
 /.php-cs-fixer.php

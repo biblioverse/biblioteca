@@ -4,7 +4,7 @@ weight: 3
 ---
 
 {{< callout type="info" >}}
-As a developer, you can use the script `./update.sh` to update the application. If you have local changes in the application code, they will be overwritten by the latest release. 
+As a developer, you can use the script `./upgrade.sh` to update the application: `./upgrade.sh --all` also rebuilds the image and the assets, installs the dependencies, migrates the database and re-indexes the books. If you have local changes in the application code, they will be overwritten by the latest release.
 {{< /callout >}}
 
 {{% steps %}}
@@ -60,6 +60,12 @@ docker-compose exec biblioteca bin/console cache:clear
   ```env
   DATABASE_URL="mysql://db:db@db:3306/db?serverVersion=10.11.0-MariaDB&charset=utf8"
   ```
+
+## Running from the source code: no more Node
+
+The Docker image needs no change. If you run Biblioteca from a clone of the repository, the assets are no longer built
+with npm: use `./upgrade.sh --with-assets` (formerly `--with-npm`), or the commands of
+[Frontend assets](../../guides/developer/frontend/). You can delete `node_modules/` and `public/build/`.
 
 ## Tags, explorers and reader access
 

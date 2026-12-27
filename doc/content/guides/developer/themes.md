@@ -2,72 +2,67 @@
 title: Themes
 ---
 
-Biblioteca is configured to be easily themeable.
+Biblioteca has a light and a dark theme. In their profile, users choose **Default**, which follows their system, or
+**Dark**.
 
-By default all the template in the `templates` directory are used unless the same template exists in the theme's directory.
+## Changing the colors
+
+The colors are CSS variables in `assets/styles/ui.css`: `:root` holds the light theme and `.dark` the dark one. For
+example, `--primary` is the color of the main buttons and links.
+
+Rebuild the stylesheet after a change (see [Frontend assets](../frontend/)):
+
+```bash
+docker compose exec biblioteca bin/console tailwind:build
+```
 
 ## Creating a new theme
 
 {{% steps %}}
 
-### Add your theme in the user form
+### Add your theme to the profile form
 
-Edit `src/Form/ProfileType.php`:
-
-{{< filetree/container >}}
-  {{< filetree/folder name="src" >}}
-    {{< filetree/folder name="Form" >}}
-      {{< filetree/file name="ProfileType.php" >}}
-    {{< /filetree/folder >}}
-  {{< /filetree/folder >}}
-{{< /filetree/container >}}
+In `src/Form/ProfileType.php`:
 
 ```php
 ->add('theme', ChoiceType::class, [
-    'label' => 'Theme',
     'choices' => [
-        'Default' => 'default',
-        'Dark' => 'dark',
-        'Cool Theme' => 'cool',
+        'profile.form.theme.default' => 'default',
+        'profile.form.theme.dark' => 'dark',
+        'profile.form.theme.cool' => 'cool',
     ],
 ])
 ```
 
-### Override templates
+Add the `profile.form.theme.cool` label to the `messages+intl-icu.*.yaml` files in `translations/`.
 
-You can overwrite all the original templates by adding a file with the same structure under your theme directory:
+### Set its class on the page
 
-In `templates/themes/<your theme>/[original_folder]/[original_template_name]` you can rewrite the template with your theme markup
+In `templates/ui/bare.html.twig`, which every page uses, put the name of the theme on the `<html>` tag:
 
-Every time a template is called, it will first check if the template exists in the theme's folder or fall back to the original one
+```twig
+<html lang="{{ app.locale }}" class="{{ theme in ['dark', 'cool'] ? theme }}">
+```
 
-{{< filetree/container >}}
-  {{< filetree/folder name="templates" >}}
-    {{< filetree/folder name="shelf" >}}
-      {{< filetree/file name="index.html.twig" >}}
-    {{< /filetree/folder >}}
-    {{< filetree/folder name="themes" >}}
-      {{< filetree/folder name="cool" >}}
-        {{< filetree/folder name="shelf" >}}
-          {{< filetree/file name="index.html.twig" >}}
-        {{< /filetree/folder >}}
-      {{< /filetree/folder >}}
-    {{< /filetree/folder >}}
-  {{< /filetree/folder >}}
-{{< /filetree/container >}}
+A few lines below, exclude it from the script that follows the system's theme:
 
-### Update CSS assets
+```twig
+{% if theme not in ['dark', 'cool'] %}
+```
 
-{{< filetree/container >}}
-  {{< filetree/folder name="assets" >}}
-    {{< filetree/folder name="styles" >}}
-      {{< filetree/file name="global.css" >}}
-    {{< /filetree/folder >}}
-  {{< /filetree/folder >}}
-{{< /filetree/container >}}
+### Define its colors
+
+In `assets/styles/ui.css`, add a block after `.dark`. The variables you leave out keep their light theme value:
+
+```css
+.cool {
+    --background: oklch(0.98 0.01 230);
+    --primary: oklch(0.55 0.15 240);
+}
+```
 
 ### Test the theme
 
-Don't forget to change your theme in the user settings to test it.
+Rebuild the stylesheet, then choose your theme in your profile.
 
 {{% /steps %}}

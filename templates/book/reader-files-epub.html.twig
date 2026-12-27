@@ -1,16 +1,8 @@
-{# EPUB reader: assets/ReadEbook.vue (foliate-js through vue-book-reader) #}
+{# EPUB reader: assets/ReadEbook.js (foliate-js through vue-book-reader) #}
 {% extends 'ui/bare.html.twig' %}
 
 {% block title %}{{ book.displayTitle }}{% endblock %}
-{% block javascripts %}
-    {{ encore_entry_script_tags('read-ebook') }}
-    {{ parent() }}
-{% endblock %}
-
-{% block stylesheets %}
-    {{ parent() }}
-    {{ encore_entry_link_tags('read-ebook') }}
-{% endblock %}
+{% block importmap %}{{ importmap(['ui', 'read-ebook']) }}{% endblock %}
 
 {% block content %}
     {% set labels = {

@@ -3,8 +3,8 @@
  * Only pages extending templates/ui/base.html.twig load this file.
  */
 @import "tailwindcss" source(none);
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import "../vendor/tw-animate-css/dist/tw-animate.css";
+@import "../vendor/shadcn/dist/tailwind.css";
 
 /* Legacy search palette (its controller renders this markup), themed with the variables below */
 @import "./components/searchPalette.css" layer(components);
@@ -14,7 +14,7 @@
 @source "../../templates";
 @source "../controllers";
 @source "../error-report.js";
-@source "../ReadEbook.vue";
+@source "../ReadEbook.js";
 
 @custom-variant dark (&:is(.dark *));
 

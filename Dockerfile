@@ -1,5 +1,3 @@
-ARG NODE_VERSION=26
-
 FROM ghcr.io/biblioverse/biblioteca-docker:3.1.1 AS base
 WORKDIR /var/www/html
 
@@ -13,31 +11,25 @@ RUN mkdir -p /var/run/ && chown -R www-data:www-data /var/run && chmod -R 777 /v
 RUN mkdir -p /home/.composer && chown -R www-data:www-data /home/.composer
 USER www-data
 
-# We install the dependencies in a separate layer as the frontend image also needs them
-FROM base AS vendor
+# The vendor and assets stages only produce files that are the same on every platform: they run on the platform of the
+# builder, not emulated on the target's
+FROM --platform=$BUILDPLATFORM ghcr.io/biblioverse/biblioteca-docker:3.1.1 AS vendor
+WORKDIR /var/www/html
 USER root
 
-# Copying the full context is not great for caching
-# But composer install executes symfony commands that need the full context
 COPY composer.json composer.lock /var/www/html/
 
 RUN composer install --no-interaction --no-progress --no-dev --no-scripts --optimize-autoloader
 
-FROM node:${NODE_VERSION} AS frontend
+FROM vendor AS assets
 
-WORKDIR /var/www/html
+COPY . /var/www/html/
 
-# Needed for some symfony specific modules
-COPY --from=vendor /var/www/html/vendor /var/www/html/vendor
-
-# Only copy what is needed, improves cacheability
-COPY package.json package-lock.json webpack.config.js postcss.config.js /var/www/html/
-COPY assets/ /var/www/html/assets/
-# Tailwind reads the classes used in the templates
-COPY templates/ /var/www/html/templates/
-
-RUN npm install
-RUN npm run build
+# var/tailwind keeps the Tailwind binary between local builds
+RUN --mount=type=cache,target=/var/www/html/var/tailwind \
+    php bin/console importmap:install \
+ && php bin/console tailwind:build --minify \
+ && php bin/console asset-map:compile
 
 FROM base AS prod
 USER root
@@ -45,7 +37,9 @@ USER root
 COPY --chown=www-data:www-data . /var/www/html/
 
 COPY --chown=www-data:www-data --from=vendor /var/www/html/vendor /var/www/html/vendor
-COPY --chown=www-data:www-data --from=frontend /var/www/html/public/build /var/www/html/public/build
+COPY --chown=www-data:www-data --from=assets /var/www/html/assets/vendor /var/www/html/assets/vendor
+COPY --chown=www-data:www-data --from=assets /var/www/html/public/assets /var/www/html/public/assets
+COPY --chown=www-data:www-data --from=assets /var/www/html/var/assets /var/www/html/var/assets
 
 USER www-data
 

@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { responseError, showError } from '../error-report.js';
-import { escapeHtml, loadRecents, loadState, saveRecent, saveState, toSearchParams } from '../search-state';
+import { escapeHtml, loadRecents, loadState, saveRecent, saveState, toSearchParams } from '../search-state.js';
 
 const FACET_CHIPS_PER_FIELD = 3;
 const FACET_CHIPS_MAX = 12;
