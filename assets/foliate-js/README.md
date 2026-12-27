@@ -12,4 +12,7 @@ modified copy.
 Only the files needed for EPUB and MOBI are here, unchanged except `view.js`. What would import the missing files is
 removed from it: the other formats (PDF, CBZ, FB2, directories) in `makeBook()`, `search()` and `initTTS()`.
 
+Books may contain scripts, and foliate-js cannot sandbox them: the page needs a Content-Security-Policy that blocks them
+(set in `BookController::read()`). Do not use these files on a page without it.
+
 To update, copy the same files from a newer commit, remove the same parts of `view.js` and change the commit above.

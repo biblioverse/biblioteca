@@ -2,6 +2,7 @@
  # Page without the app shell (login, errors, reader). Blocks: title, importmap, content.
  # The importmap function may be called only once per page: pages with their own entry override the block with
  # importmap(['ui', 'my-entry']).
+ # Pages with a Content-Security-Policy (ebook reader) give its nonce in cspNonce, for the inline scripts.
  #}
 {%- set theme = app.user ? app.user.theme : null -%}
 <!doctype html>
@@ -13,11 +14,11 @@
     <title>{{ block('title')|striptags|trim }} - Biblioteca</title>
     {% if theme != 'dark' %}
         {# "default" theme: follow the system #}
-        <script>
+        <script{% if cspNonce is defined %} nonce="{{ cspNonce }}"{% endif %}>
             if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
         </script>
     {% endif %}
-    {% block importmap %}{{ importmap('ui') }}{% endblock %}
+    {% block importmap %}{{ importmap('ui', cspNonce is defined ? {nonce: cspNonce} : {}) }}{% endblock %}
 </head>
 <body class="min-h-svh {% block body_class %}{% endblock %}" data-error-labels="{{ {title: 'error.error-happened'|trans, reference: 'error.reference'|trans}|json_encode }}">
     {% block content %}{% endblock %}

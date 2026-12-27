@@ -162,7 +162,9 @@ class BookController extends AbstractController
                     return $this->updateProgression($request, $book, $user);
                 }
 
-                return $this->render('book/reader-files-epub.html.twig', [
+                $cspNonce = base64_encode(random_bytes(16));
+                $response = $this->render('book/reader-files-epub.html.twig', [
+                    'cspNonce' => $cspNonce,
                     'book' => $book,
                     'next' => $this->nextInSerie($book, $user),
                     'percent' => $this->bookProgressionService->getProgression($book, $user),
@@ -172,6 +174,12 @@ class BookController extends AbstractController
                         'slug' => $book->getSlug(),
                     ]),
                 ]);
+                // foliate-js displays the book in an iframe that has the origin and the policy of this page: without
+                // the policy, scripts in the book would run as the user. 'strict-dynamic' lets the scripts of the page
+                // import the others (the import map loads the stylesheets with data: URLs, never allow those directly)
+                $response->headers->set('Content-Security-Policy', sprintf("script-src 'nonce-%s' 'strict-dynamic'; object-src 'none'; base-uri 'self'", $cspNonce));
+
+                return $response;
             case 'pdf':
             case 'cbr':
             case 'cbz':
