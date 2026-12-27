@@ -1,42 +1,134 @@
-{# EPUB reader: assets/ReadEbook.js (foliate-js through vue-book-reader) #}
+{# EPUB and MOBI reader: the ebook-reader controller displays the book with foliate-js (assets/foliate-js) #}
 {% extends 'ui/bare.html.twig' %}
 
 {% block title %}{{ book.displayTitle }}{% endblock %}
-{% block importmap %}{{ importmap(['ui', 'read-ebook']) }}{% endblock %}
 
 {% block content %}
-    {% set labels = {
-        back: 'reader.back'|trans,
-        contents: 'reader.contents'|trans,
-        settings: 'reader.settings'|trans,
-        loading: 'book.loading-book'|trans,
-        error: 'reader.error'|trans,
-        download: 'book.download'|trans,
-        previous: 'reader.previous'|trans,
-        next: 'reader.next'|trans,
-        progress: 'reader.progress'|trans,
-        readNext: next ? 'reader.read-next'|trans({title: next.displayTitle}) : '',
-        textSize: 'reader.text-size'|trans,
-        spacing: 'reader.spacing'|trans,
-        font: 'reader.font'|trans,
-        fonts: {book: 'reader.fonts.book'|trans, serif: 'reader.fonts.serif'|trans, sans: 'reader.fonts.sans'|trans},
-        theme: 'reader.theme'|trans,
-        themes: {auto: 'reader.themes.auto'|trans, light: 'reader.themes.light'|trans, sepia: 'reader.themes.sepia'|trans, dark: 'reader.themes.dark'|trans},
-        width: 'reader.width'|trans,
-        widths: {narrow: 'reader.widths.narrow'|trans, wide: 'reader.widths.wide'|trans},
-    } %}
-    <div id="vue-book-reader"
-         data-progression-url="{{ app.request.pathInfo }}"
-         data-percent="{{ percent ?? '' }}"
-         data-file="{{ file }}"
-         data-back-url="{{ backUrl }}"
-         data-title="{{ book.displayTitle }}"
-         data-subtitle="{{ book.authors|join(', ') }}{% if book.serie and not book.hasVolumeOnlyTitle %} · {{ book.serie }}{% if book.serieIndex %} #{{ book.serieIndex }}{% endif %}{% endif %}"
-         data-book-id="{{ book.id }}"
-         data-next-url="{{ next ? path('app_book_read', {book: next.id, slug: next.slug}) : '' }}"
-         data-labels="{{ labels|json_encode }}">
-        <a href="{{ file }}" class="flex min-h-svh items-center justify-center gap-2 text-sm text-muted-foreground">
-            <span class="inline-block size-4 animate-spin rounded-full border-2 border-current border-e-transparent"></span>{{ "book.loading-book"|trans }}
-        </a>
+    {% set optionClass = 'h-7 rounded px-2 text-xs aria-pressed:bg-black/10 aria-pressed:font-semibold' %}
+    {% set groupClass = 'flex rounded-md border border-(--reader-border) p-0.5' %}
+    {# The controller sets the --reader-* colors from the theme chosen in the display settings #}
+    <div class="fixed inset-0 flex flex-col bg-(--reader-bg) text-(--reader-fg) transition-colors"
+         style="--reader-bg: var(--background); --reader-fg: var(--foreground); --reader-border: var(--border)"
+         data-controller="ebook-reader"
+         data-ebook-reader-file-value="{{ file }}"
+         data-ebook-reader-percent-value="{{ percent ?? 0 }}"
+         data-ebook-reader-book-value="{{ book.id }}"
+         data-ebook-reader-progress-url-value="{{ path('app_book_read', {book: book.id, slug: book.slug}) }}"
+         data-action="keydown@window->ebook-reader#key">
+
+        <header class="z-20 flex h-14 shrink-0 items-center gap-2 border-b border-(--reader-border) px-2 sm:px-3">
+            <a href="{{ backUrl }}" class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-black/5 dark:hover:bg-white/10" title="{{ 'reader.back'|trans }}">
+                <twig:ux:icon name="lucide:arrow-left" class="size-4 shrink-0" />
+                <span class="flex min-w-0 flex-col leading-tight">
+                    <span class="truncate text-sm font-medium">{{ book.displayTitle }}</span>
+                    <span class="truncate text-xs opacity-60">{{ book.authors|join(', ') }}{% if book.serie and not book.hasVolumeOnlyTitle %} · {{ book.serie }}{% if book.serieIndex %} #{{ book.serieIndex }}{% endif %}{% endif %}</span>
+                </span>
+            </a>
+            <div class="ms-auto flex shrink-0 items-center gap-1">
+                <button type="button" class="inline-flex size-9 items-center justify-center rounded-md hover:bg-black/5 aria-expanded:bg-black/10" title="{{ 'reader.contents'|trans }}" aria-label="{{ 'reader.contents'|trans }}" aria-expanded="false"
+                        data-ebook-reader-target="panelButton" data-action="ebook-reader#togglePanel" data-ebook-reader-panel-param="toc" data-reader-toc-button>
+                    <twig:ux:icon name="lucide:list" class="size-4" />
+                </button>
+                <button type="button" class="inline-flex h-9 items-center justify-center rounded-md px-2.5 text-sm font-semibold hover:bg-black/5 aria-expanded:bg-black/10" title="{{ 'reader.settings'|trans }}" aria-label="{{ 'reader.settings'|trans }}" aria-expanded="false"
+                        data-ebook-reader-target="panelButton" data-action="ebook-reader#togglePanel" data-ebook-reader-panel-param="settings" data-reader-settings-button>
+                    Aa
+                </button>
+            </div>
+        </header>
+
+        <main class="relative min-h-0 flex-1">
+            {# The space around the book: the arrows are in it #}
+            <div data-ebook-reader-target="view" class="absolute inset-x-[50px] top-[50px] bottom-5 *:block *:h-full"></div>
+            <div data-ebook-reader-target="loading" class="absolute inset-0 flex items-center justify-center gap-2 text-sm opacity-60">
+                <span class="inline-block size-4 animate-spin rounded-full border-2 border-current border-e-transparent"></span>{{ 'book.loading-book'|trans }}
+            </div>
+            <div data-ebook-reader-target="error" hidden class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm" data-reader-error>
+                <p>{{ 'reader.error'|trans }}</p>
+                <a href="{{ file }}" class="underline">{{ 'book.download'|trans }}</a>
+            </div>
+            <button type="button" class="absolute inset-y-0 start-0 z-10 hidden w-14 items-center justify-center opacity-30 transition-opacity hover:opacity-80 md:flex" aria-label="{{ 'reader.previous'|trans }}" data-action="ebook-reader#previous">
+                <twig:ux:icon name="lucide:chevron-left" class="size-6" />
+            </button>
+            <button type="button" class="absolute inset-y-0 end-0 z-10 hidden w-14 items-center justify-center opacity-30 transition-opacity hover:opacity-80 md:flex" aria-label="{{ 'reader.next'|trans }}" data-action="ebook-reader#next">
+                <twig:ux:icon name="lucide:chevron-right" class="size-6" />
+            </button>
+
+            {# Table of contents #}
+            <aside hidden data-ebook-reader-target="panel" data-panel="toc" class="absolute inset-y-0 start-0 z-30 flex w-80 max-w-[85vw] flex-col border-e border-(--reader-border) bg-(--reader-bg) shadow-xl" data-reader-toc>
+                <p class="px-4 pt-4 pb-2 text-xs font-medium uppercase tracking-wide opacity-60">{{ 'reader.contents'|trans }}</p>
+                <nav data-ebook-reader-target="toc" class="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+                    <p data-ebook-reader-target="tocEmpty" class="px-2 text-sm opacity-60">—</p>
+                    <template data-ebook-reader-target="tocItem">
+                        <button type="button" class="block w-full truncate rounded-md py-1.5 pe-2 text-start text-sm hover:bg-black/5 aria-[current=true]:font-semibold" data-action="ebook-reader#goTo"></button>
+                    </template>
+                </nav>
+            </aside>
+
+            {# Display settings #}
+            <div hidden data-ebook-reader-target="panel" data-panel="settings" class="absolute end-2 top-2 z-30 w-72 rounded-xl border border-(--reader-border) bg-(--reader-bg) p-4 shadow-xl" data-reader-settings>
+                <div class="flex flex-col gap-4 text-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="opacity-70">{{ 'reader.text-size'|trans }}</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" class="size-8 rounded-md border border-(--reader-border) text-xs" data-action="ebook-reader#resize" data-ebook-reader-step-param="-10" data-reader-smaller>A−</button>
+                            <span data-ebook-reader-target="size" class="w-12 text-center tabular-nums"></span>
+                            <button type="button" class="size-8 rounded-md border border-(--reader-border) text-base" data-action="ebook-reader#resize" data-ebook-reader-step-param="10" data-reader-bigger>A+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="opacity-70">{{ 'reader.spacing'|trans }}</span>
+                        <div class="{{ groupClass }}">
+                            {% for value in ['1.3', '1.6', '1.9'] %}
+                                <button type="button" class="{{ optionClass }}" data-ebook-reader-target="setting" data-action="ebook-reader#set" data-ebook-reader-name-param="lineHeight" data-ebook-reader-value-param="{{ value }}">{{ value }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="opacity-70">{{ 'reader.font'|trans }}</span>
+                        <div class="{{ groupClass }}">
+                            {% for font, family in {book: 'inherit', serif: 'Georgia, serif', sans: 'system-ui, sans-serif'} %}
+                                <button type="button" class="{{ optionClass }}" style="font-family: {{ family }}" data-ebook-reader-target="setting" data-action="ebook-reader#set" data-ebook-reader-name-param="font" data-ebook-reader-value-param="{{ font }}">{{ ('reader.fonts.' ~ font)|trans }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="opacity-70">{{ 'reader.theme'|trans }}</span>
+                        <div class="flex gap-1.5">
+                            {% for theme, style in {
+                                auto: 'background: linear-gradient(135deg, #fff 50%, #1c1b1a 50%); color: #888',
+                                light: 'background: #ffffff; color: #1c1b1a',
+                                sepia: 'background: #f4ecd8; color: #4b3a2a',
+                                dark: 'background: #141312; color: #e6e1da',
+                            } %}
+                                <button type="button" title="{{ ('reader.themes.' ~ theme)|trans }}" aria-label="{{ ('reader.themes.' ~ theme)|trans }}" class="size-8 rounded-full border-2 border-(--reader-border) text-[10px] font-semibold aria-pressed:border-primary" style="{{ style }}"
+                                        data-ebook-reader-target="setting" data-action="ebook-reader#set" data-ebook-reader-name-param="theme" data-ebook-reader-value-param="{{ theme }}" data-reader-theme="{{ theme }}">{{ theme == 'auto' ? 'A' }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="opacity-70">{{ 'reader.width'|trans }}</span>
+                        <div class="{{ groupClass }}">
+                            {% for width in ['narrow', 'wide'] %}
+                                <button type="button" class="{{ optionClass }}" data-ebook-reader-target="setting" data-action="ebook-reader#set" data-ebook-reader-name-param="width" data-ebook-reader-value-param="{{ width }}">{{ ('reader.widths.' ~ width)|trans }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div hidden data-ebook-reader-target="backdrop" class="absolute inset-0 z-20" data-action="click->ebook-reader#closePanels"></div>
+        </main>
+
+        <footer class="z-20 flex h-12 shrink-0 items-center gap-3 border-t border-(--reader-border) px-3 text-xs sm:px-4">
+            <span data-ebook-reader-target="chapter" class="hidden min-w-0 max-w-[30%] truncate opacity-70 sm:block" data-reader-chapter></span>
+            <input type="range" min="0" max="1000" value="{{ ((percent ?? 0) * 1000)|round }}" class="h-1 min-w-0 flex-1 cursor-pointer accent-[var(--primary)]" aria-label="{{ 'reader.progress'|trans }}"
+                   data-ebook-reader-target="slider" data-action="change->ebook-reader#seek">
+            <span data-ebook-reader-target="percent" class="shrink-0 tabular-nums opacity-70" data-reader-percent></span>
+            {% if next %}
+                <a hidden data-ebook-reader-target="next" href="{{ path('app_book_read', {book: next.id, slug: next.slug}) }}" class="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-2 py-1 font-medium text-primary-foreground" data-reader-next>
+                    {{ 'reader.read-next'|trans({title: next.displayTitle}) }}
+                    <twig:ux:icon name="lucide:chevron-right" class="size-3.5" />
+                </a>
+            {% endif %}
+        </footer>
     </div>
 {% endblock %}

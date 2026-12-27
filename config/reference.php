@@ -37,7 +37,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * @psalm-type ArgumentsType = list<mixed>|array<string, mixed>
  * @psalm-type CallType = array<string, ArgumentsType>|array{0:string, 1?:ArgumentsType, 2?:bool}|array{method:string, arguments?:ArgumentsType, returns_clone?:bool}
  * @psalm-type TagsType = list<string|array<string, array<string, mixed>>> // arrays inside the list must have only one element, with the tag name as the key
- * @psalm-type CallbackType = string|array{0:string|ReferenceConfigurator,1:string}|\Closure|ReferenceConfigurator|ExpressionConfigurator
+ * @psalm-type CallbackType = string|array{0:string|ReferenceConfigurator,1:string}|\Closure|ReferenceConfigurator
  * @psalm-type DeprecationType = array{package: string, version: string, message?: string}
  * @psalm-type DefaultsType = array{
  *     public?: bool,
@@ -556,18 +556,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         encrypt_for_sender?: bool|Param, // Also encrypt for the sender, when a public key is available for its address, so that the sender can read the messages it sent. // Default: false
  *     },
  * }
- * @psalm-type NotifierConfig = bool|array{
- *     enabled?: bool|Param, // Resolved at compile time // Default: true
- *     message_bus?: scalar|Param|null, // The message bus to use. Defaults to the default bus if the Messenger component is installed. // Resolved at compile time // Default: null
- *     chatter_transports?: array<scalar|Param|null>,
- *     texter_transports?: array<scalar|Param|null>,
- *     notification_on_failed_messages?: bool|Param, // Resolved at compile time // Default: false
- *     channel_policy?: array<Param|string|list<scalar|Param|null>>,
- *     admin_recipients?: list<array{ // Default: []
- *         email?: scalar|Param|null,
- *         phone?: scalar|Param|null, // Default: ""
- *     }>,
- * }
  * @psalm-type FrameworkConfig = array{
  *     secret?: scalar|Param|null, // A secret that must not change. The options that sign data default to it and take a list of secrets to rotate theirs.
  *     http_method_override?: bool|Param, // Set true to enable support for the '_method' request parameter to determine the intended HTTP method on POST requests. // Resolved at compile time // Default: false
@@ -658,7 +646,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     scheduler?: mixed,
  *     http_client?: HttpClientConfig,
  *     mailer?: MailerConfig,
- *     notifier?: NotifierConfig,
+ *     notifier?: mixed,
  *     rate_limiter?: mixed,
  *     uid?: UidConfig,
  *     html_sanitizer?: mixed,
@@ -1912,29 +1900,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     ...<string, mixed>
  * }
- * @psalm-type KnpPaginatorConfig = array{
- *     default_options?: array{
- *         sort_field_name?: scalar|Param|null, // Default: "sort"
- *         sort_direction_name?: scalar|Param|null, // Default: "direction"
- *         filter_field_name?: scalar|Param|null, // Default: "filterField"
- *         filter_value_name?: scalar|Param|null, // Default: "filterValue"
- *         page_name?: scalar|Param|null, // Default: "page"
- *         distinct?: bool|Param, // Default: true
- *         wrap_queries?: bool|Param, // Default: false
- *         page_out_of_range?: scalar|Param|null, // Default: "ignore"
- *         default_limit?: scalar|Param|null, // Default: 10
- *     },
- *     template?: array{
- *         pagination?: scalar|Param|null, // Default: "@KnpPaginator/Pagination/sliding.html.twig"
- *         rel_links?: scalar|Param|null, // Default: "@KnpPaginator/Pagination/rel_links.html.twig"
- *         filtration?: scalar|Param|null, // Default: "@KnpPaginator/Pagination/filtration.html.twig"
- *         sortable?: scalar|Param|null, // Default: "@KnpPaginator/Pagination/sortable_link.html.twig"
- *     },
- *     page_range?: scalar|Param|null, // Default: 5
- *     page_limit?: scalar|Param|null, // Default: null
- *     convert_exception?: bool|Param, // Default: false
- *     remove_first_page_param?: bool|Param, // Default: false
- * }
  * @psalm-type KnpMenuConfig = array{
  *     providers?: array{
  *         builder_alias?: bool|Param, // Default: true
@@ -2177,7 +2142,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     asset_mapper?: AssetMapperConfig,
  *     http_client?: HttpClientConfig,
  *     mailer?: MailerConfig,
- *     notifier?: NotifierConfig,
  *     framework?: FrameworkConfig,
  *     doctrine?: DoctrineConfig,
  *     doctrine_migrations?: DoctrineMigrationsConfig,
@@ -2186,7 +2150,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     security?: SecurityConfig,
  *     monolog?: MonologConfig,
  *     liip_imagine?: LiipImagineConfig,
- *     knp_paginator?: KnpPaginatorConfig,
  *     knp_menu?: KnpMenuConfig,
  *     twig_component?: TwigComponentConfig,
  *     live_component?: LiveComponentConfig,
@@ -2194,7 +2157,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     biblioverse_typesense?: BiblioverseTypesenseConfig,
  *     mcp?: McpConfig,
  *     ux_icons?: UxIconsConfig,
- *     ux_toolkit?: UxToolkitConfig,
  *     tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *     symfonycasts_tailwind?: SymfonycastsTailwindConfig,
  *     "when@dev"?: array{
@@ -2216,7 +2178,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         asset_mapper?: AssetMapperConfig,
  *         http_client?: HttpClientConfig,
  *         mailer?: MailerConfig,
- *         notifier?: NotifierConfig,
  *         framework?: FrameworkConfig,
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
@@ -2228,7 +2189,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         monolog?: MonologConfig,
  *         maker?: MakerConfig,
  *         liip_imagine?: LiipImagineConfig,
- *         knp_paginator?: KnpPaginatorConfig,
  *         knp_menu?: KnpMenuConfig,
  *         twig_component?: TwigComponentConfig,
  *         live_component?: LiveComponentConfig,
@@ -2259,7 +2219,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         asset_mapper?: AssetMapperConfig,
  *         http_client?: HttpClientConfig,
  *         mailer?: MailerConfig,
- *         notifier?: NotifierConfig,
  *         framework?: FrameworkConfig,
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
@@ -2268,7 +2227,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         security?: SecurityConfig,
  *         monolog?: MonologConfig,
  *         liip_imagine?: LiipImagineConfig,
- *         knp_paginator?: KnpPaginatorConfig,
  *         knp_menu?: KnpMenuConfig,
  *         twig_component?: TwigComponentConfig,
  *         live_component?: LiveComponentConfig,
@@ -2276,7 +2234,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         biblioverse_typesense?: BiblioverseTypesenseConfig,
  *         mcp?: McpConfig,
  *         ux_icons?: UxIconsConfig,
- *         ux_toolkit?: UxToolkitConfig,
  *         tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *         symfonycasts_tailwind?: SymfonycastsTailwindConfig,
  *     },
@@ -2299,7 +2256,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         asset_mapper?: AssetMapperConfig,
  *         http_client?: HttpClientConfig,
  *         mailer?: MailerConfig,
- *         notifier?: NotifierConfig,
  *         framework?: FrameworkConfig,
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
@@ -2309,7 +2265,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         security?: SecurityConfig,
  *         monolog?: MonologConfig,
  *         liip_imagine?: LiipImagineConfig,
- *         knp_paginator?: KnpPaginatorConfig,
  *         knp_menu?: KnpMenuConfig,
  *         twig_component?: TwigComponentConfig,
  *         live_component?: LiveComponentConfig,
@@ -2317,7 +2272,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         biblioverse_typesense?: BiblioverseTypesenseConfig,
  *         mcp?: McpConfig,
  *         ux_icons?: UxIconsConfig,
- *         ux_toolkit?: UxToolkitConfig,
  *         tales_from_a_dev_twig_extra_tailwind?: TalesFromADevTwigExtraTailwindConfig,
  *         symfonycasts_tailwind?: SymfonycastsTailwindConfig,
  *     },

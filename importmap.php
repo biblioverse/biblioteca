@@ -26,7 +26,6 @@
 return [
     'ui' => ['path' => './assets/ui.js', 'entrypoint' => true],
     'login' => ['path' => './assets/login.js', 'entrypoint' => true],
-    'read-ebook' => ['path' => './assets/read-ebook.js', 'entrypoint' => true],
     '@hotwired/stimulus' => ['version' => '3.2.2'],
     '@orchidjs/sifter' => ['version' => '1.2.0'],
     '@orchidjs/unicode-variants' => ['version' => '1.2.2'],
@@ -38,8 +37,5 @@ return [
     'tom-select/dist/css/tom-select.bootstrap4.css' => ['version' => '2.7.0', 'type' => 'css'],
     'tom-select/dist/css/tom-select.bootstrap5.css' => ['version' => '2.7.0', 'type' => 'css'],
     'tom-select/dist/css/tom-select.default.css' => ['version' => '2.7.0', 'type' => 'css'],
-    'tom-select/dist/css/tom-select.default.min.css' => ['version' => '2.7.0', 'type' => 'css'],
     'tw-animate-css/dist/tw-animate.css' => ['version' => '1.5.0', 'type' => 'css'],
-    'vue' => ['version' => '3.5.48', 'package_specifier' => 'vue/dist/vue.esm-browser.prod.js', 'esm' => false],
-    'vue-book-reader' => ['version' => '1.3.6', 'package_specifier' => 'vue-book-reader/dist/vue-book-reader.es.js', 'esm' => false],
 ];

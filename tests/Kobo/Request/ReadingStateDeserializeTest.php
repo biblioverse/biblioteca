@@ -7,8 +7,8 @@ namespace App\Tests\Kobo\Request;
 use App\Kobo\Request\Bookmark;
 use App\Kobo\Request\ReadingStates;
 use App\Kobo\Request\ReadingStateStatusInfo;
-use JMS\Serializer\SerializerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Serializer\SerializerInterface;
 
 class ReadingStateDeserializeTest extends KernelTestCase
 {
@@ -27,7 +27,6 @@ class ReadingStateDeserializeTest extends KernelTestCase
         /** @var SerializerInterface $serializer */
         $serializer = static::getContainer()->get('serializer');
 
-        /** @var ReadingStates|mixed $result */
         $result = $serializer->deserialize($json, ReadingStates::class, 'json');
         self::assertInstanceOf(ReadingStates::class, $result, 'Result is not a ReadingStates');
         // @phpstan-ignore-next-line

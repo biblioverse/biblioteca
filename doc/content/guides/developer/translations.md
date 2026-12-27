@@ -44,8 +44,6 @@ Create new files for each category in the translations folder:
   {{< filetree/folder name="translations" >}}
     {{< filetree/file name="AutocompleteBundle.en.yaml" >}}
     {{< filetree/file name="AutocompleteBundle.iso_code.yaml" >}}
-    {{< filetree/file name="KnpPaginatorBundle.en.yaml" >}}
-    {{< filetree/file name="KnpPaginatorBundle.iso_code.yaml" >}}
     {{< filetree/file name="messages+intl-icu.en.yaml" >}}
     {{< filetree/file name="messages+intl-icu.iso_code.yaml" >}}
     {{< filetree/file name="security.en.yaml" >}}
