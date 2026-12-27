@@ -65,6 +65,6 @@ save.
 
 ## With an AI client
 
-The [MCP](../mcp/) tools `list_tag_kinds` and `organize_tags`, and the `organize_tags` prompt, let an AI client sort
-your existing tags for you: it proposes a kind and a parent for each tag. The `tag_books` prompt tags books following
+The [MCP](../mcp/) tools `list_tag_kinds`, `create_tag_kind` and `organize_tags`, and the `organize_tags` prompt, let an
+AI client sort your existing tags for you: it proposes a kind and a parent for each tag. The `tag_books` prompt tags books following
 the kinds and their rules.

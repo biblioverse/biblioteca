@@ -7,7 +7,9 @@ use App\DataFixtures\UserFixture;
 use App\Entity\AuthorAlias;
 use App\Entity\Book;
 use App\Entity\Tag;
+use App\Entity\TagKind;
 use App\Entity\User;
+use App\Mcp\Tool\CreateTagKindTool;
 use App\Mcp\Tool\GetBookTool;
 use App\Mcp\Tool\ListAuthorsTool;
 use App\Mcp\Tool\ListBooksNeedingWorkTool;
@@ -26,6 +28,7 @@ use App\Mcp\Tool\UpdateSummaryTool;
 use App\Mcp\Tool\UpdateTagsTool;
 use App\Metadata\Authors\AuthorAliases;
 use App\Metadata\Tags\TagCatalog;
+use App\Metadata\Tags\TagEditor;
 use App\Repository\BookRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -69,7 +72,13 @@ class McpToolsTest extends KernelTestCase
         $em->createQueryBuilder()->update(Tag::class, 't')->set('t.parent', 'NULL')->where('t.nameKey NOT IN (:fixtures)')->setParameter('fixtures', TagFixture::NAME_KEYS)->getQuery()->execute();
         // The fixtures' tags stay
         $em->createQueryBuilder()->delete(Tag::class, 't')->where('t.nameKey NOT IN (:fixtures)')->setParameter('fixtures', TagFixture::NAME_KEYS)->getQuery()->execute();
+        $em->createQueryBuilder()->delete(TagKind::class, 'k')->where('k.name LIKE :name')->setParameter('name', 'Test %')->getQuery()->execute();
         $this->service(TagCatalog::class)->reset();
+        // The tags page of the next tests must not ask for a reindex
+        $editor = $this->service(TagEditor::class);
+        if ($editor->isReindexNeeded()) {
+            $editor->reindexAll(0, PHP_INT_MAX);
+        }
         parent::tearDown();
     }
 
@@ -111,6 +120,7 @@ class McpToolsTest extends KernelTestCase
         $book = ($this->service(GetBookTool::class))((int) $this->odyssey()->getId());
         self::assertSame('en', $book['write_in_language']);
         self::assertSame(['Homer'], $book['authors']);
+        self::assertSame($this->odyssey()->getBookFilename(), $book['path'], 'A book at the root of the library has no folder in its path');
         self::assertIsString(self::at($book, 'book_file.opening_text'));
 
         $this->expectException(ToolCallException::class);
@@ -184,6 +194,40 @@ class McpToolsTest extends KernelTestCase
         self::assertIsArray($work['books']);
         self::assertContains($id, array_column($work['books'], 'id'));
         self::assertSame([], ($this->service(UpdateTagsTool::class))($id, ['Zz Cosy Mystery'])['tag_issues']);
+    }
+
+    public function testCreateTagKind(): void
+    {
+        $editor = $this->service(TagEditor::class);
+        $editor->reindexAll(0, PHP_INT_MAX);
+        self::assertFalse($editor->isReindexNeeded());
+
+        $result = ($this->service(CreateTagKindTool::class))('  Test   Format ', single: true);
+        self::assertSame(['kind' => 'Test Format', 'required' => false, 'single' => true, 'subtags_only' => false], $result);
+        self::assertContains(['kind' => 'Test Format', 'required' => false, 'single' => true, 'subtags_only' => false, 'tags' => 0], ($this->service(ListTagKindsTool::class))());
+        self::assertTrue($editor->isReindexNeeded(), 'A rule on the new kind changes the search marks of the books');
+
+        $organized = ($this->service(OrganizeTagsTool::class))([['tag' => 'Zz Manga', 'kind' => 'test format']]);
+        self::assertSame([['tag' => 'Zz Manga', 'kind' => 'Test Format', 'parent' => null]], $organized['organized']);
+
+        foreach (['test format' => 'already exists', 'genre' => 'already exists', ' ' => 'needs a name'] as $name => $reason) {
+            try {
+                ($this->service(CreateTagKindTool::class))($name);
+                self::fail(sprintf('The kind "%s" should be refused', $name));
+            } catch (ToolCallException $e) {
+                self::assertStringContainsString($reason, $e->getMessage());
+            }
+        }
+    }
+
+    public function testCreateTagKindIsForAdministrators(): void
+    {
+        $user = $this->service(UserRepository::class)->findOneBy(['username' => UserFixture::USER_USERNAME]);
+        self::assertInstanceOf(User::class, $user);
+        $this->service(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'mcp', ['ROLE_USER']));
+
+        $this->expectException(ToolCallException::class);
+        ($this->service(CreateTagKindTool::class))('Test Refused');
     }
 
     public function testUpdateTagsAndMetadata(): void

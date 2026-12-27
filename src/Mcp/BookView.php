@@ -28,6 +28,8 @@ class BookView
             'serie_index' => $book->getSerieIndex(),
             'tags' => array_values($book->getTags() ?? []),
             'language' => $book->getLanguage(),
+            // Where the file is in the library: its folders often tell the series or the language that the metadata lacks
+            'path' => ltrim(rtrim($book->getBookPath(), '/').'/'.$book->getBookFilename(), '/'),
             'url' => $this->urlGenerator->generate('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()], UrlGeneratorInterface::ABSOLUTE_URL),
         ];
     }

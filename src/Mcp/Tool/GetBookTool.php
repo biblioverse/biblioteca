@@ -32,7 +32,7 @@ class GetBookTool
      */
     #[McpTool(
         name: 'get_book',
-        description: 'Everything known about a book: its metadata, the problems of its current summary, the language summaries and tags must be written in, and what its file says ("book_file": the publisher description, subjects, ISBN and the opening text). Write summaries and tags from the book file; when it says too little, search the web for this exact book (use the ISBN) if you can, otherwise skip the book.',
+        description: 'Everything known about a book: its metadata, where its file is in the library ("path": the folders often name the series), the problems of its current summary, the language summaries and tags must be written in, and what its file says ("book_file": the publisher description, subjects, ISBN and the opening text). Write summaries and tags from the book file; when it says too little, search the web for this exact book (use the ISBN) if you can, otherwise skip the book.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function __invoke(
