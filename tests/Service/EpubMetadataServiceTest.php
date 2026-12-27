@@ -94,7 +94,7 @@ class EpubMetadataServiceTest extends TestCase
         $book->setTitle('Test Book');
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Original EPUB file not found');
+        $this->expectExceptionMessageIsOrContains('Original EPUB file not found');
 
         $this->service->embedMetadata($book, '/path/to/nonexistent/file.epub');
     }
@@ -123,7 +123,7 @@ class EpubMetadataServiceTest extends TestCase
         $book->setTitle('Test Book');
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Could not open EPUB file');
+        $this->expectExceptionMessageIsOrContains('Could not open EPUB file');
 
         $this->service->embedMetadata($book, $invalidEpubPath);
     }

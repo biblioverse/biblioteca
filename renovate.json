@@ -90,6 +90,13 @@
       "allowedVersions": "<0.173.0"
     },
     {
+      "description": "Stay on the MariaDB LTS (12.3, supported until June 2029): the releases in between are only supported for a few months. Raise this at the next LTS",
+      "matchDepNames": [
+        "mariadb"
+      ],
+      "allowedVersions": "<12.4"
+    },
+    {
       "description": "Static analysis and code style. These gate `composer test`, so their updates regularly require source changes - isolated so a broken analyser cannot block every other update.",
       "matchManagers": [
         "composer"
