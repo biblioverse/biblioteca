@@ -20,6 +20,8 @@ final readonly class ReaderPages
 {
     private const array MIME_TYPES = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp'];
 
+    private const string PDF_VERSION = 'v2';
+
     public function __construct(
         private BookFileSystemManagerInterface $fileSystemManager,
         private BookImageExtractor $imageExtractor,
@@ -40,7 +42,7 @@ final readonly class ReaderPages
             $item->expiresAfter(30 * 24 * 3600);
             $file = $this->fileSystemManager->getBookFile($book);
             if ($book->getExtension() === 'pdf') {
-                return array_map(static fn (int $i): array => ['entry' => (string) $i, 'extension' => 'jpg'], range(0, max(0, $this->imageExtractor->pdfPageCount($file) - 1)));
+                return array_map(static fn (int $i): array => ['entry' => (string) $i, 'extension' => 'jpg'], range(0, PdfDocument::open($file)->pageCount() - 1));
             }
             $archive = ComicArchive::open($file);
 
@@ -79,7 +81,7 @@ final readonly class ReaderPages
         $filesystem = new Filesystem();
         $temporary = $path.'.'.bin2hex(random_bytes(4)).'.part';
         if ($book->getExtension() === 'pdf') {
-            $image = $this->imageExtractor->pdfPage($file, (int) $entry, 1600, 1600, true);
+            $image = $this->imageExtractor->pdfPage($file, (int) $entry, 1600, 1600);
             if (!$image instanceof ExtractedImage) {
                 return false;
             }
@@ -98,11 +100,12 @@ final readonly class ReaderPages
     }
 
     /**
-     * One folder per book version: a replaced file gets new pages.
+     * One folder per book version: a replaced file gets new pages. PDF pages have a version of their own, to change when
+     * they are rendered differently.
      */
     private function key(Book $book): string
     {
-        return $book->getId().'-'.substr(md5($book->getChecksum()), 0, 8);
+        return $book->getId().'-'.substr(md5($book->getChecksum()), 0, 8).($book->getExtension() === 'pdf' ? '-'.self::PDF_VERSION : '');
     }
 
     /**

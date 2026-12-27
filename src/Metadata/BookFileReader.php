@@ -4,6 +4,7 @@ namespace App\Metadata;
 
 use App\Entity\Book;
 use App\Metadata\Quality\TextCleaner;
+use App\Service\BookFiles\PdfDocument;
 use App\Service\BookFiles\SafeEbook;
 use App\Service\BookFileSystemManagerInterface;
 use Kiwilan\Ebook\Ebook;
@@ -41,7 +42,11 @@ class BookFileReader
         if (!$this->fileSystemManager->fileExist($book)) {
             return $info;
         }
-        $ebook = SafeEbook::read($this->fileSystemManager->getBookFile($book)->getRealPath());
+        $file = $this->fileSystemManager->getBookFile($book);
+        if (PdfDocument::supports($file)) {
+            return $this->readPdf($file, $info);
+        }
+        $ebook = SafeEbook::read($file->getRealPath());
         if (!$ebook instanceof Ebook) {
             return $info;
         }
@@ -60,6 +65,25 @@ class BookFileReader
         if ($epub instanceof EpubModule) {
             $info['opening_text'] = $this->openingText($epub);
         }
+
+        return $info;
+    }
+
+    /**
+     * @param BookFileInfo $info
+     *
+     * @return BookFileInfo
+     */
+    private function readPdf(\SplFileInfo $file, array $info): array
+    {
+        try {
+            $pdf = PdfDocument::open($file)->info();
+        } catch (\RuntimeException) {
+            return $info;
+        }
+        $description = TextCleaner::clean($pdf['Subject'] ?? '');
+        $info['description'] = $description === '' ? null : $description;
+        $info['subjects'] = PdfDocument::keywords($pdf);
 
         return $info;
     }

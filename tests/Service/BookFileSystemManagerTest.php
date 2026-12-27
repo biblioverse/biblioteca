@@ -166,6 +166,9 @@ class BookFileSystemManagerTest extends KernelTestCase
 
         self::assertSame('jpg', $book->getImageExtension());
         self::assertTrue($manager->coverExist($book));
+        // The pages are 20 by 30: the cover keeps their proportions
+        $cover = new \Imagick((string) $manager->getCoverFilename($book));
+        self::assertEqualsWithDelta(2 / 3, $cover->getImageWidth() / $cover->getImageHeight(), 0.01);
     }
 
     private function manager(): BookFileSystemManager
