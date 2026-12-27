@@ -143,13 +143,10 @@ class KoboStoreProxy
 
         $psrRequest = $this->convertRequest($request, $upstreamUrl);
 
-        $accessToken = $this->tokenExtractor->extractAccessToken($request) ?? 'unknown';
-
         $client = $this->getClient($request);
 
         return $client->sendAsync($psrRequest, [
             'base_uri' => $upstreamUrl,
-            'handler' => $this->koboProxyLoggerFactory->createStack($accessToken),
             'http_errors' => false,
             'connect_timeout' => 5,
             'stream' => $streamAllowed,

@@ -114,7 +114,7 @@ class EreaderEmailServiceTest extends TestCase
         file_put_contents($largeFile, $largeContent);
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('File size exceeds maximum allowed size of 25 MB');
+        $this->expectExceptionMessageIsOrContains('File size exceeds maximum allowed size of 25 MB');
 
         try {
             $this->service->sendBook($book, $ereaderEmail, $largeFile);
@@ -132,7 +132,7 @@ class EreaderEmailServiceTest extends TestCase
         $ereaderEmail = $this->createEreaderEmail();
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('File size exceeds maximum allowed size');
+        $this->expectExceptionMessageIsOrContains('File size exceeds maximum allowed size');
 
         $this->service->sendBook($book, $ereaderEmail, '/path/to/nonexistent/file.epub');
     }

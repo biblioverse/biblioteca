@@ -352,7 +352,7 @@ class McpToolsTest extends KernelTestCase
         $user = $this->service(UserRepository::class)->findOneBy(['username' => UserFixture::CHILD_USERNAME]);
         self::assertInstanceOf(User::class, $user);
         $this->service(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'mcp', $user->getRoles()));
-        $this->expectExceptionMessage('Only an administrator');
+        $this->expectExceptionMessageIsOrContains('Only an administrator');
         ($this->service(SetVerifiedTool::class))([$id], false);
     }
 
@@ -362,7 +362,7 @@ class McpToolsTest extends KernelTestCase
         self::assertInstanceOf(User::class, $user);
         $this->service(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'mcp', $user->getRoles()));
 
-        $this->expectExceptionMessage('Only an administrator');
+        $this->expectExceptionMessageIsOrContains('Only an administrator');
         ($this->service(MergeTagsTool::class))(['a'], 'b', dryRun: true);
     }
 
