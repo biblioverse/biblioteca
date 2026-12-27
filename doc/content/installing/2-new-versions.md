@@ -67,6 +67,23 @@ The Docker image needs no change. If you run Biblioteca from a clone of the repo
 with npm: use `./upgrade.sh --with-assets` (formerly `--with-npm`), or the commands of
 [Frontend assets](../../guides/developer/frontend/). You can delete `node_modules/` and `public/build/`.
 
+## Libraries and S3 storage
+
+This version adds [libraries](../../guides/administrator/libraries/): several folders or S3 buckets, each with its own
+naming formats. After `doctrine:migrations:migrate`, your books are in a library named *Books* (`public/books`) and nothing
+moves.
+
+- Re-index once with `biblioverse:typesense:populate`: until then, the search does not offer the libraries, and users limited to
+  some libraries find nothing in the search.
+- Book files are now only sent by the application, which checks who may see them. The Docker image is configured for it.
+  With **another web server than Apache**, refuse the files in `public/books` yourself, but not the pages under `/books/`.
+  With nginx:
+
+  ```nginx
+  # Everything under /books/ goes to the application
+  location ^~ /books/ { rewrite ^ /index.php last; }
+  ```
+
 ## Tags, explorers and reader access
 
 This version adds kinds and nesting to tags, the series, authors and tags explorers, and replaces the age categories

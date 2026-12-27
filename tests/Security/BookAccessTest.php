@@ -7,6 +7,7 @@ namespace App\Tests\Security;
 use App\DataFixtures\TagFixture;
 use App\DataFixtures\UserFixture;
 use App\Entity\Book;
+use App\Entity\Library;
 use App\Entity\Tag;
 use App\Entity\TagKind;
 use App\Entity\User;
@@ -65,7 +66,7 @@ class BookAccessTest extends WebTestCase
         foreach ([1, 2, 3] as $id) {
             $this->book($id)->setTags($this->original[$id]);
         }
-        $this->child()->setAllowedTags($this->childRule[0])->setAllowedWithoutKind($this->childRule[1]);
+        $this->child()->setAllowedLibraries([])->setAllowedTags($this->childRule[0])->setAllowedWithoutKind($this->childRule[1]);
         $em->flush();
         $em->createQueryBuilder()->update(Tag::class, 't')->set('t.parent', 'NULL')->where('t.nameKey NOT IN (:fixtures)')->setParameter('fixtures', TagFixture::NAME_KEYS)->getQuery()->execute();
         // The fixtures' tags stay
@@ -116,6 +117,40 @@ class BookAccessTest extends WebTestCase
         $child = $this->child();
         self::assertNull($this->service(BookAccess::class)->filterBy($child));
         self::assertCount($this->service(BookRepository::class)->count(), $this->visibleInDatabase($child));
+    }
+
+    /**
+     * The books of the fixtures are all in the library of the app.
+     */
+    public function testAllowedLibraries(): void
+    {
+        $library = $this->book(1)->getLibrary();
+        self::assertInstanceOf(Library::class, $library);
+        $everyBook = $this->visibleInDatabase($this->child());
+        $access = $this->service(BookAccess::class);
+
+        $child = $this->child()->setAllowedLibraries([(int) $library->getId()]);
+        self::assertTrue($access->allows($child, $this->book(1)));
+        self::assertSame($everyBook, $this->visibleInDatabase($child));
+        self::assertSame($everyBook, $this->visibleInSearch($child));
+
+        // Limited to some tags too: both apply
+        $child->setAllowedTags(['Zz Kids'])->setAllowedWithoutKind($this->audience()->getId());
+        self::assertFalse($access->allows($child, $this->book(2)));
+        self::assertNotContains(2, $this->visibleInDatabase($child));
+        self::assertSame($this->visibleInDatabase($child), $this->visibleInSearch($child));
+
+        $child->setAllowedLibraries([999999]);
+        self::assertFalse($access->allows($child, $this->book(1)));
+        self::assertSame([], $this->visibleInDatabase($child));
+        self::assertSame([], $this->visibleInSearch($child));
+        $child->setAllowedTags([])->setAllowedWithoutKind(null);
+        self::assertSame([], $this->visibleInDatabase($child));
+        self::assertSame([], $this->visibleInSearch($child));
+
+        // A book saved without library is only for the readers of every library
+        $child->setAllowedLibraries([(int) $library->getId()]);
+        self::assertFalse($access->allows($child, new Book()));
     }
 
     /**

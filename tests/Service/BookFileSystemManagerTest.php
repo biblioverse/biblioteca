@@ -6,24 +6,24 @@ namespace App\Tests\Service;
 
 use App\DataFixtures\UserFixture;
 use App\Entity\Book;
+use App\Entity\Library;
 use App\Entity\User;
 use App\Repository\UserRepository;
-use App\Service\BookFiles\BookImageExtractor;
 use App\Service\BookFileSystemManager;
-use Psr\Log\NullLogger;
+use App\Tests\TemporaryLibraryTrait;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
-use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
  * The on-disk layout of books and covers, exercised on a temporary directory with generated EPUB, CBZ and PDF files.
  */
 class BookFileSystemManagerTest extends KernelTestCase
 {
+    use TemporaryLibraryTrait;
+
     private string $dir;
     private Filesystem $filesystem;
 
@@ -55,15 +55,14 @@ class BookFileSystemManagerTest extends KernelTestCase
         $manager = $this->manager();
         $book = $this->book('epub');
 
-        self::assertSame('h/herman-melville/sea-stories/moby-dick/', $manager->getCalculatedFilePath($book, false));
-        self::assertSame($this->dir.'/books/h/herman-melville/sea-stories/moby-dick/', $manager->getCalculatedFilePath($book, true));
+        self::assertSame('h/herman-melville/sea-stories/moby-dick/', $manager->getCalculatedFilePath($book));
         self::assertSame('sea-stories-2-moby-dick.epub', $manager->getCalculatedFileName($book));
         self::assertSame($this->dir.'/covers/h/herman-melville/sea-stories/moby-dick/', $manager->getCalculatedImagePath($book, true));
 
         $book->setBookPath('/some//path/');
         $book->setBookFilename('file.epub');
-        self::assertSame($this->dir.'/books/some/path/file.epub', $manager->getBookFilename($book));
-        self::assertSame('/books/some/path/file.epub', $manager->getBookPublicPath($book));
+        $this->filesystem->dumpFile($this->dir.'/books/some/path/file.epub', 'book');
+        self::assertSame($this->dir.'/books/some/path/file.epub', $manager->getBookFile($book)->getRealPath());
         self::assertNull($manager->getCoverFilename($book));
     }
 
@@ -92,7 +91,7 @@ class BookFileSystemManagerTest extends KernelTestCase
         self::assertTrue($manager->coverExist($book));
 
         // The emptied folder goes away, the books directory stays
-        self::assertFalse($manager->removeEmptySubFolders());
+        $manager->removeEmptyFolders();
         self::assertDirectoryDoesNotExist($this->dir.'/books/consume');
         self::assertDirectoryExists($this->dir.'/books');
     }
@@ -125,7 +124,8 @@ class BookFileSystemManagerTest extends KernelTestCase
         $this->filesystem->dumpFile($this->dir.'/a.epub', 'book');
         $manager->uploadFilesToConsumeDirectory([new UploadedFile($this->dir.'/a.epub', 'A book.epub', test: true)]);
         self::assertFileExists($this->dir.'/books/consume/A book.epub');
-        self::assertCount(1, iterator_to_array($manager->getAllBooksFiles(true)));
+        self::assertSame([$this->dir.'/books/consume/A book.epub'], array_keys($manager->getConsumeFiles()));
+        self::assertSame([], iterator_to_array($manager->getLibraryFiles(new Library()), false), 'The consume folder is not part of the library');
 
         $this->filesystem->dumpFile($this->dir.'/b.exe', 'binary');
         $this->expectException(\InvalidArgumentException::class);
@@ -173,12 +173,7 @@ class BookFileSystemManagerTest extends KernelTestCase
 
     private function manager(): BookFileSystemManager
     {
-        $security = static::getContainer()->get(Security::class);
-        self::assertInstanceOf(Security::class, $security);
-        $slugger = static::getContainer()->get(SluggerInterface::class);
-        self::assertInstanceOf(SluggerInterface::class, $slugger);
-
-        return new BookFileSystemManager($security, $this->dir, '{authorFirst}/{author}/{serie}/{title}', '{serie}-{serieIndex}-{title}', $slugger, new NullLogger(), new BookImageExtractor(new NullLogger()));
+        return $this->fileSystemManagerIn($this->dir, '{authorFirst}/{author}/{serie}/{title}', '{serie}-{serieIndex}-{title}');
     }
 
     private function book(string $extension): Book
@@ -202,9 +197,9 @@ class BookFileSystemManagerTest extends KernelTestCase
     {
         $book = $this->book($extension);
         $manager = $this->manager();
-        $book->setBookPath($manager->getCalculatedFilePath($book, false));
+        $book->setBookPath($manager->getCalculatedFilePath($book));
         $book->setBookFilename($manager->getCalculatedFileName($book));
-        $this->filesystem->dumpFile($manager->getCalculatedFilePath($book, true).$manager->getCalculatedFileName($book), $content);
+        $this->filesystem->dumpFile($this->dir.'/books/'.$manager->getCalculatedFilePath($book).$manager->getCalculatedFileName($book), $content);
 
         return $book;
     }

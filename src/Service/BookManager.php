@@ -3,7 +3,12 @@
 namespace App\Service;
 
 use App\Entity\Book;
+use App\Entity\Library;
+use App\Exception\BookAlreadyAdded;
 use App\Exception\BookExtractionException;
+use App\Library\Libraries;
+use App\Library\Storage\StorageException;
+use App\Library\Storage\StoredFile;
 use App\Metadata\Quality\TextCleaner;
 use App\Repository\BookRepository;
 use App\Service\BookFiles\PdfDocument;
@@ -12,27 +17,25 @@ use Doctrine\ORM\EntityManagerInterface;
 use Kiwilan\Ebook\Ebook;
 use Kiwilan\Ebook\EbookCover;
 use Kiwilan\Ebook\Models\BookAuthor;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Helper\ProgressBar;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\StringInput;
-use Symfony\Component\Console\Output\NullOutput;
-use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * @phpstan-type MetadataType array{ title:string, authors: BookAuthor[], main_author: ?BookAuthor, description: ?string, publisher: ?string, publish_date: ?\DateTime, language: ?string, tags: string[], serie:?string, serie_index: ?float, cover: ?EbookCover }
  */
 class BookManager
 {
-    public function __construct(private readonly BookFileSystemManagerInterface $fileSystemManager, private readonly EntityManagerInterface $entityManager, private readonly BookRepository $bookRepository, #[Autowire(param: 'ALLOW_BOOK_RELOCATION')] private readonly bool $allowBookRelocation)
+    public function __construct(private readonly BookFileSystemManagerInterface $fileSystemManager, private readonly EntityManagerInterface $entityManager, private readonly BookRepository $bookRepository, #[Autowire(param: 'ALLOW_BOOK_RELOCATION')] private readonly bool $allowBookRelocation, private readonly Libraries $libraries, private readonly LoggerInterface $logger)
     {
     }
 
     /**
      * @throws \Exception
      */
-    public function createBook(\SplFileInfo $file): Book
+    private function createBook(\SplFileInfo $file): Book
     {
         $book = new Book();
 
@@ -74,33 +77,10 @@ class BookManager
         $book->setBookPath('');
         $book->setBookFilename('');
 
-        return $this->updateBookLocation($book, $file);
-    }
-
-    public function updateBookLocation(Book $book, \SplFileInfo $file): Book
-    {
-        $path = $this->fileSystemManager->getFolderName($file);
-
-        if ($file->getFilename() !== $book->getBookFilename()) {
-            $book->setBookFilename($file->getFilename());
-        }
-
-        $consumePath = $this->fileSystemManager->getBooksDirectory().'consume';
-        if (str_starts_with($file->getRealPath(), $consumePath) && $this->allowBookRelocation) {
-            $book->setBookPath($path);
-            $this->fileSystemManager->renameFiles($book);
-
-            return $book;
-        }
-
-        if ($path !== $book->getBookPath()) {
-            $book->setBookPath($path);
-        }
-
         return $book;
     }
 
-    public function createBookWithoutMetadata(\SplFileInfo $file): Book
+    private function createBookWithoutMetadata(\SplFileInfo $file): Book
     {
         $book = new Book();
 
@@ -113,7 +93,7 @@ class BookManager
         $book->setBookPath('');
         $book->setBookFilename('');
 
-        return $this->updateBookLocation($book, $file);
+        return $book;
     }
 
     /**
@@ -184,65 +164,184 @@ class BookManager
         ];
     }
 
-    public function consumeBooks(array $files, ?InputInterface $input = null, ?OutputInterface $output = null): void
+    /**
+     * Adds a file of a library, where it is, and saves the book. A file already known only updates its book.
+     *
+     * @throws BookAlreadyAdded another book has the same file
+     * @throws StorageException
+     */
+    public function add(Library $library, StoredFile $file): Book
     {
-        if (!$output instanceof OutputInterface) {
-            $output = new NullOutput();
-        }
-        if (!$input instanceof InputInterface) {
-            $input = new StringInput('');
-        }
-        $io = new SymfonyStyle($input, $output);
+        $book = $this->findAt($library, $file->path);
+        if ($book instanceof Book) {
+            $this->refreshRemote($library, $file, $book);
+            $this->save($book);
 
-        $progressBar = new ProgressBar($output, count($files));
+            return $book;
+        }
+        // Added when its folder was not a library of its own yet
+        foreach ($this->libraries->pathsInParents($library, $file->path) as $known) {
+            $book = $this->findAt($known['library'], $known['path']);
+            if ($book instanceof Book) {
+                return $this->attach($book, $library, $file);
+            }
+        }
 
+        $local = $this->fileSystemManager->getLibraryFile($library, $file);
+        $book = $this->bookRepository->findOneBy(['checksum' => $this->fileSystemManager->getFileChecksum($local)]);
+        if ($book instanceof Book
+            && $this->libraries->locate($this->libraries->of($book), $book->getFilePath()) !== $this->libraries->locate($library, $file->path)
+            && $this->fileSystemManager->fileExist($book)) {
+            throw new BookAlreadyAdded($book);
+        }
+
+        return $this->attach($book ?? $this->create($local), $library, $file);
+    }
+
+    /**
+     * Puts a file of the consume folder in a library, and saves the book.
+     *
+     * @throws BookAlreadyAdded
+     * @throws StorageException
+     */
+    public function import(\SplFileInfo $file, ?Library $library = null): Book
+    {
+        $library ??= $this->libraries->default();
+        $book = $this->bookRepository->findOneBy(['checksum' => $this->fileSystemManager->getFileChecksum($file)]);
+        $root = $this->fileSystemManager->getBooksDirectory();
+        // Files that Biblioteca may not move become books where they are
+        if ($library->isBuiltIn() && (!$this->allowBookRelocation || !$library->isRelocation())) {
+            $stored = new StoredFile(ltrim(substr($file->getPathname(), strlen($root)), '/'), (int) $file->getSize());
+            if ($book instanceof Book && $book->getFilePath() !== $stored->path && $this->fileSystemManager->fileExist($book)) {
+                throw new BookAlreadyAdded($book);
+            }
+
+            return $this->attach($book ?? $this->create($file), $library, $stored);
+        }
+        if ($book instanceof Book && $this->fileSystemManager->fileExist($book) && !$this->isSource($book, $file)) {
+            throw new BookAlreadyAdded($book);
+        }
+
+        $book ??= $this->create($file);
+        $this->fileSystemManager->addToLibrary($book, $file, $library);
+        try {
+            $this->save($book);
+        } catch (\Throwable $e) {
+            $this->libraries->storage($library)->delete($book->getFilePath());
+            throw $e;
+        }
+        // The library has its copy, and the book is saved: only then the original goes
+        (new Filesystem())->remove($file->getPathname());
+
+        return $book;
+    }
+
+    /**
+     * Adds every new file of a library.
+     *
+     * @throws StorageException the library cannot be read
+     */
+    public function scan(Library $library, SymfonyStyle $io): void
+    {
+        $files = iterator_to_array($this->fileSystemManager->getLibraryFiles($library), false);
+        $this->each($files, static fn (StoredFile $file): string => $file->path, fn (StoredFile $file): Book => $this->add($library, $file), $io);
+    }
+
+    /**
+     * Puts every file of the consume folder in a library.
+     */
+    public function importAll(?Library $library, SymfonyStyle $io): void
+    {
+        $files = array_values($this->fileSystemManager->getConsumeFiles());
+        $this->each($files, static fn (\SplFileInfo $file): string => $file->getPathname(), fn (\SplFileInfo $file): Book => $this->import($file, $library), $io);
+    }
+
+    /**
+     * @template T
+     *
+     * @param list<T> $files
+     * @param callable(T): string $name
+     * @param callable(T): Book $action
+     */
+    private function each(array $files, callable $name, callable $action, SymfonyStyle $io): void
+    {
+        $progressBar = new ProgressBar($io, count($files));
         $progressBar->setFormat('debug');
         $progressBar->start();
         foreach ($files as $file) {
             $progressBar->advance();
             try {
-                $progressBar->setMessage($file->getFilename());
-                $book = null;
-                try {
-                    $book = $this->consumeBook($file);
-                } catch (BookExtractionException $e) {
-                    $book = $this->createBookWithoutMetadata($file);
-                    $io->error($e->getMessage());
-                    if ($e->getPrevious() instanceof \Exception) {
-                        $io->error('Caused by '.$e->getPrevious()->getMessage());
-                    }
-                }
-
-                $this->entityManager->persist($book);
-                $this->entityManager->flush();
+                $action($file);
+            } catch (BookAlreadyAdded|StorageException $e) {
+                // The other files can still be added
+                $io->newLine();
+                $io->warning($name($file).': '.$e->getMessage());
             } catch (\Exception $e) {
-                $io->error('died during process of '.$file->getRealPath());
+                $io->error('died during process of '.$name($file));
                 $io->error($e->getMessage());
                 throw $e;
             }
-            $book = null;
             gc_collect_cycles();
         }
         $progressBar->finish();
+        $io->newLine();
     }
 
-    public function consumeBook(\SplFileInfo $file): Book
+    private function create(\SplFileInfo $file): Book
     {
-        $book = $this->bookRepository->findOneBy(
-            [
-                'bookPath' => $this->fileSystemManager->getFolderName($file),
-                'bookFilename' => $file->getFilename(),
-            ]
-        );
+        try {
+            return $this->createBook($file);
+        } catch (BookExtractionException $e) {
+            $this->logger->warning('Book added without its metadata: {message}', ['message' => $e->getMessage(), 'exception' => $e]);
 
-        if (null !== $book) {
-            return $book;
+            return $this->createBookWithoutMetadata($file);
+        }
+    }
+
+    private function findAt(Library $library, string $path): ?Book
+    {
+        $file = new StoredFile($path, 0);
+        $criteria = ['bookPath' => $file->folder(), 'bookFilename' => $file->name()];
+        $book = $library->getId() === null ? null : $this->bookRepository->findOneBy($criteria + ['library' => $library]);
+        if (!$book instanceof Book && ($library->getId() === null || $library->isDefaultLibrary())) {
+            $book = $this->bookRepository->findOneBy($criteria + ['library' => null]);
         }
 
-        $checksum = $this->fileSystemManager->getFileChecksum($file);
-        $book = $this->bookRepository->findOneBy(['checksum' => $checksum]);
+        return $book;
+    }
 
-        return null === $book ? $this->createBook($file) : $this->updateBookLocation($book, $file);
+    private function attach(Book $book, Library $library, StoredFile $file): Book
+    {
+        $book->setLibrary($library->getId() === null ? null : $library);
+        $book->setBookPath($file->folder());
+        $book->setBookFilename($file->name());
+        $book->setFileSize($library->isRemote() ? $file->size : null);
+        $this->save($book);
+
+        return $book;
+    }
+
+    /**
+     * A file replaced in a remote library: its size tells it, the copy on this server is not the right one anymore.
+     */
+    private function refreshRemote(Library $library, StoredFile $file, Book $book): void
+    {
+        if (!$library->isRemote() || $book->getFileSize() === $file->size) {
+            return;
+        }
+        $book->setFileSize($file->size);
+        $checksum = $this->fileSystemManager->getFileChecksum($this->fileSystemManager->getLibraryFile($library, $file));
+        if ($checksum !== $book->getChecksum() && $this->bookRepository->findOneBy(['checksum' => $checksum]) === null) {
+            $book->setChecksum($checksum);
+            $book->setPageNumber(null);
+        }
+    }
+
+    private function isSource(Book $book, \SplFileInfo $file): bool
+    {
+        $library = $this->libraries->of($book);
+
+        return !$library->isRemote() && realpath((string) $this->libraries->storage($library)->localPath($book->getFilePath())) === realpath($file->getPathname());
     }
 
     public function save(Book $book): void

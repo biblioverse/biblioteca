@@ -3,12 +3,20 @@
 namespace App\Service;
 
 use App\Entity\Book;
+use App\Entity\Library;
+use App\Exception\BookFileNotFound;
+use App\Library\Libraries;
+use App\Library\RemoteFileCache;
+use App\Library\Storage\LocalStorage;
+use App\Library\Storage\StorageException;
+use App\Library\Storage\StoredFile;
 use App\Security\Voter\RelocationVoter;
 use App\Service\BookFiles\BookImageExtractor;
 use App\Service\BookFiles\ComicArchive;
 use App\Service\BookFiles\ExtractedImage;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
 use Symfony\Component\Finder\Finder;
@@ -23,6 +31,9 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
 
     public const VALID_COVER_EXTENSIONS = ComicArchive::IMAGE_EXTENSIONS;
 
+    /** @var \WeakMap<Library, array<string, true>> paths of the files of the remote libraries, once preloaded */
+    private \WeakMap $listings;
+
     public function __construct(
         private readonly Security $security,
         private readonly string $publicDir,
@@ -31,7 +42,10 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
         private readonly SluggerInterface $slugger,
         private readonly LoggerInterface $logger,
         private readonly BookImageExtractor $imageExtractor,
+        private readonly Libraries $libraries,
+        private readonly RemoteFileCache $remoteFiles,
     ) {
+        $this->listings = new \WeakMap();
         if ($this->bookFolderNamingFormat === '') {
             throw new \RuntimeException('Could not get filename format');
         }
@@ -49,42 +63,41 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
         return $this->publicDir.'/covers/';
     }
 
-    /**
-     * @return \Iterator<\SplFileInfo>
-     */
     #[\Override]
-    public function getAllBooksFiles(bool $onlyConsumeDirectory = false): \Iterator
+    public function getConsumeDirectory(): string
     {
-        try {
-            $finder = new Finder();
-            $finder->files()->name(self::ALLOWED_FILE_EXTENSIONS)->sort(fn (\SplFileInfo $a, \SplFileInfo $b): int => strcmp($a->getRealPath(), $b->getRealPath()));
-            if ($onlyConsumeDirectory) {
-                $finder->in($this->getBooksDirectory().'/consume');
-            } else {
-                $finder->in($this->getBooksDirectory());
-            }
-            $iterator = $finder->getIterator();
-        } catch (\Exception) {
-            $iterator = new \ArrayIterator();
+        return $this->getBooksDirectory().'consume/';
+    }
+
+    #[\Override]
+    public function getConsumeFiles(): array
+    {
+        if (!is_dir($this->getConsumeDirectory())) {
+            return [];
+        }
+        $files = [];
+        foreach ((new Finder())->files()->name(self::ALLOWED_FILE_EXTENSIONS)->in($this->getConsumeDirectory())->sortByName() as $file) {
+            $files[$file->getPathname()] = $file;
         }
 
-        return $iterator;
+        return $files;
     }
 
     #[\Override]
-    public function getBookFilename(Book $book): string
+    public function getLibraryFiles(Library $library): iterable
     {
-        $paths = [$this->getBooksDirectory(), $book->getBookPath(), $book->getBookFilename()];
-
-        return $this->handlePath($paths);
-    }
-
-    #[\Override]
-    public function getBookPublicPath(Book $book): string
-    {
-        $path = $this->getBookFilename($book);
-
-        return str_replace($this->publicDir, '', $path);
+        $nested = $this->libraries->nested($library);
+        if ($library->isBuiltIn()) {
+            $nested[] = 'consume/';
+        }
+        foreach ($this->libraries->storage($library)->files() as $file) {
+            if (!in_array('*.'.pathinfo($file->path, PATHINFO_EXTENSION), self::ALLOWED_FILE_EXTENSIONS, true)
+                || str_starts_with($file->path, '.') || str_contains($file->path, '/.')
+                || array_any($nested, static fn (string $folder): bool => str_starts_with($file->path, $folder))) {
+                continue;
+            }
+            yield $file;
+        }
     }
 
     #[\Override]
@@ -101,13 +114,9 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
     #[\Override]
     public function getBookSize(Book $book): ?int
     {
-        if (!$this->fileExist($book)) {
-            return null;
-        }
+        $library = $this->libraries->of($book);
 
-        $size = filesize($this->getBookFilename($book));
-
-        return $size === false ? null : $size;
+        return $library->isRemote() && $book->getFileSize() !== null ? $book->getFileSize() : $this->libraries->storage($library)->size($book->getFilePath());
     }
 
     #[\Override]
@@ -126,9 +135,41 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
     #[\Override]
     public function fileExist(Book $book): bool
     {
-        $path = $this->getBookFilename($book);
+        // Without a file name, the path is a folder
+        if ($book->getBookFilename() === '') {
+            return false;
+        }
+        $library = $this->libraries->of($book);
+        if (isset($this->listings[$library])) {
+            return isset($this->listings[$library][$book->getFilePath()]);
+        }
 
-        return file_exists($path);
+        return $this->libraries->storage($library)->size($book->getFilePath()) !== null;
+    }
+
+    #[\Override]
+    public function preloadLibraries(): array
+    {
+        $errors = [];
+        $this->listings = new \WeakMap();
+        foreach ($this->libraries->all() as $library) {
+            try {
+                $storage = $this->libraries->storage($library);
+                // A folder that is not mounted, or a bucket that does not answer: its books are not missing
+                $storage->check(false);
+                if ($library->isRemote()) {
+                    $paths = [];
+                    foreach ($storage->files() as $file) {
+                        $paths[$file->path] = true;
+                    }
+                    $this->listings[$library] = $paths;
+                }
+            } catch (StorageException $e) {
+                $errors[$library->getName()] = $e->getMessage();
+            }
+        }
+
+        return $errors;
     }
 
     #[\Override]
@@ -139,42 +180,40 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
         return $cover !== null && file_exists($cover);
     }
 
-    /**
-     * @throws \Exception
-     */
     #[\Override]
     public function getBookFile(Book $book): \SplFileInfo
     {
-        $finder = new Finder();
-        $filename = str_replace(['[', ']'], '*', $book->getBookFilename());
+        $library = $this->libraries->of($book);
+        $storage = $this->libraries->storage($library);
+        $path = $book->getFilePath();
+        if ($library->isRemote()) {
+            $size = $book->getFileSize() ?? $storage->size($path);
 
-        $finder->files()->name($filename)->in($this->getBooksDirectory().$book->getBookPath());
-        $return = iterator_to_array($finder->getIterator());
-
-        if ([] === $return) {
-            throw new \RuntimeException('Book file not found '.$book->getBookPath().$book->getBookFilename());
+            return $size === null ? throw new BookFileNotFound($path) : $this->remoteFiles->get($library, $storage, $path, $size);
+        }
+        $file = $storage->localPath($path);
+        if ($file === null || !is_file($file)) {
+            throw new BookFileNotFound($path);
         }
 
-        return current($return);
+        return new \SplFileInfo($file);
     }
 
-    /**
-     * @throws \Exception
-     */
-    public function getCoverFile(Book $book): ?\SplFileInfo
+    #[\Override]
+    public function isOnThisServer(Book $book): bool
     {
-        if (null === $book->getImageFilename()) {
-            return null;
-        }
+        $library = $this->libraries->of($book);
 
-        $finder = new Finder();
-        $finder->files()->name($book->getImageFilename())->in($this->getCoverDirectory().$book->getImagePath());
-        $return = iterator_to_array($finder->getIterator());
-        if ([] === $return) {
-            throw new \RuntimeException('Cover file not found:'.$this->getCoverDirectory().$book->getImagePath().'/'.$book->getImageFilename());
-        }
+        return !$library->isRemote() || ($book->getFileSize() !== null && $this->remoteFiles->has($library, $book->getFilePath(), $book->getFileSize()));
+    }
 
-        return current($return);
+    #[\Override]
+    public function getLibraryFile(Library $library, StoredFile $file): \SplFileInfo
+    {
+        $storage = $this->libraries->storage($library);
+        $local = $storage->localPath($file->path);
+
+        return $local !== null ? new \SplFileInfo($local) : $this->remoteFiles->get($library, $storage, $file->path, $file->size);
     }
 
     /**
@@ -196,14 +235,6 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
         $checkSum = explode(' ', $checkSum);
 
         return $checkSum[0];
-    }
-
-    #[\Override]
-    public function getFolderName(\SplFileInfo $file, bool $absolute = false): string
-    {
-        $path = $absolute ? $file->getRealPath() : str_replace($this->getBooksDirectory(), '', $file->getRealPath());
-
-        return str_replace($file->getFilename(), '', $path);
     }
 
     private function getPlaceHolders(Book $book): array
@@ -236,44 +267,54 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
         ];
     }
 
-    private function calculateFilePath(Book $book): string
+    private function calculateFilePath(Book $book, Library $library): string
     {
-        $placeholders = $this->getPlaceHolders($book);
+        $format = $library->getFolderFormat() ?? $this->bookFolderNamingFormat;
+        if (($book->getSerie() ?? '') !== '') {
+            $format = $library->getSerieFolderFormat() ?? $format;
+        }
+        $path = strtr($format, $this->getPlaceHolders($book));
+        // The raw placeholders come from the files: a title like "../../etc" must stay in the library
+        $folders = array_filter(explode('/', $path), static fn (string $folder): bool => !in_array(trim($folder), ['', '.', '..'], true));
 
-        $path = str_replace(array_keys($placeholders), array_values($placeholders), $this->bookFolderNamingFormat).DIRECTORY_SEPARATOR;
-
-        return str_replace('//', '/', $path);
+        return $folders === [] ? '' : implode('/', $folders).'/';
     }
 
     #[\Override]
-    public function getCalculatedFilePath(Book $book, bool $realpath): string
+    public function getCalculatedFilePath(Book $book, ?Library $library = null): string
     {
-        $expectedPath = $this->calculateFilePath($book);
-
-        return ($realpath ? $this->getBooksDirectory() : '').$expectedPath;
+        return $this->calculateFilePath($book, $library ?? $this->libraries->of($book));
     }
 
+    /**
+     * Covers of all the libraries are in the same folder: each library has its own sub-folder, so that two of them can
+     * have the same book. The built-in library has none, its covers are where they were before libraries existed.
+     */
     public function getCalculatedImagePath(Book $book, bool $realpath): string
     {
-        $expectedFilepath = $this->calculateFilePath($book);
+        $library = $this->libraries->of($book);
+        $prefix = $library->isBuiltIn() ? '' : 'library-'.$library->getId().'/';
 
-        return ($realpath ? $this->getCoverDirectory() : '').$expectedFilepath;
+        return ($realpath ? $this->getCoverDirectory() : '').$prefix.$this->calculateFilePath($book, $library);
     }
 
-    private function calculateFileName(Book $book): string
+    private function calculateFileName(Book $book, ?Library $library = null): string
     {
-        $placeholders = $this->getPlaceHolders($book);
-
-        $filename = str_replace(array_keys($placeholders), array_values($placeholders), $this->bookFileNamingFormat);
+        $library ??= $this->libraries->of($book);
+        $format = $library->getFileFormat() ?? $this->bookFileNamingFormat;
+        if (($book->getSerie() ?? '') !== '') {
+            $format = $library->getSerieFileFormat() ?? $format;
+        }
+        $filename = strtr($format, $this->getPlaceHolders($book));
         $filename = str_replace('/', '', $filename);
 
         return $this->slugger->slug($filename);
     }
 
     #[\Override]
-    public function getCalculatedFileName(Book $book): string
+    public function getCalculatedFileName(Book $book, ?Library $library = null): string
     {
-        return $this->calculateFileName($book).'.'.$book->getExtension();
+        return $this->calculateFileName($book, $library).'.'.$book->getExtension();
     }
 
     public function getCalculatedImageName(Book $book, string $checksum = ''): string
@@ -282,84 +323,132 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
     }
 
     #[\Override]
+    public function needsRelocation(Book $book): bool
+    {
+        return $this->libraries->of($book)->isRelocation() && $book->getFilePath() !== $this->calculatedPath($book);
+    }
+
+    private function calculatedPath(Book $book, ?Library $library = null): string
+    {
+        return $this->getCalculatedFilePath($book, $library).$this->getCalculatedFileName($book, $library);
+    }
+
+    #[\Override]
     public function renameFiles(Book $book): Book
     {
         if (!$this->security->isGranted(RelocationVoter::RELOCATE, $book)) {
             throw new \RuntimeException('You are not allowed to relocate this book');
         }
-
-        try {
-            $filesystem = new Filesystem();
-
-            if ($book->getBookPath().'/' !== $this->getCalculatedFilePath($book, false)) {
-                $filesystem->mkdir($this->getCalculatedFilePath($book, true));
-                if ($book->getBookPath() === '' || $book->getBookFilename() === '') {
-                    throw new \InvalidArgumentException('Book path or filename is empty');
-                }
-                $filesystem->rename(
-                    $this->getBooksDirectory().$book->getBookPath().$book->getBookFilename(),
-                    $this->getCalculatedFilePath($book, true).$this->getCalculatedFileName($book),
-                );
-
-                $book->setBookPath($this->getCalculatedFilePath($book, false));
-                $book->setBookFilename($this->getCalculatedFileName($book));
-            }
-
-            if (null !== $book->getImagePath() && $book->getImagePath().'/' !== $this->getCalculatedImagePath($book, false)) {
-                $filesystem->mkdir($this->getCalculatedImagePath($book, true));
-                $filesystem->rename(
-                    $this->getCoverDirectory().$book->getImagePath().'/'.$book->getImageFilename(),
-                    $this->getCalculatedImagePath($book, true).$this->getCalculatedImageName($book),
-                );
-
-                $book->setImagePath($this->getCalculatedImagePath($book, false));
-                $book->setImageFilename($this->getCalculatedImageName($book));
-            }
-        } catch (\Exception $e) {
-            throw new AccessDeniedException('Relocating this book will overwite another book with the same file name.', 0, $e);
+        if ($book->getBookFilename() === '') {
+            throw new \InvalidArgumentException('Book path or filename is empty');
         }
+
+        $from = $book->getFilePath();
+        $to = $this->calculatedPath($book);
+        if ($from !== $to) {
+            $storage = $this->libraries->storage($this->libraries->of($book));
+            try {
+                $storage->move($from, $to);
+            } catch (StorageException $e) {
+                throw new AccessDeniedException('This book cannot be relocated: '.$e->getMessage(), 0, $e);
+            }
+            $this->listings = new \WeakMap();
+            $this->setLocation($book, new StoredFile($to, 0));
+        }
+        $this->relocateCover($book);
 
         return $book;
     }
 
     #[\Override]
-    public function removeEmptySubFolders(?string $path = null): bool
+    public function relocateCover(Book $book): void
     {
-        $path ??= $this->getBooksDirectory();
-        $empty = true;
+        $from = $this->getCoverFilename($book);
+        if ($from === null || !is_file($from) || trim((string) $book->getImagePath(), '/') === trim($this->getCalculatedImagePath($book, false), '/')) {
+            return;
+        }
+        // The file of the book already moved: a cover that cannot follow stays where it is, and still works
+        try {
+            $filesystem = new Filesystem();
+            $filesystem->mkdir($this->getCalculatedImagePath($book, true));
+            $name = $this->getCalculatedImageName($book);
+            if (file_exists($this->getCalculatedImagePath($book, true).$name)) {
+                $name = $this->getCalculatedImageName($book, (string) md5_file($from));
+            }
+            $filesystem->rename($from, $this->getCalculatedImagePath($book, true).$name);
+        } catch (IOException $e) {
+            $this->logger->error('Could not move the cover of a book', ['book' => $book->getId(), 'exception' => $e]);
 
-        $files = glob($path.DIRECTORY_SEPARATOR.'{,.}[!.,!..]*', GLOB_MARK | GLOB_BRACE);
-        if (false !== $files && $files !== []) {
-            foreach ($files as $file) {
-                if (is_dir($file)) {
-                    if (!$this->removeEmptySubFolders($file)) {
-                        $empty = false;
-                    }
-                } else {
-                    $empty = false;
-                }
+            return;
+        }
+        $book->setImagePath($this->getCalculatedImagePath($book, false));
+        $book->setImageFilename($name);
+    }
+
+    #[\Override]
+    public function addToLibrary(Book $book, \SplFileInfo $source, Library $library): void
+    {
+        $path = $this->calculatedPath($book, $library);
+        $this->libraries->storage($library)->write($source->getPathname(), $path);
+        $this->listings = new \WeakMap();
+        $book->setLibrary($library->getId() === null ? null : $library);
+        $this->setLocation($book, new StoredFile($path, 0));
+        $book->setFileSize($library->isRemote() ? (int) $source->getSize() : null);
+    }
+
+    private function setLocation(Book $book, StoredFile $file): void
+    {
+        $book->setBookPath($file->folder());
+        $book->setBookFilename($file->name());
+    }
+
+    #[\Override]
+    public function removeEmptyFolders(): void
+    {
+        $roots = [];
+        foreach ($this->libraries->all() as $library) {
+            if (!$library->isRemote()) {
+                $roots[] = [rtrim($library->isBuiltIn() ? $this->getBooksDirectory() : $library->getPath(), '/'), $library->isRelocation()];
             }
         }
-        if ($empty && is_dir($path) && $path !== $this->getBooksDirectory()) {
-            rmdir($path);
+        // The folder of a library inside another one stays, even empty
+        $keep = array_column($roots, 0);
+        foreach ([...$roots, [rtrim($this->getCoverDirectory(), '/'), true]] as [$root, $allowed]) {
+            if ($allowed && is_dir($root)) {
+                $this->removeEmptySubFolders($root, [...$keep, $root]);
+            }
+        }
+    }
+
+    /**
+     * @param list<string> $keep folders that are not removed, nor looked into (but $path)
+     */
+    private function removeEmptySubFolders(string $path, array $keep): bool
+    {
+        $entries = scandir($path);
+        if ($entries === false) {
+            return false;
+        }
+        $empty = true;
+        foreach (array_diff($entries, ['.', '..']) as $entry) {
+            $file = $path.'/'.$entry;
+            if (is_link($file) || !is_dir($file) || in_array($file, $keep, true) || !$this->removeEmptySubFolders($file, $keep)) {
+                $empty = false;
+            }
         }
 
-        return $empty;
+        return $empty && !in_array($path, $keep, true) && rmdir($path);
     }
 
     /**
      * Removes a folder and its parents while they are empty, up to (not including) the root.
      */
-    private function removeEmptyFolders(string $folder, string $root): void
+    private function removeEmptyCoverFolders(string $folder): void
     {
-        $root = rtrim($root, '/');
-        $folder = rtrim($folder, '/');
-        while ($folder !== $root && str_starts_with($folder, $root.'/') && is_dir($folder) && scandir($folder) === ['.', '..']) {
-            rmdir($folder);
-            $folder = dirname($folder);
-        }
+        (new LocalStorage($this->getCoverDirectory()))->removeEmptyFolders($folder);
     }
 
+    #[\Override]
     public function uploadBookCover(UploadedFile $file, Book $book): Book
     {
         $filesystem = new Filesystem();
@@ -393,13 +482,17 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
     #[\Override]
     public function deleteBookFiles(Book $book): void
     {
-        $filesystem = new Filesystem();
-        $filesystem->remove($this->getBooksDirectory().$book->getBookPath().$book->getBookFilename());
-        $this->removeEmptyFolders($this->getBooksDirectory().$book->getBookPath(), $this->getBooksDirectory());
+        if ($book->getBookFilename() !== '') {
+            $storage = $this->libraries->storage($this->libraries->of($book));
+            $storage->delete($book->getFilePath());
+            $storage->removeEmptyFolders($book->getBookPath());
+            $this->listings = new \WeakMap();
+        }
 
-        if ($book->getImageFilename() !== null && $book->getImageFilename() !== '') {
-            $filesystem->remove($this->getCoverDirectory().$book->getImagePath().$book->getImageFilename());
-            $this->removeEmptyFolders($this->getCoverDirectory().$book->getImagePath(), $this->getCoverDirectory());
+        $cover = $this->getCoverFilename($book);
+        if ($cover !== null && $book->getImageFilename() !== '') {
+            (new Filesystem())->remove($cover);
+            $this->removeEmptyCoverFolders((string) $book->getImagePath());
         }
     }
 
@@ -439,7 +532,7 @@ class BookFileSystemManager implements BookFileSystemManagerInterface
     #[\Override]
     public function uploadFilesToConsumeDirectory(array $files): void
     {
-        $destination = $this->getBooksDirectory().'consume';
+        $destination = $this->getConsumeDirectory();
         (new Filesystem())->mkdir($destination);
 
         foreach ($files as $file) {

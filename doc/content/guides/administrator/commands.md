@@ -25,9 +25,15 @@ Biblioteca to manage your folders (see also the Relocation page in the [cleanup 
 
 ## `books:cleanup`
 Finds the books whose file is missing; with `--delete`, removes them from the library.
+The books of a folder that is not mounted, or of a bucket that does not answer, are left alone.
 
 ## `books:scan`                              
-Will scan the `public/books` folder and add all books to the database. If a book already exists, it will be updated.
+Will scan the folders and buckets of all the [libraries](../libraries/) and add all books to the database. If a book already
+exists, it will be updated. `--library="Comics"` scans one library.
+
+## `books:move`
+Moves the books of a [library](../libraries/) to another one: `books:move "Books" "Comics" --extension=cbz`. Only shows them
+unless you add `--force`. `--serie="…"` limits it to a series.
 
 ## `cache:clear`
 Clears the cache

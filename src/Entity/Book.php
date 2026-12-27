@@ -56,6 +56,19 @@ class Book
     #[ORM\Column(length: 255)]
     private string $bookFilename;
 
+    /**
+     * Where the file is. Null is the default library (books saved before libraries existed).
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?Library $library = null;
+
+    /**
+     * Size of the file in bytes, known for the remote libraries only: asking them for it is slow.
+     */
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $fileSize = null;
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $serie = null;
 
@@ -281,6 +294,48 @@ class Book
     public function setBookFilename(string $bookFilename): void
     {
         $this->bookFilename = $bookFilename;
+    }
+
+    /**
+     * Path of the file in its library.
+     */
+    public function getFilePath(): string
+    {
+        $folder = trim($this->bookPath, '/');
+
+        return ($folder === '' ? '' : $folder.'/').ltrim($this->bookFilename, '/');
+    }
+
+    public function getLibrary(): ?Library
+    {
+        return $this->library;
+    }
+
+    public function setLibrary(?Library $library): static
+    {
+        $this->library = $library;
+
+        return $this;
+    }
+
+    /**
+     * For the search index.
+     */
+    public function getLibraryId(): ?string
+    {
+        return $this->library?->getId() === null ? null : (string) $this->library->getId();
+    }
+
+    public function getFileSize(): ?int
+    {
+        return $this->fileSize;
+    }
+
+    public function setFileSize(?int $fileSize): static
+    {
+        $this->fileSize = $fileSize;
+
+        return $this;
     }
 
     public function getSerie(): ?string

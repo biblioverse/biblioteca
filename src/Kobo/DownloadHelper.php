@@ -32,11 +32,6 @@ class DownloadHelper
     ) {
     }
 
-    protected function getBookFilename(Book $book): string
-    {
-        return $this->fileSystemManager->getBookFilename($book);
-    }
-
     public function getSize(Book $book): int
     {
         return $this->fileSystemManager->getBookSize($book) ?? 0;
@@ -94,10 +89,7 @@ class DownloadHelper
      */
     public function getResponse(Book $book, string $format): Response
     {
-        $bookPath = $this->getBookFilename($book);
-        if (false === $this->exists($book)) {
-            throw new BookFileNotFound($bookPath);
-        }
+        $bookPath = $this->fileSystemManager->getBookFile($book)->getPathname();
 
         $message = null;
         $deleteAfterSend = false;
@@ -168,19 +160,20 @@ class DownloadHelper
      */
     public function getDownloadInfo(Book $book, KoboDevice $koboDevice, string $extension): BookDownloadInfo
     {
-        $bookPath = $this->getBookFilename($book);
-        if (false === $this->exists($book)) {
-            throw new BookFileNotFound($bookPath);
-        }
+        $size = $this->fileSystemManager->getBookSize($book) ?? throw new BookFileNotFound($book->getFilePath());
 
         $url = $this->getUrlForKoboDevice($book, $koboDevice, $extension);
 
         if (strtoupper($extension) !== MetadataResponseService::KEPUB_FORMAT) {
-            return new BookDownloadInfo($this->getSize($book), $url);
+            return new BookDownloadInfo($size, $url);
+        }
+        // A sync lists many books: do not download them all from a remote library only to know their converted size
+        if (strtolower($book->getExtension()) === 'epub' && !$this->fileSystemManager->isOnThisServer($book)) {
+            return new BookDownloadInfo($size, $url);
         }
 
         // Convert the book to fetch the final size
-        $message = $this->runKepubify($bookPath);
+        $message = $this->runKepubify($this->fileSystemManager->getBookFile($book)->getPathname());
 
         $info = new BookDownloadInfo((int) $message->size, $url);
         if ($message->destination !== null) {

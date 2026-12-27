@@ -96,6 +96,14 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                             'optional' => true,
                             'entity_attribute' => 'tagKinds',
                         ],
+                        // Library of the book: filter of the search, and readers limited to some libraries (BookAccess)
+                        'library_id' => [
+                            'name' => 'library_id',
+                            'type' => 'string',
+                            'facet' => true,
+                            'optional' => true,
+                            'entity_attribute' => 'libraryId',
+                        ],
                         'tag_marks' => [
                             'name' => 'tag_marks',
                             'type' => 'string[]',

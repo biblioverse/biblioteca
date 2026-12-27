@@ -1,0 +1,52 @@
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ library.id ? library.name : 'library.new'|trans }}{% endblock %}
+
+{% block body %}
+    <twig:Card class="w-full max-w-2xl">
+        <twig:Card:Content>
+            {{ form_start(form, {attr: {'data-controller': 'library-form'}}) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.name) }}
+                {{ form_row(form.type) }}
+                {{ form_row(form.bucket) }}
+                <div class="grid gap-1.5" data-controller="library-folders" data-library-folders-token-value="{{ csrf_token('library-folders') }}"
+                     data-library-folders-url-value="{{ library.id ? path('app_library_folders_edit', {id: library.id}) : path('app_library_folders') }}">
+                    {{ form_label(form.path) }}
+                    <div class="flex gap-2">
+                        {{ form_widget(form.path, {attr: {'data-library-folders-target': 'input', 'aria-describedby': form.path.vars.id ~ '_help'}}) }}
+                        {{ include('library/_folders.html.twig') }}
+                    </div>
+                    {{ form_help(form.path, {help_translation_parameters: {folder: booksDirectory}}) }}
+                    {{ form_errors(form.path) }}
+                </div>
+                {{ form_row(form.endpoint) }}
+                {{ form_row(form.region) }}
+                {{ form_row(form.pathStyle) }}
+                {{ form_row(form.accessKey) }}
+                {{ form_row(form.plainSecretKey) }}
+                {% if weakSecret %}
+                    <div data-library-form-target="field" data-type="s3" data-library-weak-secret class="flex gap-2 rounded-lg border border-destructive/40 px-3 py-2 text-sm text-destructive">
+                        <twig:ux:icon name="lucide:triangle-alert" class="mt-0.5 size-4 shrink-0" />{{ 'library.weak-secret'|trans }}
+                    </div>
+                {% endif %}
+
+                <div class="flex flex-col gap-1 border-t pt-4">
+                    <h2 class="text-sm font-semibold">{{ 'library.naming'|trans }}</h2>
+                    <p class="text-xs text-muted-foreground">{{ 'library.naming-help'|trans }}</p>
+                    <p class="flex flex-wrap gap-1">{% for placeholder in placeholders %}<code class="rounded bg-muted px-1 py-0.5 text-xs">{{ placeholder }}</code>{% endfor %}</p>
+                </div>
+                {{ form_row(form.folderFormat) }}
+                {{ form_row(form.fileFormat) }}
+                {{ form_row(form.serieFolderFormat) }}
+                {{ form_row(form.serieFileFormat) }}
+                {{ form_row(form.relocation) }}
+                {{ form_rest(form) }}
+                <div class="flex gap-2 pt-2">
+                    <twig:Button type="submit">{{ 'library.save'|trans }}</twig:Button>
+                    <twig:Button as="a" variant="outline" href="{{ path('app_libraries') }}">{{ 'generic.back'|trans }}</twig:Button>
+                </div>
+            {{ form_end(form) }}
+        </twig:Card:Content>
+    </twig:Card>
+{% endblock %}

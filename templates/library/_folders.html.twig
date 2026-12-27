@@ -1,0 +1,36 @@
+{# Button opening the choice of the folder of a library: library #}
+<twig:Dialog id="library-folders">
+    <twig:Button type="button" variant="outline" class="h-9" command="show-modal" commandfor="dialog-library-folders" aria-haspopup="dialog"
+                 data-dialog-target="trigger" data-action="click->dialog#open click->library-folders#open" data-library-browse>
+        <twig:ux:icon name="lucide:folder-open" />{{ 'library.folders.browse'|trans }}
+    </twig:Button>
+    <twig:Dialog:Content class="sm:max-w-lg">
+        <twig:Dialog:Header>
+            <twig:Dialog:Title>{{ 'library.folders.title'|trans }}</twig:Dialog:Title>
+        </twig:Dialog:Header>
+        <div class="flex min-w-0 items-center gap-2">
+            <twig:Button type="button" variant="outline" size="icon-sm" data-library-folders-target="up" data-action="library-folders#enter" aria-label="{{ 'library.folders.up'|trans }}" title="{{ 'library.folders.up'|trans }}">
+                <twig:ux:icon name="lucide:chevron-up" />
+            </twig:Button>
+            <code data-library-folders-target="current" aria-live="polite" class="min-w-0 flex-1 break-all rounded bg-muted px-2 py-1 text-xs"></code>
+        </div>
+        <p data-library-folders-target="error" role="alert" hidden class="break-words text-sm text-destructive"></p>
+        <div class="h-72 overflow-y-auto rounded-lg border">
+            <ul data-library-folders-target="list" class="divide-y transition-opacity aria-busy:opacity-50"></ul>
+            <p data-library-folders-target="empty" hidden class="px-3 py-2 text-sm text-muted-foreground">{{ 'library.folders.empty'|trans }}</p>
+        </div>
+        <template data-library-folders-target="entry">
+            <li>
+                <button type="button" data-action="library-folders#enter" class="flex w-full items-center gap-2 px-3 py-2 text-start text-sm outline-none hover:bg-muted/50 focus-visible:bg-muted">
+                    <twig:ux:icon name="lucide:folder" class="size-4 shrink-0 text-muted-foreground" />
+                    <span data-name class="min-w-0 flex-1 break-all"></span>
+                    <twig:ux:icon name="lucide:chevron-right" class="size-4 shrink-0 text-muted-foreground" />
+                </button>
+            </li>
+        </template>
+        <twig:Dialog:Footer>
+            <twig:Button type="button" variant="outline" data-action="dialog#close">{{ 'generic.cancel'|trans }}</twig:Button>
+            <twig:Button type="button" data-library-folders-target="use" data-action="library-folders#use dialog#close">{{ 'library.folders.use'|trans }}</twig:Button>
+        </twig:Dialog:Footer>
+    </twig:Dialog:Content>
+</twig:Dialog>

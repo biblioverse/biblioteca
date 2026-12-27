@@ -4,6 +4,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # The built-in library, with the consume folder
+    app.books_directory: '%kernel.project_dir%/public/books/'
     BOOK_FOLDER_NAMING_FORMAT: '%env(BOOK_FOLDER_NAMING_FORMAT)%'
     BOOK_FILE_NAMING_FORMAT: '%env(BOOK_FILE_NAMING_FORMAT)%'
     KOBO_PROXY_ENABLED: '%env(bool:KOBO_PROXY_ENABLED)%'
@@ -35,6 +37,8 @@ parameters:
     env(TYPESENSE_EMBED_NUM_DIM): "384"
     # Disk used by the pages extracted for the comic reader (var/reader)
     env(READER_CACHE_MAX_MB): "2048"
+    # Disk used by the local copies of the books of remote libraries (var/library)
+    env(LIBRARY_CACHE_MAX_MB): "5120"
     # Hybrid search: max cosine distance (0-2) for a semantic-only match to be included. Lower = stricter.
     TYPESENSE_EMBED_DISTANCE_THRESHOLD: '%env(float:TYPESENSE_EMBED_DISTANCE_THRESHOLD)%'
     env(TYPESENSE_EMBED_DISTANCE_THRESHOLD): "0.6"
@@ -120,6 +124,11 @@ services:
             '$bookFolderNamingFormat': '%BOOK_FOLDER_NAMING_FORMAT%'
             '$bookFileNamingFormat': '%BOOK_FILE_NAMING_FORMAT%'
 
+    App\Library\StorageFactory:
+        arguments:
+            # Its own client: the timeout and the retries of S3 requests
+            $httpClient: null
+
     App\Service\BookFileSystemManagerInterface: '@App\Service\BookFileSystemManager'
 
     App\Service\EpubMetadataService:
@@ -164,6 +173,7 @@ when@dev:
 
 when@test:
     parameters:
+        app.books_directory: '%kernel.project_dir%/tests/Resources/books/'
         # Like the books collection, tests re-index explicitly
         app.search_groups_auto_update: false
 

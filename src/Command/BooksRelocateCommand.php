@@ -49,10 +49,14 @@ class BooksRelocateCommand extends Command
         $scan = $this->relocation->scan(refresh: true);
         $io->writeln(sprintf('Scanned %d books in %.1f s: %d to move, %d with a missing file', $scan['books'], microtime(true) - $start, count($scan['misplaced']), count($scan['missing'])));
 
+        foreach ($scan['unreachable'] as $library => $error) {
+            $io->error(sprintf('The library "%s" cannot be read: %s', $library, $error));
+        }
+
         $executeChanges = (bool) $input->getOption('force');
         if (!$executeChanges) {
             foreach ($scan['misplaced'] as $book) {
-                $io->writeln(sprintf('Book %s: %s => %s', $book['title'], $book['current'], $book['expected']));
+                $io->writeln(sprintf('[%s] Book %s: %s => %s', $book['library'], $book['title'], $book['current'], $book['expected']));
             }
             $io->warning('This is a dry run. Use --force to execute the relocation');
 

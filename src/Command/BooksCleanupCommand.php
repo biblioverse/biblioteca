@@ -2,6 +2,8 @@
 
 namespace App\Command;
 
+use App\Entity\Book;
+use App\Library\Libraries;
 use App\Repository\BookRepository;
 use App\Service\BookFileSystemManagerInterface;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,6 +26,7 @@ class BooksCleanupCommand extends Command
         private readonly BookFileSystemManagerInterface $fileSystemManager,
         private readonly BookRepository $bookRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly Libraries $libraries,
     ) {
         parent::__construct();
     }
@@ -43,7 +46,12 @@ class BooksCleanupCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $delete = (bool) $input->getOption('delete');
 
-        $books = $this->bookRepository->findAll();
+        // A library that cannot be read (folder not mounted, bucket not answering) must not look like it lost its books
+        $unreachable = $this->fileSystemManager->preloadLibraries();
+        foreach ($unreachable as $library => $error) {
+            $io->error(sprintf('The books of the library "%s" are not checked: %s', $library, $error));
+        }
+        $books = array_values(array_filter($this->bookRepository->findAll(), fn (Book $book): bool => !isset($unreachable[$this->libraries->of($book)->getName()])));
 
         if ($books === []) {
             $io->success('No books in database');
@@ -79,13 +87,14 @@ class BooksCleanupCommand extends Command
         $io->warning(sprintf('Found %d orphaned book(s) (file not found on disk):', count($orphanedBooks)));
 
         $table = new Table($output);
-        $table->setHeaders(['ID', 'Title', 'Extension', 'Path', 'Filename']);
+        $table->setHeaders(['ID', 'Title', 'Extension', 'Library', 'Path', 'Filename']);
 
         foreach ($orphanedBooks as $book) {
             $table->addRow([
                 $book->getId(),
                 mb_substr($book->getTitle(), 0, 40),
                 $book->getExtension(),
+                $this->libraries->of($book)->getName(),
                 $book->getBookPath(),
                 mb_substr($book->getBookFilename(), 0, 50),
             ]);

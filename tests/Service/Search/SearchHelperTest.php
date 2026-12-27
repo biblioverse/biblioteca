@@ -3,6 +3,7 @@
 namespace App\Tests\Service\Search;
 
 use App\Entity\Book;
+use App\Library\Libraries;
 use App\Metadata\Tags\TagCatalog;
 use App\Security\BookAccess;
 use App\Service\Search\SearchCriteria;
@@ -119,7 +120,7 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog(), static::getContainer()->get(Security::class), static::getContainer()->get(BookAccess::class));
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog(), static::getContainer()->get(Security::class), static::getContainer()->get(BookAccess::class), static::getContainer()->get(Libraries::class));
         $helper->prepareQuery('dragons')->execute();
 
         self::assertCount(2, $queries);
@@ -155,7 +156,7 @@ class SearchHelperTest extends KernelTestCase
             return $results;
         });
 
-        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog(), static::getContainer()->get(Security::class), static::getContainer()->get(BookAccess::class));
+        $helper = new SearchHelper($collection, $mappingGenerator, 0.6, new NullLogger(), $this->tagCatalog(), static::getContainer()->get(Security::class), static::getContainer()->get(BookAccess::class), static::getContainer()->get(Libraries::class));
         $helper->prepareQuery('dune')->execute();
 
         self::assertCount(2, $queries);

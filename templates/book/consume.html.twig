@@ -26,7 +26,7 @@
                     <tr>
                         <th class="px-4 py-2.5 text-start font-medium">{{ "book.book"|trans }}</th>
                         <th class="w-24 px-4 py-2.5 text-end font-medium">{{ "book.size"|trans }}</th>
-                        <th class="w-44 px-4 py-2.5"></th>
+                        <th class="px-4 py-2.5"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y">
@@ -48,10 +48,13 @@
                             <td class="px-4 py-2">
                                 <form method="post" action="{{ path('app_book_consume') }}" class="flex justify-end gap-1.5">
                                     <input type="hidden" name="_token" value="{{ csrf_token('consume_action') }}">
-                                    <twig:Button type="submit" size="sm" name="consume" value="{{ book.realPath }}">
+                                    {% if libraries|length > 1 %}
+                                        {{ include('library/_select.html.twig') }}
+                                    {% endif %}
+                                    <twig:Button type="submit" size="sm" name="consume" value="{{ path }}">
                                         <twig:ux:icon name="lucide:import" />Consume
                                     </twig:Button>
-                                    <twig:Button type="submit" size="icon-sm" variant="ghost" name="delete" value="{{ book.realPath }}"
+                                    <twig:Button type="submit" size="icon-sm" variant="ghost" name="delete" value="{{ path }}"
                                                  class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                                  onclick="return confirm('{{ 'generic.are-you-sure'|trans|e('js') }}')"
                                                  aria-label="Delete" title="Delete">

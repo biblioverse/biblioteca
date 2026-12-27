@@ -3,6 +3,7 @@
 namespace App\Service\BookFiles;
 
 use App\Entity\Book;
+use App\Library\Libraries;
 use App\Service\BookFileSystemManagerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -13,13 +14,13 @@ use Psr\Clock\ClockInterface;
  * books whose file is missing. The library is scanned in batches and the result kept a while: it changes only when
  * books are added, edited or moved, and moving books updates it.
  *
- * @phpstan-type Misplaced array{id: int, title: string, slug: string, current: string, expected: string}
- * @phpstan-type Missing array{id: int, title: string, slug: string, path: string}
- * @phpstan-type Scan array{misplaced: list<Misplaced>, missing: list<Missing>, books: int, scannedAt: \DateTimeImmutable}
+ * @phpstan-type Misplaced array{id: int, title: string, slug: string, library: string, current: string, expected: string}
+ * @phpstan-type Missing array{id: int, title: string, slug: string, library: string, path: string}
+ * @phpstan-type Scan array{misplaced: list<Misplaced>, missing: list<Missing>, unreachable: array<string, string>, books: int, scannedAt: \DateTimeImmutable}
  */
 final readonly class Relocation
 {
-    private const string CACHE_KEY = 'relocation-scan';
+    private const string CACHE_KEY = 'relocation-scan-libraries';
     private const int BATCH = 500;
 
     public function __construct(
@@ -27,6 +28,7 @@ final readonly class Relocation
         private BookFileSystemManagerInterface $fileSystemManager,
         private CacheItemPoolInterface $cache,
         private ClockInterface $clock,
+        private Libraries $libraries,
     ) {
     }
 
@@ -87,8 +89,7 @@ final readonly class Relocation
      */
     public function removeEmptyFolders(): void
     {
-        $this->fileSystemManager->removeEmptySubFolders($this->fileSystemManager->getBooksDirectory());
-        $this->fileSystemManager->removeEmptySubFolders($this->fileSystemManager->getCoverDirectory());
+        $this->fileSystemManager->removeEmptyFolders();
     }
 
     public function forget(): void
@@ -104,11 +105,17 @@ final readonly class Relocation
         $misplaced = [];
         $missing = [];
         $count = 0;
+        // Their books are neither missing nor misplaced, nobody knows
+        $unreachable = $this->fileSystemManager->preloadLibraries();
+        $libraries = [];
+        foreach ($this->libraries->all() as $library) {
+            $libraries[(int) $library->getId()] = $library;
+        }
         // Plain rows, read by batches: managing thousands of entities would be slow and use a lot of memory
         for ($offset = 0;; $offset += self::BATCH) {
-            /** @var list<array{id: int, title: string, slug: string, authors: array<string>|null, serie: ?string, serieIndex: ?float, language: ?string, extension: string, bookPath: string, bookFilename: string}> $rows */
+            /** @var list<array{id: int, title: string, slug: string, authors: array<string>|null, serie: ?string, serieIndex: ?float, language: ?string, extension: string, bookPath: string, bookFilename: string, library: int|string|null}> $rows */
             $rows = $this->entityManager->createQueryBuilder()
-                ->select('book.id', 'book.title', 'book.slug', 'book.authors', 'book.serie', 'book.serieIndex', 'book.language', 'book.extension', 'book.bookPath', 'book.bookFilename')
+                ->select('book.id', 'book.title', 'book.slug', 'book.authors', 'book.serie', 'book.serieIndex', 'book.language', 'book.extension', 'book.bookPath', 'book.bookFilename', 'IDENTITY(book.library) AS library')
                 ->from(Book::class, 'book')
                 ->orderBy('book.id', 'ASC')
                 ->setFirstResult($offset)
@@ -131,19 +138,25 @@ final readonly class Relocation
                 $book->setBookPath($row['bookPath']);
                 $book->setBookFilename($row['bookFilename']);
 
-                $current = $row['bookPath'].$row['bookFilename'];
-                if (!$this->fileSystemManager->fileExist($book)) {
-                    $missing[] = ['id' => $row['id'], 'title' => $row['title'], 'slug' => $row['slug'], 'path' => $current];
+                $library = $libraries[(int) $row['library']] ?? $this->libraries->default();
+                $book->setLibrary($library->getId() === null ? null : $library);
+                if (isset($unreachable[$library->getName()])) {
                     continue;
                 }
-                $expected = $this->fileSystemManager->getCalculatedFilePath($book, false).$this->fileSystemManager->getCalculatedFileName($book);
-                if (trim($expected, '/') !== trim($current, '/')) {
-                    $misplaced[] = ['id' => $row['id'], 'title' => $row['title'], 'slug' => $row['slug'], 'current' => $current, 'expected' => $expected];
+
+                $current = $book->getFilePath();
+                if (!$this->fileSystemManager->fileExist($book)) {
+                    $missing[] = ['id' => $row['id'], 'title' => $row['title'], 'slug' => $row['slug'], 'library' => $library->getName(), 'path' => $current];
+                    continue;
+                }
+                if ($this->fileSystemManager->needsRelocation($book)) {
+                    $expected = $this->fileSystemManager->getCalculatedFilePath($book).$this->fileSystemManager->getCalculatedFileName($book);
+                    $misplaced[] = ['id' => $row['id'], 'title' => $row['title'], 'slug' => $row['slug'], 'library' => $library->getName(), 'current' => $current, 'expected' => $expected];
                 }
             }
         }
 
-        return ['misplaced' => $misplaced, 'missing' => $missing, 'books' => $count, 'scannedAt' => $this->clock->now()];
+        return ['misplaced' => $misplaced, 'missing' => $missing, 'unreachable' => $unreachable, 'books' => $count, 'scannedAt' => $this->clock->now()];
     }
 
     /**

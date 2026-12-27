@@ -3,7 +3,6 @@
 namespace App\OPDS;
 
 use App\Entity\Book;
-use App\Service\BookFileSystemManagerInterface;
 use Kiwilan\Opds\Entries\OpdsEntryBook;
 use Kiwilan\Opds\Entries\OpdsEntryBookAuthor;
 use Kiwilan\Opds\Entries\OpdsEntryNavigation;
@@ -22,7 +21,6 @@ class Opds
     public function __construct(
         private readonly RouterInterface $router,
         private readonly CacheManager $imagineCacheManager,
-        private readonly BookFileSystemManagerInterface $bookFileSystemManager,
     ) {
     }
 
@@ -78,11 +76,8 @@ class Opds
             $updated = new \DateTimeImmutable();
         }
 
-        $publicPath = $this->bookFileSystemManager->getBookPublicPath($book);
-        $dirname = dirname($publicPath);
-        $basename = basename($publicPath);
-        $encodedBasename = rawurlencode($basename);
-        $fullPath = rtrim($this->router->generate('app_dashboard', [], UrlGeneratorInterface::ABSOLUTE_URL), '/').$dirname.'/'.$encodedBasename;
+        // The name of the file is for the readers that name what they download from the address
+        $download = $this->router->generate('opds_download', ['accessKey' => $this->currentAccessKey, 'book' => $book->getId(), 'filename' => basename($book->getBookFilename())], UrlGeneratorInterface::ABSOLUTE_URL);
 
         return new OpdsEntryBook(
             'book:'.$book->getId(),
@@ -90,7 +85,7 @@ class Opds
             $this->router->generate('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()], UrlGeneratorInterface::ABSOLUTE_URL),
             content: $book->getSummary() ?? ' ',
             updated: new \DateTime($updated->format('Y-m-d h:i:s')),
-            download: $fullPath,
+            download: $download,
             mediaThumbnail: $cover,
             categories: $book->getTags() ?? [],
             authors: array_map($this->getOpdsAuthor(...), $book->getAuthors()),

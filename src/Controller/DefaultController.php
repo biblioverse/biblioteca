@@ -178,6 +178,9 @@ class DefaultController extends AbstractController
                     if ($this->isGranted('RELOCATE')) {
                         $success = true;
                         foreach ($books as $book) {
+                            if (!$this->bookFileSystemManager->needsRelocation($book)) {
+                                continue;
+                            }
                             try {
                                 $book = $this->bookFileSystemManager->renameFiles($book);
                                 $this->entityManager->persist($book);
