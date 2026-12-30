@@ -4,40 +4,43 @@ namespace App\Metadata\Series;
 
 use App\Entity\Book;
 use App\Metadata\Authors\AuthorNames;
+use App\Repository\MissingBookRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * What is wrong with a series: missing or doubled volume numbers, books without a number, titles that are only the
  * volume number, authors of only some volumes; and the series written in several ways in the library.
+ * The volumes recorded as missing (MissingBook) count too, also after the last one the library has.
  *
  * @phpstan-type VolumeInfo array{id: int, title: string, index: ?float, authors: list<string>}
- * @phpstan-type SeriesReport array{volumes: int, highest: int, missing: list<int>, duplicates: array<int, int>, unnumbered: int, volumeOnlyTitles: int, occasionalAuthors: array<string, int>}
+ * @phpstan-type SeriesReport array{volumes: int, highest: int, owned: int, missing: list<int>, unidentified: list<int>, duplicates: array<int, int>, unnumbered: int, volumeOnlyTitles: int, occasionalAuthors: array<string, int>}
  */
 final readonly class SeriesHealth
 {
-    public function __construct(private EntityManagerInterface $entityManager)
+    public function __construct(private EntityManagerInterface $entityManager, private MissingBookRepository $missingBooks)
     {
     }
 
     /**
      * @param iterable<Book> $books the books of one series
+     * @param list<float> $known the numbers recorded as missing (MissingBookRepository::openNumbers())
      *
      * @return SeriesReport
      */
-    public function forBooks(iterable $books): array
+    public function forBooks(iterable $books, array $known = []): array
     {
         $volumes = [];
         foreach ($books as $book) {
             $volumes[] = ['id' => (int) $book->getId(), 'title' => $book->getTitle(), 'index' => $book->getSerieIndex(), 'authors' => array_values($book->getAuthors())];
         }
 
-        return $this->report($volumes);
+        return $this->report($volumes, $known);
     }
 
     /**
      * Every series with an issue, and the series names that are probably the same series.
      *
-     * @return array{series: array<string, SeriesReport>, spellings: list<list<array{name: string, books: int}>>}
+     * @return array{series: array<int|string, SeriesReport>, spellings: list<list<array{name: string, books: int}>>}
      */
     public function library(): array
     {
@@ -55,11 +58,16 @@ final readonly class SeriesHealth
             $bySeries[$row['serie']][] = ['id' => $row['id'], 'title' => $row['title'], 'index' => $row['serieIndex'], 'authors' => array_values($row['authors'] ?? [])];
         }
 
+        $known = [];
+        foreach ($this->missingBooks->findOpen() as $missing) {
+            $known[mb_strtolower($missing->getSerie())][] = $missing->getSerieIndex();
+        }
+
         $series = [];
         $byKey = [];
         foreach ($bySeries as $name => $volumes) {
             $name = (string) $name;
-            $report = $this->report($volumes);
+            $report = $this->report($volumes, $known[mb_strtolower($name)] ?? []);
             if (self::hasIssue($report)) {
                 $series[$name] = $report;
             }
@@ -85,10 +93,11 @@ final readonly class SeriesHealth
 
     /**
      * @param list<VolumeInfo> $volumes
+     * @param list<float> $known
      *
      * @return SeriesReport
      */
-    private function report(array $volumes): array
+    private function report(array $volumes, array $known): array
     {
         $counts = [];
         $unnumbered = 0;
@@ -111,7 +120,10 @@ final readonly class SeriesHealth
         }
 
         $highest = $counts === [] ? 0 : max(array_keys($counts));
-        $missing = $highest === 0 ? [] : array_values(array_diff(range(1, $highest), array_keys($counts)));
+        $gaps = $highest === 0 ? [] : array_values(array_diff(range(1, $highest), array_keys($counts)));
+        $known = array_map(intval(...), array_filter($known, static fn (float $number): bool => floor($number) === $number && !isset($counts[(int) $number])));
+        $missing = array_values(array_unique([...$gaps, ...$known]));
+        sort($missing);
 
         // In a series of 4 books or more, authors of a quarter of the volumes or less (often a wrong author)
         $occasional = [];
@@ -127,7 +139,10 @@ final readonly class SeriesHealth
         return [
             'volumes' => $total,
             'highest' => $highest,
+            'owned' => count($counts),
             'missing' => $missing,
+            // Nobody recorded which books these are
+            'unidentified' => array_values(array_diff($gaps, $known)),
             'duplicates' => array_filter($counts, static fn (int $count): bool => $count > 1),
             'unnumbered' => $unnumbered,
             'volumeOnlyTitles' => $volumeOnly,

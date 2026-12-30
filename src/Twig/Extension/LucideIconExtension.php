@@ -19,6 +19,7 @@ class LucideIconExtension
         'check-circle-fill' => 'circle-check',
         'hourglass-split' => 'hourglass',
         'question-circle' => 'circle-dashed',
+        'book-missing' => 'book-dashed',
         'book-half' => 'library',
         'bookshelf' => 'library-big',
         'box-arrow-right' => 'log-out',

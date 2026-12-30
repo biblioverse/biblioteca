@@ -120,6 +120,7 @@ class SmokeTest extends WebTestCase
             '/not-verified' => [],
             '/librarian/authors' => [],
             '/librarian/series' => [],
+            '/librarian/missing-books' => [],
             '/librarian/tags' => [],
             '/librarian/tags?view=unsorted' => [],
             '/librarian/tags?kind=1' => [],

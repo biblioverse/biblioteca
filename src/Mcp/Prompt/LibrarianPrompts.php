@@ -95,6 +95,27 @@ class LibrarianPrompts
             TXT];
     }
 
+    #[McpPrompt(name: 'find_missing_books', description: 'Find which volumes the series of the library lack, and record them as books to find')]
+    public function findMissingBooks(
+        #[Schema(description: 'A series name; empty to go through the series with missing numbers')]
+        string $serie = '',
+        #[Schema(description: 'How many series to handle, when no series is given')]
+        int $count = 10,
+    ): array {
+        $start = $serie === ''
+            ? sprintf('Call list_missing_books: its "gaps" are the series with missing numbers. Handle %d of them.', $count)
+            : sprintf('Call list_missing_books with serie "%s" to see what is already recorded and its missing numbers.', $serie);
+
+        return ['user' => <<<TXT
+            You are helping me complete the series of my ebook library (Biblioteca MCP server).
+            {$start}
+            For each series, call search_books with the filter "series" (every page) to learn the volumes I have: their titles, authors, language and numbering. Then search the web for the list of volumes of this series, in the language and edition of my books, and compare: the missing numbers, and the volumes published after the last one I have.
+            Record the volumes I lack with add_missing_books: position in the numbering of my library, title, authors as my library writes them, and the publisher, year and ISBN when a source gives them. Say in the note which edition it is and where the information comes from.
+            Only record volumes a source confirms: no volume that is only announced, no omnibus or box set of volumes I have. When my numbering does not match the one you find (a book with a wrong position, another edition), don't record anything for this series and tell me instead.
+            Finish with a table of the volumes to find, by series, and the series you left aside, with why.
+            TXT];
+    }
+
     private function rules(): string
     {
         return self::SUMMARY_RULES;

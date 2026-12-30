@@ -15,10 +15,10 @@ trait LibraryWideChange
 {
     private const int LISTED_BOOKS = 50;
 
-    private function requireAdmin(Security $security): void
+    private function requireAdmin(Security $security, string $message = 'Only an administrator can change the whole library at once.'): void
     {
         if (!$security->isGranted('ROLE_ADMIN')) {
-            throw new ToolCallException('Only an administrator can change the whole library at once.');
+            throw new ToolCallException($message);
         }
     }
 

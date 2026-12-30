@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Metadata\Series\IndexerLinks;
 use App\Service\Search\EmbeddingPause;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -19,6 +20,7 @@ final class InstanceConfigurationController extends AbstractController
         private readonly ParameterBagInterface $parameterBagInterface,
         private readonly EmbeddingPause $embeddingPause,
         private readonly TranslatorInterface $translator,
+        private readonly IndexerLinks $indexerLinks,
     ) {
     }
 
@@ -45,6 +47,32 @@ final class InstanceConfigurationController extends AbstractController
         $back = $request->headers->get('referer');
 
         return $back !== null && str_starts_with($back, $request->getSchemeAndHttpHost()) ? $this->redirect($back) : $this->redirectToRoute('app_instance_configuration_index');
+    }
+
+    /**
+     * Where the links of the missing books search: the addresses of Prowlarr and Jackett.
+     */
+    #[Route('/indexers', name: 'app_instance_configuration_indexers', methods: ['POST'])]
+    public function indexers(Request $request): Response
+    {
+        if (!$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException();
+        }
+        if (!$this->isCsrfTokenValid('indexers', $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+        foreach (IndexerLinks::SERVICES as $setting => $service) {
+            try {
+                $this->indexerLinks->configure($setting, $request->getPayload()->getString($setting));
+            } catch (\InvalidArgumentException) {
+                $this->addFlash('danger', $this->translator->trans('indexers.invalid', ['name' => $service['name']]));
+
+                return $this->redirectToRoute('app_instance_configuration_index', ['_fragment' => 'indexers']);
+            }
+        }
+        $this->addFlash('success', 'indexers.saved');
+
+        return $this->redirectToRoute('app_instance_configuration_index', ['_fragment' => 'indexers']);
     }
 
     #[Route('', name: 'app_instance_configuration_index', methods: ['GET'])]
@@ -86,6 +114,8 @@ final class InstanceConfigurationController extends AbstractController
         return $this->render('instance_configuration/index.html.twig', [
             'documentedParams' => $documentedParams,
             'hasEmbedding' => $this->parameterBagInterface->has('TYPESENSE_EMBED_MODEL') && is_string($model = $this->parameterBagInterface->get('TYPESENSE_EMBED_MODEL')) && trim($model) !== '',
+            'indexers' => IndexerLinks::SERVICES,
+            'indexerAddresses' => $this->indexerLinks->addresses(),
             'indexPaused' => $this->embeddingPause->isPaused(),
             'indexStale' => $this->embeddingPause->isStale(),
             'populateCommand' => 'bin/console '.EmbeddingPause::POPULATE_COMMAND,

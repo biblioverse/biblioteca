@@ -31,6 +31,29 @@
         </twig:Card:Content>
     </twig:Card>
 
+    {# Where the links of the missing books search #}
+    <twig:Card id="indexers">
+        <twig:Card:Header>
+            <twig:Card:Title>{{ 'indexers.title'|trans }}</twig:Card:Title>
+            <twig:Card:Description>{{ 'indexers.help'|trans }}</twig:Card:Description>
+        </twig:Card:Header>
+        <twig:Card:Content>
+            <form method="post" action="{{ path('app_instance_configuration_indexers') }}" class="flex flex-col gap-4">
+                <input type="hidden" name="_token" value="{{ csrf_token('indexers') }}">
+                <div class="grid gap-4 md:grid-cols-2">
+                    {% for setting, service in indexers %}
+                        <div class="flex flex-col gap-2">
+                            <twig:Label for="indexer-{{ setting }}">{{ service.name }}</twig:Label>
+                            <twig:Input type="text" inputmode="url" id="indexer-{{ setting }}" name="{{ setting }}" value="{{ indexerAddresses[setting] }}" placeholder="{{ setting == 'JACKETT_URL' ? 'http://192.168.1.10:9117' : 'http://192.168.1.10:9696' }}" />
+                        </div>
+                    {% endfor %}
+                </div>
+                <p class="text-xs text-muted-foreground">{{ 'indexers.advanced'|trans({placeholder: '{query}', example: 'http://192.168.1.10:9696/search?query={query}&categories=7000'}) }}</p>
+                <div><twig:Button type="submit" size="sm" data-indexers-save>{{ 'generic.save'|trans }}</twig:Button></div>
+            </form>
+        </twig:Card:Content>
+    </twig:Card>
+
     <div class="overflow-hidden rounded-xl border bg-card">
         <table class="w-full text-sm">
             <thead class="border-b bg-muted/50 text-xs text-muted-foreground">

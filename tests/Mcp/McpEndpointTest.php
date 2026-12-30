@@ -76,7 +76,7 @@ class McpEndpointTest extends WebTestCase
         $tools = $this->rpc($client, $token, 'tools/list', session: $session);
         $toolList = $this->at($tools, 'result.tools');
         $names = array_column(is_array($toolList) ? $toolList : [], 'name');
-        foreach (['search_books', 'get_book', 'list_books_needing_work', 'list_tags', 'update_summary', 'update_tags', 'update_metadata', 'merge_tags', 'remove_tags', 'list_authors', 'merge_authors', 'list_series', 'merge_series'] as $name) {
+        foreach (['search_books', 'get_book', 'list_books_needing_work', 'list_tags', 'update_summary', 'update_tags', 'update_metadata', 'merge_tags', 'remove_tags', 'list_authors', 'merge_authors', 'list_series', 'merge_series', 'list_missing_books', 'add_missing_books', 'remove_missing_books'] as $name) {
             self::assertContains($name, $names);
         }
 
@@ -86,6 +86,7 @@ class McpEndpointTest extends WebTestCase
         self::assertContains('write_summaries', $promptNames);
         self::assertContains('harmonize_tags', $promptNames);
         self::assertContains('harmonize_authors', $promptNames);
+        self::assertContains('find_missing_books', $promptNames);
 
         $search = $this->rpc($client, $token, 'tools/call', ['name' => 'search_books', 'arguments' => ['query' => 'homer']], $session);
         self::assertStringContainsString('The Odyssey', json_encode($search['result'] ?? null, JSON_THROW_ON_ERROR));

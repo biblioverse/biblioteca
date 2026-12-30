@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Metadata\Authors\AuthorAliases;
 use App\Metadata\Tags\TagEditor;
 use App\Repository\BookRepository;
+use App\Repository\MissingBookRepository;
 use App\Service\Search\BookBulkIndexer;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -27,6 +28,7 @@ class BookListMerger
         private readonly AuthorAliases $authorAliases,
         private readonly TagEditor $tagEditor,
         private readonly BookBulkIndexer $bulkIndexer,
+        private readonly MissingBookRepository $missingBooks,
     ) {
     }
 
@@ -85,7 +87,43 @@ class BookListMerger
     {
         $merge = fn (): array => $this->merge('serie', $series, $into, $dryRun, static fn (Book $b) => $b->getSerie() === null ? [] : [$b->getSerie()], static fn (Book $b, array $v) => $b->setSerie($v[0] ?? null));
 
-        return $dryRun ? $merge() : $this->bulkIndexer->deferred($merge);
+        if ($dryRun) {
+            return $merge();
+        }
+        $books = $this->bulkIndexer->deferred($merge);
+        $this->mergeMissingBooks($series, $into);
+
+        return $books;
+    }
+
+    /**
+     * The volumes to find follow their series; the kept series wins when both recorded the same volume.
+     *
+     * @param list<string> $series
+     */
+    private function mergeMissingBooks(array $series, string $into): void
+    {
+        $key = static fn (string $name): string => mb_strtolower(trim($name));
+        $from = array_diff(array_map($key, $series), ['', $key($into)]);
+        $taken = [];
+        $moved = [];
+        foreach ($this->missingBooks->findAll() as $missing) {
+            if ($key($missing->getSerie()) === $key($into)) {
+                $taken[(string) $missing->getSerieIndex()] = true;
+            } elseif (in_array($key($missing->getSerie()), $from, true)) {
+                $moved[] = $missing;
+            }
+        }
+        foreach ($moved as $missing) {
+            $number = (string) $missing->getSerieIndex();
+            if (isset($taken[$number])) {
+                $this->entityManager->remove($missing);
+                continue;
+            }
+            $taken[$number] = true;
+            $missing->setSerie($into);
+        }
+        $this->entityManager->flush();
     }
 
     /**

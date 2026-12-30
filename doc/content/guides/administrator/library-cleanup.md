@@ -41,6 +41,24 @@ books without a number, titles that are only a volume number ("T05").
 Admins also see these problems on the [Series and Authors pages](../../user/exploring/) ("Volumes to check",
 "Similar names").
 
+## Missing books
+
+**Missing books** is your list of volumes to find to complete your series: title, authors, publisher, year, ISBN and
+notes. An AI client fills it through [MCP](../mcp/): give it the prompt `find_missing_books`, or ask "which volumes of
+Discworld am I missing?". It can also record the volumes published after the last one you have, which Biblioteca cannot
+guess from the numbers.
+
+Administrators see these volumes at their place on the page of the series, marked **To find**. They are not books: they
+are not in the search, the statistics, OPDS nor on the Kobo. A volume leaves the list by itself once a book with the same
+series and number is in the library, and comes back if that book is deleted. Remove the ones you do not want from the
+list.
+
+If you use [Prowlarr](https://prowlarr.com) or [Jackett](https://github.com/Jackett/Jackett), give their addresses on the
+[configuration page](../instance-configuration/) (or with `PROWLARR_URL` and `JACKETT_URL`): each missing book then has
+links opening a search there, by title and author, or by series and number. Your browser opens these links, so give the
+address you use yourself, not the name of a Docker container. To search in some categories only, give the address of the
+whole search with `{query}`, for example `http://192.168.1.10:9696/search?query={query}&categories=7000`.
+
 ## Files in the wrong place
 
 When Biblioteca manages your folders (see [Filesystem](../filesystem/)), **Relocation** lists the books whose file is
