@@ -31,7 +31,10 @@ class ListTagsTool
         int $limit = 200,
         #[Schema(description: 'Only the tags of this kind; "none" for the tags without kind')]
         string $kind = '',
+        #[Schema(description: 'Only the tags whose name contains this text, case ignored')]
+        string $contains = '',
     ): array {
+        $contains = mb_strtolower(trim($contains));
         /** @var array<int|string, array{tag: string, books: int}> $tags numeric tags become int keys */
         $tags = [];
         foreach ($this->bookRepository->getAllTags() as $item) {
@@ -47,6 +50,9 @@ class ListTagsTool
         }
         $result = [];
         foreach ($tags as $tag) {
+            if ($contains !== '' && !str_contains(mb_strtolower($tag['tag']), $contains)) {
+                continue;
+            }
             $kindOf = $this->catalog->kind($this->catalog->kindOf($tag['tag']));
             if ($kind !== '' && ($kind === 'none' ? $kindOf !== null : mb_strtolower($kindOf['name'] ?? '') !== mb_strtolower($kind))) {
                 continue;

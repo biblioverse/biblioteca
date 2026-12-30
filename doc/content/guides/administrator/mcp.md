@@ -31,13 +31,13 @@ exposed over HTTPS.
 | `get_book` | Metadata, where the file is in the library (`path`, also in every list of books: the folders often name the series), problems of the current summary, the language to write in, and what the **book file** says: the publisher description, subjects, ISBN and the opening text. Clients that can search the web are told to use it (with the ISBN) when the file says too little |
 | `list_books_needing_work` | Books with a missing or problematic summary, without tags, whose tags break the rules of their kinds (`tag_issues`), or not verified yet (`not_verified`) |
 | `set_verified` | Mark books as verified once their metadata is checked, or as not verified again; up to 100 at once (administrators) |
-| `list_tags` | The tags of the library, most used first, with their kind and parent tag; filter on a kind (`none`: the tags to sort) |
+| `list_tags` | The tags of the library, most used first, with their kind and parent tag; filter on a kind (`none`: the tags to sort) or on a part of the name |
 | `list_tag_kinds` | The kinds of tags (genre, place, audience…) and their rules |
 | `create_tag_kind` | Add a kind of tags with its rules (required, single, sub-tags only); a re-index is then asked for on the tags page (administrators) |
 | `organize_tags` | Give tags a kind and nest them under a parent tag (administrators) |
-| `update_summary` | Replace the summary. Refused, with the reason, when it is empty, not in the expected language, or reads like a refusal (administrators) |
-| `update_tags` | Replace the tags; the library's spelling of existing tags is kept, the title, series and authors are never tags, and what still breaks the rules of the kinds is returned (administrators) |
-| `update_metadata` | Correct the title (typos), the authors, the series or the language of a book (administrators) |
+| `update_summary` | Replace the summary, or remove it with an empty one. Refused, with the reason, when it is not in the expected language, or reads like a refusal (administrators) |
+| `update_tags` | Replace the tags; the library's spelling of existing tags is kept, the title, series and authors are never tags; the answer gives the tags left out, with the reason, and what still breaks the rules of the kinds (administrators) |
+| `update_metadata` | Correct the title (typos), the authors, the series, the position in the series (or remove it) or the language of a book (administrators) |
 | `merge_tags` | Replace some tags with another one on every book: synonyms, translations, typos, renames (administrators) |
 | `remove_tags` | Remove tags from every book (administrators) |
 | `list_authors` | The authors of the library, sorted by name, with their number of books |

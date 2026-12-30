@@ -28,7 +28,7 @@ class UpdateMetadataTool
      */
     #[McpTool(
         name: 'update_metadata',
-        description: 'Correct the title, the authors, the series or the language of a book: typos in a title, harmonizing how an author or a series is written across the library, or a wrong language (it is the language summaries and tags are written in, see get_book). Give only the fields to change. Verified books were checked by a librarian: only change them when asked. Administrators only.',
+        description: 'Correct the title, the authors, the series or the language of a book: typos in a title, harmonizing how an author or a series is written across the library, or a wrong language (it is the language summaries and tags are written in, see get_book). Give only the fields to change; removeSerieIndex takes a book out of the numbering of its series (a bonus story) and keeps it in the series. Verified books were checked by a librarian: only change them when asked. Administrators only.',
     )]
     public function __invoke(
         int $bookId,
@@ -42,10 +42,15 @@ class UpdateMetadataTool
         ?float $serieIndex = null,
         #[Schema(description: 'Language the book is written in, as a two-letter ISO 639-1 code ("en", "fr", "de"); an empty string removes it')]
         ?string $language = null,
+        #[Schema(description: 'Remove the position in the series: the book stays in its series, unnumbered')]
+        bool $removeSerieIndex = false,
     ): array {
         $book = $this->readableBooks->editable($bookId);
-        if ($title === null && $authors === null && $serie === null && $serieIndex === null && $language === null) {
-            throw new ToolCallException('Nothing to change: give title, authors, serie, serieIndex or language.');
+        if ($title === null && $authors === null && $serie === null && $serieIndex === null && $language === null && !$removeSerieIndex) {
+            throw new ToolCallException('Nothing to change: give title, authors, serie, serieIndex, removeSerieIndex or language.');
+        }
+        if ($removeSerieIndex && $serieIndex !== null) {
+            throw new ToolCallException('Give either serieIndex or removeSerieIndex, not both.');
         }
         if ($language !== null) {
             $language = strtolower(trim($language));
@@ -71,7 +76,7 @@ class UpdateMetadataTool
         if ($serie !== null) {
             $book->setSerie(trim($serie) === '' ? null : trim($serie));
         }
-        if ($serieIndex !== null) {
+        if ($serieIndex !== null || $removeSerieIndex) {
             $book->setSerieIndex($serieIndex);
         }
         if ($language !== null) {

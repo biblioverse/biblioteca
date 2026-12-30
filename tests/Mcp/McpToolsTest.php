@@ -141,6 +141,11 @@ class McpToolsTest extends KernelTestCase
 
         $tags = ($this->service(ListTagsTool::class))();
         self::assertContains('Book', array_column($tags, 'tag'));
+
+        $filtered = ($this->service(ListTagsTool::class))(contains: ' BOO ');
+        self::assertContains('Book', array_column($filtered, 'tag'));
+        self::assertSame([], array_filter(array_column($filtered, 'tag'), static fn (string $t) => !str_contains(mb_strtolower($t), 'boo')));
+        self::assertLessThan(count($tags), count($filtered));
     }
 
     public function testUpdateSummary(): void
@@ -149,7 +154,7 @@ class McpToolsTest extends KernelTestCase
         $id = (int) $this->odyssey()->getId();
 
         foreach ([
-            '' => 'empty',
+            'Here is a summary:' => 'empty',
             'Un marin tente de rentrer chez lui après une longue guerre. Il traverse des mers pleines de monstres et de dieux, pendant que sa femme résiste aux prétendants et que son fils part à sa recherche.' => 'expected language (en)',
             "I'm sorry, but I could not find any information about this book. ".self::SUMMARY => 'refusal',
         ] as $summary => $reason) {
@@ -167,6 +172,10 @@ class McpToolsTest extends KernelTestCase
         self::assertSame(self::SUMMARY, $result['summary']);
         $this->service(EntityManagerInterface::class)->clear();
         self::assertSame(self::SUMMARY, $this->odyssey()->getSummary());
+
+        // An empty summary removes a wrong one
+        self::assertNull($tool($id, '  ')['summary']);
+        self::assertNull($this->odyssey()->getSummary());
     }
 
     public function testOrganizeTags(): void
@@ -234,13 +243,40 @@ class McpToolsTest extends KernelTestCase
     {
         $id = (int) $this->odyssey()->getId();
 
-        $result = ($this->service(UpdateTagsTool::class))($id, ['book', '#Epic poetry.', 'Homer', 'The Odyssey', '  ']);
+        $result = ($this->service(UpdateTagsTool::class))($id, ['book', '#Epic poetry.', 'Homer', 'The Odyssey', '  ', str_repeat('a', 41)]);
         self::assertSame(['Book', 'Epic Poetry'], $result['tags']);
+        self::assertSame([
+            ['tag' => 'Homer', 'reason' => 'is an author'],
+            ['tag' => 'The Odyssey', 'reason' => 'is the title'],
+            ['tag' => str_repeat('a', 41), 'reason' => 'is longer than 40 characters'],
+        ], $result['dropped']);
+
+        $result = ($this->service(UpdateTagsTool::class))($id, ['Mcp 1', 'Mcp 2', 'Mcp 3', 'Mcp 4', 'Mcp 5', 'Mcp 6', 'Mcp 7', 'Mcp 8', 'Mcp 9']);
+        self::assertIsArray($result['tags']);
+        self::assertCount(UpdateTagsTool::MAX_TAGS, $result['tags']);
+        self::assertSame([['tag' => 'Mcp 9', 'reason' => 'is over the limit of 8 tags']], $result['dropped']);
+
+        try {
+            ($this->service(UpdateTagsTool::class))($id, ['the odyssey']);
+            self::fail('A title alone is no usable tag.');
+        } catch (ToolCallException $e) {
+            self::assertStringContainsString('"the odyssey" is the title', $e->getMessage());
+        }
 
         $result = ($this->service(UpdateMetadataTool::class))($id, authors: ['Homère', ' '], serie: 'Greek epics', serieIndex: 2.0);
         self::assertSame(['Homère'], $result['authors']);
         self::assertSame('Greek epics', $result['serie']);
         self::assertEqualsWithDelta(2.0, $result['serie_index'], 0.001);
+
+        // Out of the numbering, still in the series
+        $result = ($this->service(UpdateMetadataTool::class))($id, removeSerieIndex: true);
+        self::assertSame('Greek epics', $result['serie']);
+        self::assertNull($result['serie_index']);
+        try {
+            ($this->service(UpdateMetadataTool::class))($id, serieIndex: 1.0, removeSerieIndex: true);
+            self::fail('serieIndex and removeSerieIndex together must be refused.');
+        } catch (ToolCallException) {
+        }
 
         ($this->service(UpdateMetadataTool::class))($id, serie: '');
         self::assertNull($this->odyssey()->getSerie());

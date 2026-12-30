@@ -32,7 +32,7 @@ class UpdateTagsTool
      */
     #[McpTool(
         name: 'update_tags',
-        description: 'Replace the tags of a book: a tag of each required kind of list_tag_kinds (at most one of a single kind), plus a few about themes, setting, period, form and audience, in the language get_book gives. Reuse the spelling of list_tags and never give a parent tag (is_parent): give its most precise sub-tag. Never use the title, the series or an author as a tag. The answer lists what is still wrong (tag_issues). Verified books were checked by a librarian: only change them when asked. Administrators only.',
+        description: 'Replace the tags of a book: a tag of each required kind of list_tag_kinds (at most one of a single kind), plus a few about themes, setting, period, form and audience, in the language get_book gives. Reuse the spelling of list_tags and never give a parent tag (is_parent): give its most precise sub-tag. Never use the title, the series or an author as a tag. The answer lists the tags that were left out, with the reason (dropped), and what is still wrong (tag_issues). Verified books were checked by a librarian: only change them when asked. Administrators only.',
     )]
     public function __invoke(
         int $bookId,
@@ -41,20 +41,20 @@ class UpdateTagsTool
     ): array {
         $book = $this->readableBooks->editable($bookId);
 
-        $tags = $this->normalize($book, array_values(array_filter($tags, is_string(...))));
+        [$tags, $dropped] = $this->normalize($book, array_values(array_filter($tags, is_string(...))));
         if ($tags === []) {
-            throw new ToolCallException('No usable tag: tags must be short, and not the title, the series or an author.');
+            throw new ToolCallException($dropped === [] ? 'No usable tag: every tag is empty.' : 'No usable tag: '.implode('; ', array_map(static fn (array $d) => sprintf('"%s" %s', $d['tag'], $d['reason']), $dropped)).'.');
         }
         $book->setTags($tags);
         $this->entityManager->flush();
 
-        return $this->bookView->brief($book) + ['tag_issues' => $this->bookView->tagIssues($book)];
+        return $this->bookView->brief($book) + ['dropped' => $dropped, 'tag_issues' => $this->bookView->tagIssues($book)];
     }
 
     /**
      * @param list<string> $tags
      *
-     * @return list<string>
+     * @return array{list<string>, list<array{tag: string, reason: string}>}
      */
     private function normalize(Book $book, array $tags): array
     {
@@ -63,13 +63,22 @@ class UpdateTagsTool
         foreach ($this->catalog->all() as $key => $entry) {
             $existing[(string) $key] = $entry['name'];
         }
-        $forbidden = array_map(mb_strtolower(...), [...$book->getAuthors(), $book->getTitle(), (string) $book->getSerie()]);
+        $forbidden = ['is the title' => [mb_strtolower($book->getTitle())], 'is the series' => [mb_strtolower((string) $book->getSerie())], 'is an author' => array_map(mb_strtolower(...), $book->getAuthors())];
 
         $result = [];
+        $dropped = [];
         foreach ($tags as $tag) {
             $tag = trim((string) preg_replace('/\s+/u', ' ', trim($tag, " \t\n#.,;")));
             $key = mb_strtolower($tag);
-            if ($tag === '' || mb_strlen($tag) > 40 || in_array($key, $forbidden, true)) {
+            if ($tag === '') {
+                continue;
+            }
+            $reason = mb_strlen($tag) > 40 ? 'is longer than 40 characters' : null;
+            foreach ($forbidden as $why => $keys) {
+                $reason ??= in_array($key, $keys, true) ? $why : null;
+            }
+            if ($reason !== null) {
+                $dropped[] = ['tag' => $tag, 'reason' => $reason];
                 continue;
             }
             $result[$key] = $tag;
@@ -83,7 +92,10 @@ class UpdateTagsTool
         foreach ($result as $key => $tag) {
             $result[$key] = $existing[$key] ?? $tag;
         }
+        foreach (array_slice(array_values($result), self::MAX_TAGS) as $tag) {
+            $dropped[] = ['tag' => $tag, 'reason' => sprintf('is over the limit of %d tags', self::MAX_TAGS)];
+        }
 
-        return array_slice(array_values($result), 0, self::MAX_TAGS);
+        return [array_slice(array_values($result), 0, self::MAX_TAGS), $dropped];
     }
 }
