@@ -42,16 +42,24 @@ class UpdateSummaryTool
      */
     #[McpTool(
         name: 'update_summary',
-        description: 'Replace the summary of a book. Write it from what get_book returns (or a web search for this exact book), in the language it gives, as one or two paragraphs of plain text (no markdown, no title, no "Here is a summary") and without spoiling the end. Summaries that break these rules are refused with the reason. Verified books were checked by a librarian: only change them when asked. Administrators only.',
+        description: 'Replace the summary of a book, or remove a wrong one with an empty summary. Write it from what get_book returns (or a web search for this exact book), in the language it gives, as one or two paragraphs of plain text (no markdown, no title, no "Here is a summary") and without spoiling the end. Summaries that break these rules are refused with the reason. Verified books were checked by a librarian: only change them when asked. Administrators only.',
     )]
     public function __invoke(
         #[Schema(description: 'Book id')]
         int $bookId,
+        #[Schema(description: 'The new summary; an empty string removes the current one')]
         string $summary,
     ): array {
         $book = $this->readableBooks->editable($bookId);
         $user = $this->security->getUser();
         $language = $this->languagePolicy->forBook($book, $user instanceof User ? $user : null) ?? 'en';
+
+        if (trim($summary) === '') {
+            $book->setSummary(null);
+            $this->entityManager->flush();
+
+            return $this->bookView->brief($book) + ['summary' => null];
+        }
 
         $summary = TextCleaner::clean($summary);
         $blocking = array_values(array_filter(
