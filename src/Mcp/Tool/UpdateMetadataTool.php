@@ -28,7 +28,7 @@ class UpdateMetadataTool
      */
     #[McpTool(
         name: 'update_metadata',
-        description: 'Correct the title, the authors, the series or the language of a book: typos in a title, harmonizing how an author or a series is written across the library, or a wrong language (it is the language summaries and tags are written in, see get_book). Give only the fields to change; removeSerieIndex takes a book out of the numbering of its series (a bonus story) and keeps it in the series. Verified books were checked by a librarian: only change them when asked. Administrators only.',
+        description: 'Correct the title, the authors, the series, the language, the publisher or the publication date of a book: typos in a title, harmonizing how an author, a series or a publisher is written across the library, a wrong language (it is the language summaries and tags are written in, see get_book), or a publisher that is the software that made the file ("calibre", "PDFCreator"). Give only the fields to change; removeSerieIndex takes a book out of the numbering of its series (a bonus story) and keeps it in the series. Verified books were checked by a librarian: only change them when asked. Administrators only.',
     )]
     public function __invoke(
         int $bookId,
@@ -44,10 +44,14 @@ class UpdateMetadataTool
         ?string $language = null,
         #[Schema(description: 'Remove the position in the series: the book stays in its series, unnumbered')]
         bool $removeSerieIndex = false,
+        #[Schema(description: 'The publisher of this edition; an empty string removes it', maxLength: 255)]
+        ?string $publisher = null,
+        #[Schema(description: 'Publication date of this edition, as YYYY-MM-DD; an empty string removes it')]
+        ?string $publishDate = null,
     ): array {
         $book = $this->readableBooks->editable($bookId);
-        if ($title === null && $authors === null && $serie === null && $serieIndex === null && $language === null && !$removeSerieIndex) {
-            throw new ToolCallException('Nothing to change: give title, authors, serie, serieIndex, removeSerieIndex or language.');
+        if ($title === null && $authors === null && $serie === null && $serieIndex === null && $language === null && !$removeSerieIndex && $publisher === null && $publishDate === null) {
+            throw new ToolCallException('Nothing to change: give title, authors, serie, serieIndex, removeSerieIndex, language, publisher or publishDate.');
         }
         if ($removeSerieIndex && $serieIndex !== null) {
             throw new ToolCallException('Give either serieIndex or removeSerieIndex, not both.');
@@ -56,6 +60,20 @@ class UpdateMetadataTool
             $language = strtolower(trim($language));
             if ($language !== '' && (strlen($language) !== 2 || !Locales::exists($language))) {
                 throw new ToolCallException(sprintf('"%s" is not a two-letter ISO 639-1 language code, such as "en" or "fr".', $language));
+            }
+        }
+
+        if ($publisher !== null) {
+            $publisher = trim((string) preg_replace('/\s+/u', ' ', $publisher));
+            if (mb_strlen($publisher) > 255) {
+                throw new ToolCallException('A publisher has at most 255 characters.');
+            }
+        }
+        $date = null;
+        if ($publishDate !== null && trim($publishDate) !== '') {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($publishDate));
+            if ($date === false || $date->format('Y-m-d') !== trim($publishDate)) {
+                throw new ToolCallException(sprintf('"%s" is not a date as YYYY-MM-DD, such as "1987-03-15".', $publishDate));
             }
         }
 
@@ -82,8 +100,14 @@ class UpdateMetadataTool
         if ($language !== null) {
             $book->setLanguage($language === '' ? null : $language);
         }
+        if ($publisher !== null) {
+            $book->setPublisher($publisher === '' ? null : $publisher);
+        }
+        if ($publishDate !== null) {
+            $book->setPublishDate($date);
+        }
         $this->entityManager->flush();
 
-        return $this->bookView->brief($book);
+        return $this->bookView->brief($book) + ['publisher' => $book->getPublisher(), 'published' => $book->getPublishDate()?->format('Y-m-d')];
     }
 }

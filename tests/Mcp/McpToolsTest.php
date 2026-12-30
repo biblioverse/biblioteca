@@ -62,6 +62,8 @@ class McpToolsTest extends KernelTestCase
         $book->setSerieIndex(null);
         $book->setVerified(false);
         $book->setLanguage('en');
+        $book->setPublisher('Public domain');
+        $book->setPublishDate(new \DateTimeImmutable('1999-04-01'));
         $em = $this->service(EntityManagerInterface::class);
         $em->flush();
         // A title change makes a new slug: the smoke test opens the fixture's URL
@@ -302,6 +304,21 @@ class McpToolsTest extends KernelTestCase
         self::assertSame('fr', $this->odyssey()->getLanguage());
         ($this->service(UpdateMetadataTool::class))($id, language: '');
         self::assertNull($this->odyssey()->getLanguage());
+
+        $result = ($this->service(UpdateMetadataTool::class))($id, publisher: '  Penguin   Classics ', publishDate: '2003-01-30');
+        self::assertSame('Penguin Classics', $result['publisher']);
+        self::assertSame('2003-01-30', $result['published']);
+        foreach (['2003', '2003-02-30', '30.01.2003'] as $date) {
+            try {
+                ($this->service(UpdateMetadataTool::class))($id, publishDate: $date);
+                self::fail(sprintf('The date "%s" must be refused.', $date));
+            } catch (ToolCallException $e) {
+                self::assertStringContainsString('YYYY-MM-DD', $e->getMessage());
+            }
+        }
+        $result = ($this->service(UpdateMetadataTool::class))($id, publisher: '', publishDate: '');
+        self::assertNull($result['publisher']);
+        self::assertNull($result['published']);
 
         $this->expectException(ToolCallException::class);
         ($this->service(UpdateMetadataTool::class))($id);
