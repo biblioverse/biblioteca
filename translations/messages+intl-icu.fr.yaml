@@ -260,6 +260,14 @@ inlineeditinteraction.notrated: 'Pas de note'
 inlineeditinteraction.shelf.add: "Ajouter a l'étagère"
 inlineeditinteraction.shelf.new: 'Create une étagère'
 inlineeditinteraction.title: Actions
+indexers.advanced: 'Pour limiter la recherche (aux catégories de livres par exemple), donnez l’adresse complète de la recherche avec {placeholder} : {example}'
+indexers.by-number: 'Série et numéro'
+indexers.by-title: 'Titre'
+indexers.help: 'Ajoute aux livres manquants des liens qui les cherchent dans votre Prowlarr ou votre Jackett. Donnez l’adresse que vous ouvrez dans votre navigateur ; laissez vide pour ne pas avoir de lien.'
+indexers.invalid: 'L’adresse de {name} doit commencer par http:// ou https://.'
+indexers.saved: 'Adresses enregistrées.'
+indexers.setup: 'Ajouter des liens vers Prowlarr ou Jackett'
+indexers.title: 'Recherche des livres manquants'
 instance-configuration.current-value: 'Valeur actuelle'
 instance-configuration.description: Description
 instance-configuration.parameter: Paramètre
@@ -314,6 +322,7 @@ menu.instanceconfig: "Configuration de l'application"
 menu.kobodevices: 'Appareils Kobo'
 menu.librarian: Bibliothécaire
 menu.logout: Déconnexion
+menu.missing-books: 'Livres manquants'
 menu.myreading: Mes lectures
 menu.notverified: 'À vérifier'
 menu.profile: Profil
@@ -328,6 +337,15 @@ menu.tag-cleanup: 'Tags'
 menu.tags: Tags
 menu.timeline: 'Historique de lectures'
 menu.useradmin: Utilisateurs
+missing-books.empty: 'Aucun livre manquant enregistré. Demandez à un client IA de trouver les tomes qui manquent à vos séries (prompt find_missing_books) : il les enregistre ici.'
+missing-books.gaps-link: 'Séries avec des numéros manquants'
+missing-books.remove: 'Retirer de la liste'
+missing-books.remove-confirm: 'Retirer « {title} » des livres à trouver ?'
+missing-books.removed: '« {title} » n’est plus dans les livres à trouver.'
+missing-books.summary: "{count, plural, =0 {Aucun livre à trouver.} one {# livre à trouver pour compléter {series, plural, one {# série} other {# séries}}.} other {# livres à trouver pour compléter {series, plural, one {# série} other {# séries}}.}} Un livre quitte cette liste dès qu’un livre de même série et de même numéro est ajouté à la bibliothèque."
+missing-books.title: 'Livres manquants'
+missing-books.to-find: 'À trouver'
+missing-books.to-find-count: "{count, plural, one {# livre à trouver} other {# livres à trouver}}"
 notverified.all-books-have-been-verified: 'Tous les livres ont été vérifiés!'
 notverified.all-books: 'Vérifiez les données des livres'
 notverified.batch-edit-all-books-in-the-list: 'Editer tous les livres de la liste'

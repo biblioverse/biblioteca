@@ -7,6 +7,7 @@ use App\Metadata\BookListMerger;
 use App\Metadata\FileMetadataComparison;
 use App\Metadata\Series\SeriesHealth;
 use App\Repository\BookRepository;
+use App\Repository\MissingBookRepository;
 use App\Service\Search\BookBulkIndexer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,6 +31,7 @@ class SeriesCleanupController extends AbstractController
         private readonly BookListMerger $merger,
         private readonly BookBulkIndexer $bulkIndexer,
         private readonly FileMetadataComparison $comparison,
+        private readonly MissingBookRepository $missingBooks,
     ) {
     }
 
@@ -86,7 +88,7 @@ class SeriesCleanupController extends AbstractController
         return $this->render('serie/editor.html.twig', [
             'serie' => $name,
             'rows' => $rows,
-            'health' => $this->seriesHealth->forBooks($books),
+            'health' => $this->seriesHealth->forBooks($books, $this->missingBooks->openNumbers($name)),
             'fromFiles' => $request->query->getString('from') === 'files',
         ]);
     }

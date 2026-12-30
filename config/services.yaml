@@ -56,6 +56,12 @@ parameters:
     SUMMARY_LANGUAGE: '%env(SUMMARY_LANGUAGE)%'
     env(SUMMARY_LANGUAGE): ''
 
+    # Links searching the missing books, opened by the browser of the user (IndexerLinks)
+    PROWLARR_URL: '%env(PROWLARR_URL)%'
+    env(PROWLARR_URL): ''
+    JACKETT_URL: '%env(JACKETT_URL)%'
+    env(JACKETT_URL): ''
+
     DATABASE_URL: '%env(DATABASE_URL)%'
 
 services:

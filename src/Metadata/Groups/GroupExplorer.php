@@ -111,7 +111,7 @@ class GroupExplorer
     /**
      * @param BookGroups::SERIES|BookGroups::AUTHORS $type
      * @param list<Group> $groups
-     * @param array<string, array{label: string, url: string}> $badges
+     * @param array<int|string, array{label: string, url: string}> $badges
      *
      * @return list<Card>
      */
@@ -267,7 +267,7 @@ class GroupExplorer
      * @param BookGroups::SERIES|BookGroups::AUTHORS $type
      * @param array<int|string, Group> $all
      *
-     * @return array<string, array{label: string, url: string}>
+     * @return array<int|string, array{label: string, url: string}>
      */
     private function badges(string $type, array $all): array
     {
@@ -292,7 +292,7 @@ class GroupExplorer
     /**
      * @param BookGroups::SERIES|BookGroups::AUTHORS $type
      * @param Group $group
-     * @param array<string, array{label: string, url: string}> $badges
+     * @param array<int|string, array{label: string, url: string}> $badges
      *
      * @return Card
      */

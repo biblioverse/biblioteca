@@ -38,6 +38,7 @@ SMTP_MAX_FILE_SIZE=25
 - `READER_CACHE_MAX_MB`: Maximum size of the cache of extracted comic pages (`var/reader/`), in megabytes. Defaults to `2048`.
 - `LIBRARY_CACHE_MAX_MB`: Maximum size of the local copies of the books of S3 libraries (`var/library/`), in megabytes. Defaults to `5120`.
 - `SUMMARY_LANGUAGE`: language summaries and tags must be written in (empty: each book's language), see [MCP](../../guides/administrator/mcp/).
+- `PROWLARR_URL`, `JACKETT_URL`: addresses of your Prowlarr or Jackett, to search the [missing books](../../guides/administrator/library-cleanup/#missing-books) there. They can also be set on the configuration page, which takes precedence.
 - `TYPESENSE_EMBED_KEY`: Authentication for the embed model. Default is `~`, but you can set a token if you use an external model.
 - `BOOK_FOLDER_NAMING_FORMAT`: The format to use to name the folders where the books are stored. You can use the following placeholders: `{authorFirst}`, `{author}`, `{title}`, `{serie}`.
 - `MAILER_DSN`: Mailer DSN for sending ebooks to e-readers. This uses Symfony's Mailer component. Examples:

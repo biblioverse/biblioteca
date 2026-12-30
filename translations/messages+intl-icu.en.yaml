@@ -275,6 +275,14 @@ inlineeditinteraction.notrated: Not rated
 inlineeditinteraction.shelf.add: Add to shelf
 inlineeditinteraction.shelf.new: Create new shelf
 inlineeditinteraction.title: Actions
+indexers.advanced: 'To limit the search (to the book categories for example), give the address of the whole search with {placeholder}: {example}'
+indexers.by-number: 'Series and number'
+indexers.by-title: 'Title'
+indexers.help: 'Adds links to the missing books, which search them in your own Prowlarr or Jackett. Give the address you open in your browser; leave it empty for no link.'
+indexers.invalid: 'The address of {name} must start with http:// or https://.'
+indexers.saved: 'Addresses saved.'
+indexers.setup: 'Add links to Prowlarr or Jackett'
+indexers.title: 'Search for missing books'
 instance-configuration.current-value: Current value
 instance-configuration.description: Description
 instance-configuration.parameter: Parameter
@@ -330,6 +338,7 @@ menu.instanceconfig: Instance configuration
 menu.kobodevices: Kobo devices
 menu.librarian: Librarian
 menu.logout: Log out
+menu.missing-books: 'Missing books'
 menu.myreading: My reading
 menu.notverified: To verify
 menu.profile: Profile
@@ -344,6 +353,15 @@ menu.tag-cleanup: 'Tags'
 menu.tags: Tags
 menu.timeline: Your timeline
 menu.useradmin: Users
+missing-books.empty: 'No missing book recorded. Ask an AI client to find the volumes your series lack (prompt find_missing_books): it records them here.'
+missing-books.gaps-link: 'Series with missing numbers'
+missing-books.remove: 'Remove from the list'
+missing-books.remove-confirm: 'Remove “{title}” from the books to find?'
+missing-books.removed: '“{title}” is no longer in the books to find.'
+missing-books.summary: "{count, plural, =0 {No book to find.} one {# book to find to complete {series, plural, one {# series} other {# series}}.} other {# books to find to complete {series, plural, one {# series} other {# series}}.}} A book leaves this list once a book with its series and number is added to the library."
+missing-books.title: 'Missing books'
+missing-books.to-find: 'To find'
+missing-books.to-find-count: "{count, plural, one {# book to find} other {# books to find}}"
 notverified.all-books-have-been-verified: All books have been verified!
 notverified.all-books: Check your books' metadata
 notverified.batch-edit-all-books-in-the-list: Batch edit all books in the list

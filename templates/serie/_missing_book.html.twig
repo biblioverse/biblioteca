@@ -1,0 +1,10 @@
+{# What is known about a volume to find: missing (MissingBook) #}
+<p class="font-medium">{{ missing.title }}</p>
+{% set details = [
+    missing.authors|join(', '),
+    missing.publisher,
+    missing.year,
+    missing.isbn ? 'ISBN ' ~ missing.isbn : null,
+]|filter(detail => detail is not empty) %}
+{% if details is not empty %}<p class="text-sm text-muted-foreground">{{ details|join(' · ') }}</p>{% endif %}
+{% if missing.note %}<p class="mt-0.5 text-xs break-words whitespace-pre-line text-muted-foreground">{{ missing.note }}</p>{% endif %}

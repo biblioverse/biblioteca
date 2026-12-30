@@ -2,9 +2,11 @@
 
 namespace App\Controller;
 
+use App\Entity\MissingBook;
 use App\Entity\User;
 use App\Metadata\Series\SeriesHealth;
 use App\Repository\BookRepository;
+use App\Repository\MissingBookRepository;
 use App\Repository\ShelfRepository;
 use App\Service\BookInteractionService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -14,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/series')]
 class SerieController extends AbstractController
 {
-    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionService $bookInteractionService, private readonly ShelfRepository $shelfRepository, private readonly SeriesHealth $seriesHealth)
+    public function __construct(private readonly BookRepository $bookRepository, private readonly BookInteractionService $bookInteractionService, private readonly ShelfRepository $shelfRepository, private readonly SeriesHealth $seriesHealth, private readonly MissingBookRepository $missingBooks)
     {
     }
 
@@ -72,6 +74,18 @@ class SerieController extends AbstractController
             $serieMax = max($keys);
         }
 
+        // For the librarians only: a title may tell about books hidden from a limited reader
+        $missing = [];
+        $later = [];
+        foreach ($this->isGranted('ROLE_ADMIN') ? $this->missingBooks->findOpen($name) : [] as $missingBook) {
+            $index = $missingBook->getSerieIndex();
+            if (floor($index) === $index && $index <= $serieMax) {
+                $missing[(int) $index] = $missingBook;
+            } else {
+                $later[] = $missingBook;
+            }
+        }
+
         $stats = $this->bookInteractionService->getStats($books, $user);
 
         return $this->render('serie/detail.html.twig', [
@@ -86,7 +100,9 @@ class SerieController extends AbstractController
             'readBooks' => $stats['readBooks'],
             'hiddenBooks' => $stats['hiddenBooks'],
             'inProgressBooks' => $stats['inProgressBooks'],
-            'health' => $this->seriesHealth->forBooks($books),
+            'missing' => $missing,
+            'laterMissing' => $later,
+            'health' => $this->seriesHealth->forBooks($books, array_map(static fn (MissingBook $missingBook): float => $missingBook->getSerieIndex(), [...array_values($missing), ...$later])),
         ]);
     }
 }

@@ -13,7 +13,7 @@
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-sm" data-series-summary>
             {% if health.highest > 0 %}
                 <span class="text-muted-foreground">
-                    {{ 'series.volumes-owned'|trans({owned: health.highest - health.missing|length, highest: health.highest}) }}
+                    {{ 'series.volumes-owned'|trans({owned: health.owned, highest: health.owned + health.missing|length}) }}
                     {% if health.missing is not empty %}
                         · <span class="text-foreground" data-series-missing>{{ 'series.missing'|trans({count: health.missing|length, numbers: health.missing|slice(0, 12)|join(', ') ~ (health.missing|length > 12 ? '…' : '')}) }}</span>
                     {% endif %}
@@ -45,15 +45,18 @@
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div class="flex min-w-0 flex-col gap-6">
-            {% if serieMax >= 1 %}
+            {% if serieMax >= 1 or laterMissing is not empty %}
                 <twig:Card>
                     <twig:Card:Header><twig:Card:Title>{{ 'books.in-serie'|trans }}</twig:Card:Title></twig:Card:Header>
                     <twig:Card:Content>
                         <ol class="divide-y">
-                            {% for index in 1..serieMax %}
+                            {% for index in serieMax >= 1 ? 1..serieMax : [] %}
                                 {% for book in books[index] ?? [null] %}
-                                    {{ include('ui/book/_row.html.twig', {book: book, index: index}) }}
+                                    {{ include('ui/book/_row.html.twig', {book: book, index: index, missing: missing[index] ?? null}) }}
                                 {% endfor %}
+                            {% endfor %}
+                            {% for missingBook in laterMissing %}
+                                {{ include('ui/book/_row.html.twig', {book: null, index: missingBook.serieIndex, missing: missingBook}) }}
                             {% endfor %}
                         </ol>
                     </twig:Card:Content>
@@ -65,7 +68,7 @@
                     <twig:Card:Content>
                         <ul class="divide-y">
                             {% for book in books['?'] %}
-                                {{ include('ui/book/_row.html.twig', {book: book, index: '?'}) }}
+                                {{ include('ui/book/_row.html.twig', {book: book, index: '?', missing: null}) }}
                             {% endfor %}
                         </ul>
                     </twig:Card:Content>
