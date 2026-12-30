@@ -2,8 +2,10 @@
 
 namespace App\Twig\Components;
 
+use App\Entity\Library;
 use App\Entity\Shelf;
 use App\Entity\User;
+use App\Library\Libraries;
 use App\Metadata\Tags\TagCatalog;
 use App\Service\Search\Group\GroupSearch;
 use App\Service\Search\SearchCriteria;
@@ -67,6 +69,7 @@ class BookSearch
         protected EntityManagerInterface $manager,
         protected GroupSearch $groupSearch,
         protected TagCatalog $tagCatalog,
+        protected Libraries $libraries,
     ) {
     }
 
@@ -165,6 +168,12 @@ class BookSearch
      */
     public function filterLabel(string $field, string $value): array
     {
+        if ($field === 'library') {
+            // Not the name of a library hidden from the reader
+            $library = array_find($this->libraries->visibleTo($this->getUser()), static fn (Library $library): bool => (string) $library->getId() === $value);
+
+            return ['field' => SearchCriteria::fieldLabelKey($field), 'value' => $library?->getName() ?? $value, 'translate' => false];
+        }
         $key = SearchCriteria::valueLabelKey($field, $value);
 
         return ['field' => SearchCriteria::fieldLabelKey($field), 'value' => $key ?? $value, 'translate' => $key !== null];

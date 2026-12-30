@@ -22,6 +22,13 @@
         </twig:Alert>
     {% endif %}
 
+    {% for name, error in scan.unreachable %}
+        <twig:Alert variant="destructive" data-relocation-unreachable>
+            <twig:ux:icon name="lucide:triangle-alert" />
+            <twig:Alert:Description>{{ 'relocation.unreachable'|trans({library: name}) }} {{ error }}</twig:Alert:Description>
+        </twig:Alert>
+    {% endfor %}
+
     <section class="flex flex-col gap-4" id="misplaced">
         {{ include('ui/_section.html.twig', {title: 'relocation.misplaced'|trans ~ ' · ' ~ total}) }}
         {% if total == 0 %}
@@ -69,7 +76,7 @@
                                 {% if allowed %}
                                     <td class="px-3 py-2.5"><input type="checkbox" name="ids[]" value="{{ book.id }}" form="relocation-selected" class="size-4 accent-primary" aria-label="{{ book.title }}"></td>
                                 {% endif %}
-                                <td class="px-3 py-2.5"><a href="{{ path('app_book', {book: book.id, slug: book.slug}) }}" class="font-medium hover:underline">{{ book.title }}</a></td>
+                                <td class="px-3 py-2.5"><a href="{{ path('app_book', {book: book.id, slug: book.slug}) }}" class="font-medium hover:underline">{{ book.title }}</a><div class="text-xs text-muted-foreground">{{ book.library }}</div></td>
                                 <td class="px-3 py-2.5">
                                     <div class="flex flex-col gap-1 font-mono text-xs">
                                         <span class="break-all text-muted-foreground line-through decoration-muted-foreground/40">{{ book.current }}</span>
@@ -105,7 +112,7 @@
                         {% for book in missing %}
                             <tr data-relocation-missing="{{ book.id }}">
                                 <td class="px-3 py-2"><a href="{{ path('app_book', {book: book.id, slug: book.slug}) }}" class="font-medium hover:underline">{{ book.title }}</a></td>
-                                <td class="break-all px-3 py-2 font-mono text-xs text-muted-foreground">{{ book.path }}</td>
+                                <td class="break-all px-3 py-2 font-mono text-xs text-muted-foreground">{{ book.library }} · {{ book.path }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

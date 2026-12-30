@@ -6,20 +6,18 @@ namespace App\Tests\Metadata;
 
 use App\Entity\Book;
 use App\Metadata\FileMetadataComparison;
-use App\Service\BookFiles\BookImageExtractor;
-use App\Service\BookFileSystemManager;
 use App\Service\BookManager;
-use Psr\Log\NullLogger;
+use App\Tests\TemporaryLibraryTrait;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
  * Books compared with the metadata of their file: here comics with a ComicInfo.xml, imported as "T05".
  */
 class FileMetadataComparisonTest extends KernelTestCase
 {
+    use TemporaryLibraryTrait;
+
     private string $dir;
 
     #[\Override]
@@ -65,13 +63,9 @@ class FileMetadataComparisonTest extends KernelTestCase
 
     private function comparison(): FileMetadataComparison
     {
-        $security = static::getContainer()->get(Security::class);
-        $slugger = static::getContainer()->get(SluggerInterface::class);
         $bookManager = static::getContainer()->get(BookManager::class);
-        self::assertInstanceOf(Security::class, $security);
-        self::assertInstanceOf(SluggerInterface::class, $slugger);
         self::assertInstanceOf(BookManager::class, $bookManager);
-        $fileSystem = new BookFileSystemManager($security, $this->dir, '{author}', '{title}', $slugger, new NullLogger(), new BookImageExtractor(new NullLogger()));
+        $fileSystem = $this->fileSystemManagerIn($this->dir, '{author}', '{title}');
 
         return new FileMetadataComparison($bookManager, $fileSystem);
     }

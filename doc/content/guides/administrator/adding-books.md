@@ -21,12 +21,14 @@ the size limits of your server (raise `PHP_UPLOAD_MAX_FILESIZE` and `PHP_POST_MA
 Any book in the `public/books` folder will be added to the database when you run the `books:scan` command. If a book 
 already exists, its location in the filesystem will be updated, but metadata will not be overwritten.
 
-You can periodically run this command to automatically add new books.
+You can periodically run this command to automatically add new books. It scans every [library](../libraries/), or one with
+`--library="Comics"`.
 
 ## Adding books from a folder
 Adding books to the `public/books/consume` will list them in the `/books/new/consume/files` page.
 This is useful when you want to add books to the library but don't want to add them to the database yet or to mount a 
-folder where books might arrive later (Maybe like a download folder 🫢).
+folder where books might arrive later (Maybe like a download folder 🫢). With several [libraries](../libraries/), choose
+where each book goes.
 
 
 ## Verified status

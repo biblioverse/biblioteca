@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Entity\Library;
 use App\Entity\User;
+use App\Library\Libraries;
 use App\Metadata\Tags\TagCatalog;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -16,7 +18,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class UserType extends AbstractType
 {
-    public function __construct(private readonly TagCatalog $tagCatalog, private readonly UrlGeneratorInterface $router)
+    public function __construct(private readonly TagCatalog $tagCatalog, private readonly Libraries $libraries, private readonly UrlGeneratorInterface $router)
     {
     }
 
@@ -46,6 +48,15 @@ class UserType extends AbstractType
                 'help' => 'user.form.allowedwithoutkind-help',
                 'placeholder' => '—',
                 'choices' => array_column($this->tagCatalog->kinds(), 'id', 'name'),
+                'choice_translation_domain' => false,
+            ])
+            // Readers limited to some libraries (BookAccess)
+            ->add('allowedLibraries', ChoiceType::class, [
+                'required' => false,
+                'multiple' => true,
+                'expanded' => true,
+                'help' => 'user.form.allowedlibraries-help',
+                'choices' => array_reduce($this->libraries->all(), static fn (array $choices, Library $library): array => $choices + [$library->getName() => $library->getId()], []),
                 'choice_translation_domain' => false,
             ])
             ->add('language', ChoiceType::class, [

@@ -38,6 +38,9 @@ their allowed tags.
 
 Leave the allowed tags empty to give access to every book.
 
+With several [libraries](../libraries/), you can also check the **allowed libraries** of a user: they only see the books of
+these libraries. With allowed tags too, a book must match both. Check none to give access to every library.
+
 {{< callout type="info" >}}
 Before, users had a maximum *age category*. Upgrading converts it: books get the matching Audience tag (*All Ages*,
 *10+*, *13+*, *16+*, *Adults*) and limited users get the tags up to their former limit, plus the books without an

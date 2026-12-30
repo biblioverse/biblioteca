@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Library;
 use App\Entity\User;
 use App\Form\ProfileType;
 use App\Form\UserType;
+use App\Library\Libraries;
 use App\Repository\McpTokenRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,7 +24,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/user')]
 class UserController extends AbstractController
 {
-    public function __construct(private readonly UserPasswordHasherInterface $passwordHasher, private readonly UserRepository $userRepository, private readonly Security $security, private readonly RequestStack $requestStack, private readonly EntityManagerInterface $entityManager, private readonly McpTokenRepository $mcpTokenRepository)
+    public function __construct(private readonly UserPasswordHasherInterface $passwordHasher, private readonly UserRepository $userRepository, private readonly Security $security, private readonly RequestStack $requestStack, private readonly EntityManagerInterface $entityManager, private readonly McpTokenRepository $mcpTokenRepository, private readonly Libraries $libraries)
     {
     }
 
@@ -32,6 +34,7 @@ class UserController extends AbstractController
     {
         return $this->render('user/index.html.twig', [
             'users' => $this->userRepository->findAll(),
+            'libraries' => array_reduce($this->libraries->all(), static fn (array $names, Library $library): array => $names + [(int) $library->getId() => $library->getName()], []),
         ]);
     }
 

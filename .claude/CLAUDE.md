@@ -52,6 +52,21 @@ There is no built-in LLM client anymore: the app exposes an MCP server (`symfony
 
 `App\Service\BookFileSystemManagerInterface` (impl: `BookFileSystemManager`) owns the on-disk layout — path templates come from `BOOK_FOLDER_NAMING_FORMAT` and `BOOK_FILE_NAMING_FORMAT` env vars (placeholders like `{author}`, `{serie}`, `{title}`). In the `test` env this is aliased to `App\Tests\FileSystemManagerForTests`, which points at `tests/Resources/` — tests that touch book files go through this, never the real public dir. Any code that reads/writes book files should depend on the interface, not the concrete class. Covers are extracted by `App\Service\BookFiles\BookImageExtractor` over `ComicArchive` (ZIP read by PHP, RAR through `unrar`, 7z through 7-Zip, one entry at a time). The comic/PDF reader gets its pages from `/books/{id}/pages/{n}`: `BookFiles\ReaderPages` lists the pages (cached) and extracts each one on first request into `var/reader/` (shared by users, pruned at `READER_CACHE_MAX_MB`); `tests/Service/BookFileSystemManagerTest.php` exercises the layout on a temporary directory with generated EPUB/CBZ/PDF files.
 
+### Libraries
+
+A `Library` (`src/Entity/Library.php`, admin pages `/libraries`) is a folder or an S3 bucket with its own naming formats (also for books in a series only); `Book.library` null = the default library. The one with an empty path is built-in: `public/books` (`app.books_directory`) with its `consume/` folder. `src/Library/`:
+
+- `Storage/LibraryStorage` (`LocalStorage`, `S3Storage` over `async-aws/s3`: never send an ACL) works on paths relative to the library. `StorageException` means the storage cannot be used, never "no such file": check `BookFileSystemManagerInterface::preloadLibraries()` before treating books as missing.
+- `Libraries` gives the library, storage and location of a book; libraries can be nested (`nested()`, `pathsInParents()`).
+- A remote book needs a local copy to be read: `BookFileSystemManagerInterface::getBookFile()` downloads it into `var/library/` (`RemoteFileCache`, `LIBRARY_CACHE_MAX_MB`). It is slow: use `getBookSize()`, `fileExist()` or `isOnThisServer()` when the file itself is not needed.
+- S3 secret keys are entered in the UI, encrypted by `SecretCipher` (key from `APP_SECRET`), never sent back to the browser.
+- `LibraryMover` moves books between libraries (copy, save, then delete the original). `Library::isRelocation()` false: another tool owns the files, `RelocationVoter` denies.
+- Covers are always local (`covers/library-<id>/` for the libraries that are not built-in).
+- The search offers the libraries as a facet when the reader may see several (`SearchHelper::addLibraryGroup()`); names only come from `Libraries::visibleTo()`.
+- Book files are only sent by controllers (`BookFileResponse`, after `BookVoter`): `public/.htaccess` refuses direct requests.
+
+Tests: `App\Tests\TemporaryLibraryTrait` (services on a temporary directory) and `App\Tests\Library\FakeS3` (bucket in memory). Never run `books:relocate --force` in the test env: it renames the fixtures in `tests/Resources/books`.
+
 ### Authors, series, titles
 
 - Authors are strings on `Book`. Merges (cleanup page `/librarian/authors`, MCP `merge_authors`, renames on the groups page) record `AuthorAlias` rows; `BookAuthorAliasListener` replaces those spellings on every book saved. Name matching (`Metadata/Authors/AuthorNames`) ignores case, accents, punctuation, initials and name order.
@@ -66,7 +81,7 @@ Books keep their tags as strings (`Book::normalizeTag()` spelling). The `tag` ta
 
 ### Reader access
 
-There are no age categories: a user may be limited to some tags (`User::getAllowedTags()`, e.g. Audience tags): they only see the books with one of them or one of their sub-tags, and, with `allowedWithoutKind`, the books without any tag of that kind. `Security/BookAccess` applies it everywhere: `filterBy()` in every search (`SearchHelper::prepareQuery()`, similar books; uses the indexed `tag_paths` and `tag_kinds`), `restrict()` on the database queries (`BookRepository`, Kobo sync, `TagUsage`), `allows()` in `BookVoter`, static shelves), `catalogTags()` for the tag names offered besides those of the books (they tell about hidden books). Editing books is for admins only (`BookVoter::EDIT`), in every Live Component action that writes and in MCP (`ReadableBooks::editable()`). The fixtures' child user allows "All Ages" and books without an Audience tag, so Moby Dick (tagged "Adults") is hidden from them; tests deleting tags keep `TagFixture::NAME_KEYS`.
+There are no age categories: a user may be limited to some libraries (`User::getAllowedLibraries()`, `library_id` in the index) and to some tags (`User::getAllowedTags()`, e.g. Audience tags): they only see the books with one of them or one of their sub-tags, and, with `allowedWithoutKind`, the books without any tag of that kind. `Security/BookAccess` applies it everywhere: `filterBy()` in every search (`SearchHelper::prepareQuery()`, similar books; uses the indexed `tag_paths` and `tag_kinds`), `restrict()` on the database queries (`BookRepository`, Kobo sync, `TagUsage`), `allows()` in `BookVoter`, static shelves), `catalogTags()` for the tag names offered besides those of the books (they tell about hidden books). Editing books is for admins only (`BookVoter::EDIT`), in every Live Component action that writes and in MCP (`ReadableBooks::editable()`). The fixtures' child user allows "All Ages" and books without an Audience tag, so Moby Dick (tagged "Adults") is hidden from them; tests deleting tags keep `TagFixture::NAME_KEYS`.
 
 ### Search
 

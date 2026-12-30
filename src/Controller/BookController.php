@@ -5,13 +5,20 @@ namespace App\Controller;
 use App\Entity\Book;
 use App\Entity\BookInteraction;
 use App\Entity\EreaderEmail;
+use App\Entity\Library;
 use App\Entity\User;
 use App\Enum\ReadStatus;
+use App\Exception\BookAlreadyAdded;
+use App\Exception\BookFileNotFound;
+use App\Library\Libraries;
+use App\Library\LibraryMover;
+use App\Library\Storage\StorageException;
 use App\Repository\BookRepository;
 use App\Repository\EreaderEmailRepository;
 use App\Repository\ShelfRepository;
 use App\Security\Voter\BookVoter;
 use App\Security\Voter\RelocationVoter;
+use App\Service\BookFiles\BookFileResponse;
 use App\Service\BookFiles\ReaderPages;
 use App\Service\BookFiles\UploadLimits;
 use App\Service\BookFileSystemManagerInterface;
@@ -52,6 +59,7 @@ class BookController extends AbstractController
         private readonly EntityManagerInterface $manager,
         private readonly EntityManagerInterface $entityManager,
         private readonly TranslatorInterface $translator,
+        private readonly Libraries $libraries,
     ) {
     }
 
@@ -107,9 +115,7 @@ class BookController extends AbstractController
 
         $similar = $this->similarBooks->find($book, $user);
 
-        $calculatedPath = $this->fileSystemManager->getCalculatedFilePath($book, false).$this->fileSystemManager->getCalculatedFileName($book);
-        // Same rule as the relocation page: the folder or the file name differs from the naming format
-        $needsRelocation = trim($calculatedPath, '/') !== trim($book->getBookPath().$book->getBookFilename(), '/');
+        $calculatedPath = $this->fileSystemManager->getCalculatedFilePath($book).$this->fileSystemManager->getCalculatedFileName($book);
 
         $interaction = $book->getLastInteraction($user);
 
@@ -124,7 +130,9 @@ class BookController extends AbstractController
             'interaction' => $interaction,
             'form' => $form->createView(),
             'calculatedPath' => $calculatedPath,
-            'needsRelocation' => $needsRelocation,
+            'needsRelocation' => $this->fileSystemManager->needsRelocation($book),
+            'library' => $this->libraries->of($book),
+            'libraries' => $this->isGranted(RelocationVoter::RELOCATE, $book) ? $this->libraries->targets() : [],
             'ereader_emails' => $ereaderEmails,
         ]);
     }
@@ -168,7 +176,7 @@ class BookController extends AbstractController
                     'book' => $book,
                     'next' => $this->nextInSerie($book, $user),
                     'percent' => $this->bookProgressionService->getProgression($book, $user),
-                    'file' => $this->fileSystemManager->getBookPublicPath($book),
+                    'file' => $this->generateUrl('app_book_file', ['book' => $book->getId(), 'slug' => $book->getSlug()]),
                     'backUrl' => $this->generateUrl('app_book', [
                         'book' => $book->getId(),
                         'slug' => $book->getSlug(),
@@ -216,6 +224,17 @@ class BookController extends AbstractController
             'finished' => $interaction?->getReadStatus() === ReadStatus::Finished,
             'next' => $next,
         ]);
+    }
+
+    /**
+     * The file itself, for the reader in the browser.
+     */
+    #[Route('/{book}/{slug}/file', name: 'app_book_file', methods: ['GET'])]
+    public function sendFile(Book $book): Response
+    {
+        $this->denyAccessUnlessGranted(BookVoter::VIEW, $book);
+
+        return BookFileResponse::create($book, $this->fileSystemManager->getBookFile($book), HeaderUtils::DISPOSITION_INLINE);
     }
 
     /**
@@ -416,24 +435,10 @@ class BookController extends AbstractController
             return $this->redirectToRoute('app_dashboard');
         }
 
-        $bookFiles = $this->fileSystemManager->getAllBooksFiles(true);
-
-        $bookFiles = iterator_to_array($bookFiles);
+        $bookFiles = $this->fileSystemManager->getConsumeFiles();
 
         // Sort book files by folder path first, then by filename
-        uasort($bookFiles, function (\SplFileInfo $a, \SplFileInfo $b) {
-            $pathA = dirname($a->getRealPath());
-            $pathB = dirname($b->getRealPath());
-
-            // First compare by directory
-            $dirCompare = strcmp($pathA, $pathB);
-            if ($dirCompare !== 0) {
-                return $dirCompare;
-            }
-
-            // If same directory, compare by filename
-            return strcmp($a->getFilename(), $b->getFilename());
-        });
+        uasort($bookFiles, static fn (\SplFileInfo $a, \SplFileInfo $b): int => [$a->getPath(), $a->getFilename()] <=> [$b->getPath(), $b->getFilename()]);
 
         // Consuming and deleting change files: POST with a CSRF token only
         $consume = $delete = '';
@@ -446,35 +451,37 @@ class BookController extends AbstractController
         }
 
         if ($consume !== '') {
-            set_time_limit(240);
-            foreach ($bookFiles as $bookFile) {
-                if ($bookFile->getRealPath() !== $consume) {
-                    continue;
+            set_time_limit(0);
+            $library = $this->chosenLibrary($request);
+            $file = $bookFiles[$consume] ?? null;
+            if ($file !== null) {
+                try {
+                    $book = $this->bookManager->import($file, $library);
+                    $this->addFlash('success', $this->translator->trans('library.book-added', ['title' => $book->getDisplayTitle(), 'library' => $this->libraries->of($book)->getName()]));
+                } catch (BookAlreadyAdded|StorageException $e) {
+                    $this->addFlash('danger', $file->getFilename().': '.$e->getMessage());
                 }
+            }
 
-                $book = $this->bookManager->consumeBook(new \SplFileInfo($bookFile->getRealPath()));
-                $this->bookManager->save($book);
+            // The next books often go to the same library
+            return $this->redirectToRoute('app_book_consume', $library?->getId() === null ? [] : ['library' => $library->getId()]);
+        }
 
-                $this->addFlash('success', 'Book '.$bookFile->getFilename().' consumed');
+        if ($delete !== '') {
+            $file = $bookFiles[$delete] ?? null;
+            if ($file !== null) {
+                unlink($file->getPathname());
+                $this->addFlash('success', 'Book '.$file->getFilename().' deleted');
             }
 
             return $this->redirectToRoute('app_book_consume');
         }
 
-        if ($delete !== '') {
-            foreach ($bookFiles as $bookFile) {
-                if ($bookFile->getRealPath() !== $delete) {
-                    continue;
-                }
-                unlink($bookFile->getRealPath());
-                $this->addFlash('success', 'Book '.$bookFile->getFilename().' deleted');
-
-                return $this->redirectToRoute('app_book_consume');
-            }
-        }
-
         return $this->render('book/consume.html.twig', [
             'books' => $bookFiles,
+            'consumeDirectory' => $this->fileSystemManager->getConsumeDirectory(),
+            'libraries' => $this->libraries->targets(),
+            'selected' => $request->query->getInt('library', (int) $this->libraries->default()->getId()),
         ]);
     }
 
@@ -504,6 +511,45 @@ class BookController extends AbstractController
         }
 
         return $this->redirectToRoute('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()]);
+    }
+
+    #[Route('/library/{id}/move', name: 'app_book_move_library', methods: ['POST'])]
+    public function moveToLibrary(Request $request, Book $book, LibraryMover $mover): Response
+    {
+        if (!$this->isGranted(RelocationVoter::RELOCATE, $book)) {
+            throw $this->createAccessDeniedException('Book relocation is not allowed');
+        }
+        if (!$this->isCsrfTokenValid('move_library'.$book->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+
+        set_time_limit(0);
+        $library = $this->chosenLibrary($request) ?? throw $this->createNotFoundException('No such library');
+        try {
+            $mover->move($book, $library);
+            $this->addFlash('success', $this->translator->trans('library.book-moved', ['library' => $library->getName()]));
+        } catch (BookFileNotFound|StorageException $e) {
+            $this->addFlash('danger', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()]);
+    }
+
+    /**
+     * The library chosen in a form, null when there was no choice.
+     */
+    private function chosenLibrary(Request $request): ?Library
+    {
+        $id = $request->getPayload()->getInt('library');
+        if ($id === 0) {
+            return null;
+        }
+        foreach ($this->libraries->targets() as $library) {
+            if ($library->getId() === $id) {
+                return $library;
+            }
+        }
+        throw $this->createNotFoundException('Books cannot be added to this library');
     }
 
     private function updateProgression(Request $request, Book $book, User $user): JsonResponse
@@ -544,8 +590,9 @@ class BookController extends AbstractController
             return $this->redirectToRoute('app_dashboard', [], 301);
         }
 
-        $bookPath = $this->fileSystemManager->getBookFilename($book);
-        if (!$this->fileSystemManager->fileExist($book)) {
+        try {
+            $bookPath = $this->fileSystemManager->getBookFile($book)->getPathname();
+        } catch (BookFileNotFound) {
             $this->addFlash('danger', 'Book file not found');
 
             return $this->redirectToRoute('app_book', [
@@ -569,22 +616,7 @@ class BookController extends AbstractController
             }
         }
 
-        $response = new BinaryFileResponse($fileToStream, Response::HTTP_OK);
-        $response->deleteFileAfterSend($deleteAfterSend);
-
-        $filename = basename($book->getBookFilename());
-        $encodedFilename = rawurlencode($filename);
-        $simpleName = rawurlencode(sprintf('book-%s-%s', $book->getId(), preg_replace('/[^a-zA-Z0-9\.\-_]/', '_', $filename)));
-
-        $response->headers->set('Content-Type', match (strtolower($book->getExtension())) {
-            'epub' => 'application/epub+zip',
-            'pdf' => 'application/pdf',
-            'mobi' => 'application/x-mobipocket-ebook',
-            default => 'application/octet-stream',
-        });
-        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $encodedFilename, $simpleName));
-
-        return $response;
+        return BookFileResponse::create($book, new \SplFileInfo($fileToStream), HeaderUtils::DISPOSITION_ATTACHMENT)->deleteFileAfterSend($deleteAfterSend);
     }
 
     #[Route('/{book}/{slug}/send-to-ereader/{ereaderEmail}', name: 'app_book_send_to_ereader', methods: ['POST'])]
@@ -619,20 +651,27 @@ class BookController extends AbstractController
             ], 301);
         }
 
-        // For EPUB files, embed metadata from database when enabled
-        $deleteAfterSend = false;
-        $fileToSend = $this->fileSystemManager->getBookFilename($book);
-        $bookPath = $this->fileSystemManager->getBookPublicPath($book);
         try {
-            $embeddedPath = $this->epubMetadataService->embedMetadata($book, $bookPath);
-            $fileToSend = $embeddedPath;
-            $deleteAfterSend = $embeddedPath !== $bookPath;
-        } catch (\Exception) {
-            // If metadata embedding fails, fall back to original file
-            $fileToSend = $bookPath;
+            $bookPath = $this->fileSystemManager->getBookFile($book)->getPathname();
+        } catch (BookFileNotFound) {
+            $this->addFlash('danger', 'Book file not found');
+
+            return $this->redirectToRoute('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()]);
         }
 
+        // For EPUB files, embed metadata from database when enabled
+        $fileToSend = $bookPath;
+        if (strtolower($book->getExtension()) === 'epub') {
+            try {
+                $fileToSend = $this->epubMetadataService->embedMetadata($book, $bookPath);
+            } catch (\Exception) {
+                // If metadata embedding fails, fall back to original file
+            }
+        }
+        $deleteAfterSend = $fileToSend !== $bookPath;
+
         try {
+            set_time_limit(0);
             $this->ereaderEmailService->sendBook($book, $ereaderEmail, $fileToSend);
 
             if ($deleteAfterSend && file_exists($fileToSend)) {

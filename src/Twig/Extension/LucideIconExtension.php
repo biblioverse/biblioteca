@@ -33,6 +33,7 @@ class LucideIconExtension
         'collection-gear' => 'layers-2',
         'funnel-fill' => 'funnel',
         'gear-fill' => 'settings',
+        'hdd-stack' => 'hard-drive',
         'house-fill' => 'house',
         'list-task' => 'list-checks',
         'patch-question-fill' => 'badge-help',

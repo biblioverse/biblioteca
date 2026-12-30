@@ -29,11 +29,11 @@ use Symfony\Contracts\Cache\TagAwareCacheInterface;
 class BookGroupsCache
 {
     private const string ALL = 'book_groups';
-    /** What the counts are made of */
-    private const array BOOK_FIELDS = ['authors', 'serie', 'serieIndex', 'tags', 'publisher'];
+    /** What the counts are made of, and which readers may see the book */
+    private const array BOOK_FIELDS = ['authors', 'serie', 'serieIndex', 'tags', 'publisher', 'library'];
     private const array INTERACTION_FIELDS = ['readStatus', 'readingList'];
     /** Which books the reader may see */
-    private const array USER_FIELDS = ['allowedTags', 'allowedWithoutKind'];
+    private const array USER_FIELDS = ['allowedTags', 'allowedWithoutKind', 'allowedLibraries'];
     private const array TAG_FIELDS = ['name', 'nameKey', 'kind', 'parent'];
 
     /** @var array<string, true> cache tags to invalidate after the flush */

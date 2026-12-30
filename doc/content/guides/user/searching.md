@@ -14,8 +14,8 @@ tolerated.
 - Matching **authors** and **series** come first, with their number of books and how many you read.
   <kbd>↵</kbd> opens their page, <kbd>Tab</kbd> (or the funnel button) filters the books by them instead.
 - <kbd>↑</kbd> / <kbd>↓</kbd> select a result and show its details on the side, <kbd>↵</kbd> opens it.
-- The chips under the search field narrow the search: an author, a series, a genre, a place, an audience, your reading
-  status… Active filters are shown next to the search field; remove one with its cross, or with <kbd>⌫</kbd> when the
+- The chips under the search field narrow the search: a library, an author, a series, a genre, a place, an audience, your
+  reading status… Active filters are shown next to the search field; remove one with its cross, or with <kbd>⌫</kbd> when the
   field is empty.
 - <kbd>⇧</kbd>+<kbd>↵</kbd> (or "See all results") opens the full results page.
 - The books you opened from the palette are listed when the search is empty.
@@ -29,6 +29,7 @@ screens), sorting, the number of books per page and bulk editing.
 
 ![The results page](/images/screenshots/search.webp)
 
+- **Library**: only shown when you may see several libraries. Choose one or more of them.
 - **Tags**: each kind of tag (genre, place, audience…) is its own filter, shown as a tree. Choosing a parent tag finds the
   books of its sub-tags too: *Adventure* also finds *Sea Adventure* and *Historical Adventure*. Tags of different kinds
   narrow the search (*Adventure* and *Paris*), tags of the same kind widen it (*Romance* or *Mystery*).

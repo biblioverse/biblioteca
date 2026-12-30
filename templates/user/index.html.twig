@@ -34,7 +34,11 @@
                             </div>
                         </td>
                         <td class="hidden px-4 py-3 text-muted-foreground sm:table-cell">
-                            {{ user.limited ? user.allowedTags|join(', ') : 'user.all-books'|trans }}
+                            {% if user.limited %}
+                                {{ user.allowedLibraries|map(id => libraries[id] ?? ('#' ~ id))|merge(user.allowedTags)|join(', ') }}
+                            {% else %}
+                                {{ 'user.all-books'|trans }}
+                            {% endif %}
                         </td>
                         <td class="hidden px-4 py-3 tabular-nums text-muted-foreground md:table-cell">{{ user.lastLogin ? user.lastLogin|date('Y-m-d H:i') : '—' }}</td>
                     </tr>

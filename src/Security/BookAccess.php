@@ -11,7 +11,8 @@ use App\Metadata\Tags\TagCatalog;
 use Doctrine\ORM\QueryBuilder;
 
 /**
- * Which books a reader may see: a reader limited to some tags (User::getAllowedTags()) only sees the books with one of
+ * Which books a reader may see. A reader may be limited to some libraries (User::getAllowedLibraries()), and to some
+ * tags, or both: a reader limited to some tags (User::getAllowedTags()) only sees the books with one of
  * them or one of their sub-tags, and, when set, the books without any tag of a kind (User::getAllowedWithoutKind()).
  * Applied to the search (filterBy()), to the database queries (restrict()), to a single book (allows()) and to the
  * names of the tags (catalogTags()).
@@ -29,6 +30,13 @@ class BookAccess
     public function allows(?User $user, Book $book): bool
     {
         if (!$user instanceof User || !$user->isLimited()) {
+            return true;
+        }
+        // A book without library is only for the readers of every library
+        if ($user->getAllowedLibraries() !== [] && !in_array($book->getLibrary()?->getId(), $user->getAllowedLibraries(), true)) {
+            return false;
+        }
+        if ($user->getAllowedTags() === []) {
             return true;
         }
         $tags = $book->getTags() ?? [];
@@ -53,13 +61,17 @@ class BookAccess
         if (!$user instanceof User || !$user->isLimited()) {
             return null;
         }
+        $libraries = $user->getAllowedLibraries() === [] ? null : sprintf('library_id:=[%s]', implode(',', array_map(static fn (int $id): string => '`'.$id.'`', $user->getAllowedLibraries())));
+        if ($user->getAllowedTags() === []) {
+            return $libraries;
+        }
         $filter = sprintf('tag_paths:=[%s]', implode(',', array_map(static fn (string $tag): string => '`'.str_replace('`', '', $tag).'`', $user->getAllowedTags())));
         $kind = $this->withoutKind($user);
         if ($withKinds && $kind !== null) {
             $filter = sprintf('(%s || tag_kinds:!=[`%d`])', $filter, $kind);
         }
 
-        return $filter;
+        return $libraries === null ? $filter : $libraries.' && '.$filter;
     }
 
     /**
@@ -68,6 +80,13 @@ class BookAccess
     public function restrict(QueryBuilder $queryBuilder, string $alias, ?User $user): void
     {
         if (!$user instanceof User || !$user->isLimited()) {
+            return;
+        }
+        if ($user->getAllowedLibraries() !== []) {
+            $parameter = 'access_libraries_'.$this->parameter++;
+            $queryBuilder->andWhere(sprintf('IDENTITY(%s.library) IN (:%s)', $alias, $parameter))->setParameter($parameter, $user->getAllowedLibraries());
+        }
+        if ($user->getAllowedTags() === []) {
             return;
         }
         $allowed = [];

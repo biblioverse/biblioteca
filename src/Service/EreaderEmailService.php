@@ -7,14 +7,15 @@ namespace App\Service;
 use App\Entity\Book;
 use App\Entity\EreaderEmail;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
 class EreaderEmailService
 {
     public function __construct(
-        private readonly MailerInterface $mailer,
+        // Not the mailer: it queues the emails, and the worker would find neither the temporary files nor the copies of remote books
+        private readonly TransportInterface $transport,
         #[Autowire('%env(SMTP_MAX_FILE_SIZE)%')]
         private readonly int $maxFileSize,
         #[Autowire('%env(SMTP_FROM_EMAIL)%')]
@@ -73,6 +74,6 @@ class EreaderEmailService
             ->text(sprintf('Please find attached the book "%s" by %s.', $bookTitle, $authorString))
             ->attachFromPath($bookFilePath, $filename);
 
-        $this->mailer->send($email);
+        $this->transport->send($email);
     }
 }

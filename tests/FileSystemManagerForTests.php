@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests;
 
+use App\Library\Libraries;
+use App\Library\RemoteFileCache;
 use App\Service\BookFiles\BookImageExtractor;
 use App\Service\BookFileSystemManager;
 use Psr\Log\LoggerInterface;
@@ -18,6 +20,8 @@ class FileSystemManagerForTests extends BookFileSystemManager
         LoggerInterface $logger,
         BookImageExtractor $imageExtractor,
         protected string $publicDirectory,
+        Libraries $libraries,
+        RemoteFileCache $remoteFiles,
     ) {
         parent::__construct(
             $security,
@@ -27,6 +31,8 @@ class FileSystemManagerForTests extends BookFileSystemManager
             $slugger,
             $logger,
             $imageExtractor,
+            $libraries,
+            $remoteFiles,
         );
     }
 }

@@ -26,16 +26,17 @@ SMTP_MAX_FILE_SIZE=25
 ```
 
 - `APP_ENV`: The environment the application is running in. This can be `dev` or `prod`. You should always use `prod` unless you need to debug the application.
-- `APP_SECRET`: A secret key used to secure the application. Make it unique!
+- `APP_SECRET`: A secret key used to secure the application. Make it unique! It also encrypts the secret keys of the [S3 libraries](../../guides/administrator/libraries/): enter them again if you change it.
 - `DATABASE_URL`: The URL to the database. You should not need to change this unless you are using a different database.
 - `MESSENGER_TRANSPORT_DSN`: Do not change it.
-- `MAILER_DSN`: Mailer DSN for sending ebooks to e-readers via email. See [Sending Books to E-readers](../guides/user/send-to-ereader) for user documentation.
+- `MAILER_DSN`: Mailer DSN for sending ebooks to e-readers via email. See [Sending Books to E-readers](../../guides/user/send-to-ereader/) for user documentation.
 - `TYPESENSE_URL`: The URL to the typesense server. You should not need to change this unless you are using a different server.
 - `TYPESENSE_KEY`: The key to access the typesense server. Needs to correspond to the one you set in your docker-compose file.
 - `TYPESENSE_EMBED_MODEL`: Embed model, default is the built-in `ts/all-MiniLM-L12-v2` model. You can use an OpenAi/Palm/Vertex model. Example: `openai/text-embedding-3-small`.
 - `TYPESENSE_EMBED_NUM_DIM`: Dimension of the embed model. `all-MiniLM-L12-v2` is 384, `text-embedding-3-small` is 1536. Read your model documentation to know the dimension.
 - `TYPESENSE_EMBED_DISTANCE_THRESHOLD`: Maximum cosine distance (0-2) for a book to be returned by the semantic part of the search. Defaults to `0.6`; lower is stricter.
 - `READER_CACHE_MAX_MB`: Maximum size of the cache of extracted comic pages (`var/reader/`), in megabytes. Defaults to `2048`.
+- `LIBRARY_CACHE_MAX_MB`: Maximum size of the local copies of the books of S3 libraries (`var/library/`), in megabytes. Defaults to `5120`.
 - `SUMMARY_LANGUAGE`: language summaries and tags must be written in (empty: each book's language), see [MCP](../../guides/administrator/mcp/).
 - `TYPESENSE_EMBED_KEY`: Authentication for the embed model. Default is `~`, but you can set a token if you use an external model.
 - `BOOK_FOLDER_NAMING_FORMAT`: The format to use to name the folders where the books are stored. You can use the following placeholders: `{authorFirst}`, `{author}`, `{title}`, `{serie}`.
@@ -52,5 +53,5 @@ SMTP_MAX_FILE_SIZE=25
 - `KOBO_PROXY_USE_EVERYWHERE`: If set to `1`, the kobo proxy will be used everywhere and all request will be forwarded to the original store.
 - `KOBO_PROXY_ENABLED`: If set to `0`, the kobo proxy will be disabled.
 - `ALLOW_BOOK_RELOCATION`: If set to `0`, the books will not be moved to the correct folder when added to the library. This is useful if you want to manage the folder structure yourself.
-- `REMOTE_USER_LOGIN_HEADER_NAME`: You can handle authentication from your proxy and read the HTTP Header to authenticate the user. Default value is empty string, Example: `HTTP_X_TOKEN_SUBJECT`. User must exist on the database. See [Remote Authentication](../guides/administrator/remote-authentication) for detailed setup instructions for Authentik, Keycloak, Pocket-ID, and other authentication proxies.
+- `REMOTE_USER_LOGIN_HEADER_NAME`: You can handle authentication from your proxy and read the HTTP Header to authenticate the user. Default value is empty string, Example: `HTTP_X_TOKEN_SUBJECT`. User must exist on the database. See [Remote Authentication](../../guides/administrator/remote-authentication/) for detailed setup instructions for Authentik, Keycloak, Pocket-ID, and other authentication proxies.
 - `EPUB_METADATA_EMBED_ENABLED`: If set to `0`, EPUB downloads will use the original file without embedding library metadata.

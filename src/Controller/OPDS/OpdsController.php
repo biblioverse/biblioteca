@@ -2,6 +2,7 @@
 
 namespace App\Controller\OPDS;
 
+use App\Entity\Book;
 use App\Entity\OpdsAccess;
 use App\Entity\Shelf;
 use App\Entity\User;
@@ -9,9 +10,13 @@ use App\OPDS\Opds;
 use App\Repository\BookInteractionRepository;
 use App\Repository\BookRepository;
 use App\Repository\ShelfRepository;
+use App\Security\Voter\BookVoter;
+use App\Service\BookFiles\BookFileResponse;
+use App\Service\BookFileSystemManagerInterface;
 use App\Service\Search\SearchHelper;
 use App\Service\ShelfManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -84,6 +89,14 @@ class OpdsController extends AbstractController
         $opds->feeds($feeds);
 
         return $this->opds->convertOpdsResponse($opds->get()->getResponse());
+    }
+
+    #[Route('/download/{book}/{filename}', name: 'download', requirements: ['book' => '\\d+', 'filename' => '.+'], methods: ['GET'])]
+    public function download(Book $book, BookFileSystemManagerInterface $fileSystemManager): Response
+    {
+        $this->denyAccessUnlessGranted(BookVoter::DOWNLOAD, $book);
+
+        return BookFileResponse::create($book, $fileSystemManager->getBookFile($book), HeaderUtils::DISPOSITION_ATTACHMENT);
     }
 
     #[Route('/group/{type}', name: 'group')]

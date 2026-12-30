@@ -25,6 +25,7 @@ to relocate them to a path format of your choice.
 
 The folder format is set with `BOOK_FOLDER_NAMING_FORMAT` (for example `{authorFirst}/{author}/{serie}/{title}`) and the
 file name with `BOOK_FILE_NAMING_FORMAT` (for example `{serie}-{serieIndex}-{title}`), see [the .env configuration]({{< relref "/installing/dotenv-config.md" >}}).
+Each [library](../libraries/) can have other formats, also for the books in a series only.
 
 ## Allowing relocation: `ALLOW_BOOK_RELOCATION`
 
@@ -49,12 +50,14 @@ Only admins can relocate books from the interface. Covers are moved together wit
 
 Biblioteca never touches your folder structure:
 
-- imported books stay where you put them, including in the `consume` folder;
+- imported books stay where you put them, including in the `consume` folder (except if you import them into another
+  [library](../libraries/): they are moved to it);
+- books cannot be moved from a library to another;
 - the relocation buttons are hidden and the relocation URLs are denied;
 - `books:relocate` refuses to run.
 
 Use this if another tool (Calibre, a sync script, a read-only mount…) owns the files. The path format settings are
-then unused.
+then only used for the books imported into another library. To protect one folder only, uncheck "Biblioteca manages the files" in its [library](../libraries/) instead.
 
 {{< callout type="warning" >}}
 Relocating renames files on disk. Make a backup before running `books:relocate --force` on a large library, and

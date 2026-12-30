@@ -95,14 +95,27 @@
                 </twig:Card:Content>
             </twig:Card>
 
-            {% if not book.verified and canEdit %}
+            {% if canEdit and (not book.verified or libraries|length > 1) %}
                 <twig:Card>
                     <twig:Card:Header><twig:Card:Title>{{ 'book.paths'|trans }}</twig:Card:Title></twig:Card:Header>
                     <twig:Card:Content class="flex flex-col gap-3 text-sm">
                         <div>
                             <div class="text-xs text-muted-foreground">{{ 'book.book-path'|trans }}</div>
-                            <code class="break-all rounded bg-muted px-1.5 py-0.5 text-xs">{{ book.bookPath }}{{ book.bookFilename }}</code>
+                            <code class="break-all rounded bg-muted px-1.5 py-0.5 text-xs">{{ book.filePath }}</code>
                         </div>
+                        {% if libraries|length > 1 or library.remote %}
+                            <div data-book-library>
+                                <div class="text-xs text-muted-foreground">{{ 'search.facet.library'|trans }}</div>
+                                <span class="inline-flex items-center gap-1.5"><twig:ux:icon name="{{ library.remote ? 'lucide:cloud' : 'lucide:hard-drive' }}" class="size-3.5 text-muted-foreground" />{{ library.name }}</span>
+                            </div>
+                        {% endif %}
+                        {% if libraries|filter(l => l != library)|length > 0 %}
+                            <form method="post" action="{{ path('app_book_move_library', {id: book.id}) }}" class="flex flex-wrap items-center gap-2" data-book-move-library>
+                                <input type="hidden" name="_token" value="{{ csrf_token('move_library' ~ book.id) }}">
+                                {{ include('library/_select.html.twig', {libraries: libraries|filter(l => l != library), selected: null}) }}
+                                <twig:Button type="submit" variant="outline" size="sm"><twig:ux:icon name="lucide:folder-sync" />{{ 'library.move'|trans }}</twig:Button>
+                            </form>
+                        {% endif %}
                         {% if needsRelocation %}
                             <div>
                                 <div class="text-xs text-destructive">{{ 'book.calculated-path'|trans }}</div>

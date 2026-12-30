@@ -20,17 +20,19 @@ final readonly class SearchCriteria
     ];
 
     /**
-     * Fields that can be filtered on (links from a book, the publishers page, saved shelves) without being shown as a facet.
+     * Fields that can be filtered on (links from a book, the publishers page, saved shelves) without being shown as a facet
+     * (the library is one when there are several, see SearchHelper::getFacetGroups()).
      */
     public const array FILTERS = [
         'extension' => 'search.facet.extension',
         'publisher' => 'search.facet.publisher',
+        'library' => 'search.facet.library',
     ];
 
     /**
      * Index field of a facet, when not the same: tags are filtered with their parents, so that a parent tag finds its sub-tags.
      */
-    public const array INDEX_FIELDS = ['tags' => 'tag_paths'];
+    public const array INDEX_FIELDS = ['tags' => 'tag_paths', 'library' => 'library_id'];
 
     /**
      * Filters that aren't plain facet values: per-user reading status and metadata quality.

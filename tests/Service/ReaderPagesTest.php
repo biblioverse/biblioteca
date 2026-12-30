@@ -7,19 +7,19 @@ namespace App\Tests\Service;
 use App\Entity\Book;
 use App\Service\BookFiles\BookImageExtractor;
 use App\Service\BookFiles\ReaderPages;
-use App\Service\BookFileSystemManager;
+use App\Tests\TemporaryLibraryTrait;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
  * Pages of comics and PDF for the reader: listed in reading order, extracted one by one on demand.
  */
 class ReaderPagesTest extends KernelTestCase
 {
+    use TemporaryLibraryTrait;
+
     private string $dir;
 
     #[\Override]
@@ -76,13 +76,9 @@ class ReaderPagesTest extends KernelTestCase
 
     private function pages(): ReaderPages
     {
-        $security = static::getContainer()->get(Security::class);
-        $slugger = static::getContainer()->get(SluggerInterface::class);
-        self::assertInstanceOf(Security::class, $security);
-        self::assertInstanceOf(SluggerInterface::class, $slugger);
         $extractor = new BookImageExtractor(new NullLogger());
 
-        return new ReaderPages(new BookFileSystemManager($security, $this->dir, '{author}', '{title}', $slugger, new NullLogger(), $extractor), $extractor, new ArrayAdapter(), $this->dir.'/cache');
+        return new ReaderPages($this->fileSystemManagerIn($this->dir, '{author}', '{title}'), $extractor, new ArrayAdapter(), $this->dir.'/cache');
     }
 
     private function book(string $extension, string $content): Book

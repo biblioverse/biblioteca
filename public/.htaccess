@@ -24,6 +24,11 @@ DirectoryIndex index.php
 
     RewriteEngine On
 
+    # The books are only sent by the application, which knows who may see them. Their files in public/books (not the
+    # pages, whose addresses start with /books/ too) are never served directly.
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^books/ - [F,L]
+
     # Determine the RewriteBase automatically and set it as environment variable.
     # If you are using Apache aliases to do mass virtual hosting or installed the
     # project in a subdirectory, the base path will be prepended to allow proper

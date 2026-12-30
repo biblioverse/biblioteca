@@ -13,6 +13,7 @@ Adding books, managing users and keeping the library tidy.
   {{< card link="library-cleanup/" title="Cleaning up the library" icon="sparkles" >}}
   {{< card link="mcp/" title="AI clients (MCP)" icon="chip" >}}
   {{< card link="search-similar/" title="Semantic search and similar books" icon="light-bulb" >}}
+  {{< card link="libraries/" title="Libraries and S3 storage" icon="database" >}}
   {{< card link="filesystem/" title="Folders and file names" icon="server" >}}
   {{< card link="commands/" title="Commands" icon="lightning-bolt" >}}
 {{< /cards >}}

@@ -86,6 +86,7 @@ final class MenuBuilder
             $admin = $menu->addChild('admin_divider', ['label' => 'menu.admin'])
                 ->setExtra('header', true)
                 ->setExtra('icon', 'gear-fill');
+            $admin->addChild('menu.libraries', ['route' => 'app_libraries', ...$this->defaultAttr])->setExtra('icon', 'hdd-stack');
             $admin->addChild('menu.useradmin', ['route' => 'app_user_index', ...$this->defaultAttr])->setExtra('icon', 'people-fill');
             $admin->addChild('menu.kobodevices', ['route' => 'app_kobodevice_user_index', ...$this->defaultAttr])->setExtra('icon', 'tablet');
             $admin->addChild('menu.instanceconfig', ['route' => 'app_instance_configuration_index', ...$this->defaultAttr])->setExtra('icon', 'sliders');

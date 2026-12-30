@@ -84,6 +84,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?int $allowedWithoutKind = null;
 
+    /**
+     * Ids of the libraries the user is limited to. Null or empty: every library.
+     *
+     * @var list<int>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $allowedLibraries = null;
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $theme = null;
 
@@ -397,11 +405,29 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
+     * @return list<int>
+     */
+    public function getAllowedLibraries(): array
+    {
+        return $this->allowedLibraries ?? [];
+    }
+
+    /**
+     * @param array<int> $allowedLibraries
+     */
+    public function setAllowedLibraries(array $allowedLibraries): static
+    {
+        $this->allowedLibraries = $allowedLibraries === [] ? null : array_values(array_unique($allowedLibraries));
+
+        return $this;
+    }
+
+    /**
      * Whether the user only sees some books.
      */
     public function isLimited(): bool
     {
-        return $this->getAllowedTags() !== [];
+        return $this->getAllowedTags() !== [] || $this->getAllowedLibraries() !== [];
     }
 
     public function getTheme(): ?string

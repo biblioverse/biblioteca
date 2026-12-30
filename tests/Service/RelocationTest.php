@@ -8,19 +8,15 @@ use App\DataFixtures\UserFixture;
 use App\Entity\Book;
 use App\Entity\User;
 use App\Repository\UserRepository;
-use App\Service\BookFiles\BookImageExtractor;
 use App\Service\BookFiles\Relocation;
-use App\Service\BookFileSystemManager;
+use App\Tests\TemporaryLibraryTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
-use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
-use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
  * The books not where the naming format puts them, on a temporary library: the fixtures' files are not there, so
@@ -28,6 +24,8 @@ use Symfony\Component\String\Slugger\SluggerInterface;
  */
 class RelocationTest extends KernelTestCase
 {
+    use TemporaryLibraryTrait;
+
     private string $dir;
     private Book $book;
 
@@ -93,15 +91,12 @@ class RelocationTest extends KernelTestCase
     private function relocation(): Relocation
     {
         $container = static::getContainer();
-        $security = $container->get(Security::class);
-        $slugger = $container->get(SluggerInterface::class);
         $clock = $container->get(ClockInterface::class);
-        self::assertInstanceOf(Security::class, $security);
-        self::assertInstanceOf(SluggerInterface::class, $slugger);
         self::assertInstanceOf(ClockInterface::class, $clock);
-        $fileSystem = new BookFileSystemManager($security, $this->dir, '{authorFirst}/{author}/{title}', '{title}', $slugger, new NullLogger(), new BookImageExtractor(new NullLogger()));
+        $libraries = $this->librariesIn($this->dir);
+        $fileSystem = $this->fileSystemManagerIn($this->dir, '{authorFirst}/{author}/{title}', '{title}', $libraries);
 
-        return new Relocation($this->em(), $fileSystem, new ArrayAdapter(), $clock);
+        return new Relocation($this->em(), $fileSystem, new ArrayAdapter(), $clock, $libraries);
     }
 
     private function em(): EntityManagerInterface

@@ -9,18 +9,18 @@ use App\Service\EreaderEmailService;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\Exception\TransportException;
-use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Email;
 
 class EreaderEmailServiceTest extends TestCase
 {
-    private MailerInterface&MockObject $mailer;
+    private TransportInterface&MockObject $mailer;
     private EreaderEmailService $service;
     private string $tempFile;
 
     protected function setUp(): void
     {
-        $this->mailer = $this->createMock(MailerInterface::class);
+        $this->mailer = $this->createMock(TransportInterface::class);
         $this->service = new EreaderEmailService(
             $this->mailer,
             25, // maxFileSize in MB

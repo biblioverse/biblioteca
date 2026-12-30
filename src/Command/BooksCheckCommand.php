@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Entity\Book;
+use App\Library\Storage\StorageException;
 use App\Repository\BookRepository;
 use App\Service\BookFileSystemManagerInterface;
 use App\Service\BookProgressionService;
@@ -41,6 +42,10 @@ class BooksCheckCommand extends Command
 
         $io->writeln('Checking Books');
 
+        foreach ($this->fileSystemManager->preloadLibraries() as $library => $error) {
+            $io->error(sprintf('The library "%s" cannot be read: %s', $library, $error));
+        }
+
         /** @var Book[] $books */
         $books = $this->bookRepository->findAll();
         $progressBar = new ProgressBar($output, count($books));
@@ -62,12 +67,14 @@ class BooksCheckCommand extends Command
             $progressBar->advance();
 
             try {
-                $file = $this->fileSystemManager->getBookFile($book);
-            } catch (\Exception) {
-                $io->writeln('');
-                $io->writeln('Book not found: '.$book->getBookPath().'/'.$book->getBookFilename());
-                $io->writeln('Book not found: '.$this->router->generate('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()]));
+                $found = $this->fileSystemManager->fileExist($book);
+            } catch (StorageException) {
                 continue;
+            }
+            if (!$found) {
+                $io->writeln('');
+                $io->writeln('Book not found: '.$book->getFilePath());
+                $io->writeln('Book not found: '.$this->router->generate('app_book', ['book' => $book->getId(), 'slug' => $book->getSlug()]));
             }
         }
         $io->writeln('');

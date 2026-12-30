@@ -46,7 +46,7 @@ class SmokeTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/books/'.$book->getId().'/'.$book->getSlug().'/read');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-controller="ebook-reader"][data-ebook-reader-file-value$=".epub"]');
+        self::assertSelectorExists('[data-controller="ebook-reader"][data-ebook-reader-file-value$="/file"]');
         // Scripts in the books must not run, those of the page must
         self::assertMatchesRegularExpression("/^script-src 'nonce-([^' ]+)' 'strict-dynamic'; object-src 'none'; base-uri 'self'$/", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
         preg_match("/'nonce-([^']+)'/", (string) $client->getResponse()->headers->get('Content-Security-Policy'), $nonce);

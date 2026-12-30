@@ -1,0 +1,4 @@
+{# Choice of a library: libraries, selected (id) #}
+<select name="library" aria-label="{{ 'search.facet.library'|trans }}" class="h-8 max-w-48 rounded-lg border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:[&>option]:bg-popover">
+    {% for library in libraries %}<option value="{{ library.id }}"{{ library.id == selected ? ' selected' }}>{{ library.name }}</option>{% endfor %}
+</select>

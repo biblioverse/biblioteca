@@ -29,7 +29,7 @@ You can add multiple e-reader email addresses if you have multiple devices. Each
 Different e-reader manufacturers provide email addresses for sending books:
 
 - **Kindle**: Check your Amazon account settings under "Content and Devices" → "Preferences" → "Personal Document Settings". Your Kindle will have an email address like `yourname@kindle.com`
-- **Kobo**: Kobo devices don't typically support email delivery, but you can use the [Kobo sync feature](./sync-kobo) instead
+- **Kobo**: Kobo devices don't typically support email delivery, but you can use the [Kobo sync feature](../sync-kobo/) instead
 - **Other devices**: Check your device's documentation or settings for the email address used for receiving documents
 
 ## Sending Books to Your E-reader

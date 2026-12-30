@@ -45,7 +45,8 @@ Admins also see these problems on the [Series and Authors pages](../../user/expl
 
 When Biblioteca manages your folders (see [Filesystem](../filesystem/)), **Relocation** lists the books whose file is
 not where the naming format puts it, for example after merging authors, and moves them. Books whose file is missing are
-listed too. Moving files must be enabled with `ALLOW_BOOK_RELOCATION=true`.
+listed too. Moving files must be enabled with `ALLOW_BOOK_RELOCATION=1` (the default). The
+books of a library [managed by another tool](../libraries/#files-managed-by-another-tool) are never moved.
 
 ## With an AI client
 

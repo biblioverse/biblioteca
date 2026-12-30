@@ -5,6 +5,7 @@ namespace App\Service\Search;
 use App\Entity\Book;
 use App\Entity\Tag;
 use App\Entity\User;
+use App\Library\Libraries;
 use App\Metadata\Tags\TagCatalog;
 use App\Security\BookAccess;
 use Biblioverse\TypesenseBundle\Exception\SearchException;
@@ -61,13 +62,14 @@ class SearchHelper
         private readonly TagCatalog $tagCatalog,
         private readonly Security $security,
         private readonly BookAccess $bookAccess,
+        private readonly Libraries $libraries,
     ) {
     }
 
     /**
-     * Fields faceted for the "status" and "needs attention" filters.
+     * Fields faceted for the "status", "needs attention" and library filters.
      */
-    private const array FLAG_FACET_FIELDS = ['read', 'favorite', 'verified', 'tags_empty', 'summary_empty', 'tag_marks'];
+    private const array FLAG_FACET_FIELDS = ['read', 'favorite', 'verified', 'tags_empty', 'summary_empty', 'tag_marks', 'library_id'];
 
     /**
      * Search as built in the UI: facet filters are converted to a Typesense filter here.
@@ -112,6 +114,8 @@ class SearchHelper
 
         if (!$this->flagFacetsEnabled && $filterBy !== null) {
             $filterBy = str_replace('tag_paths:', 'tags:', $filterBy);
+            // Nothing tells the library of the books: find none rather than the ones of libraries the reader may not see
+            $filterBy = (string) preg_replace('/library_id:=\[[^\]]*\]/', 'id:=[0]', $filterBy);
         }
 
         $this->query = new SearchQuery(
@@ -196,7 +200,7 @@ class SearchHelper
     private function degrade(SearchException $e): bool
     {
         // Index built before the reading-status filters existed: works without them until the next populate
-        if ($this->flagFacetsEnabled && (str_contains($e->getMessage(), 'facet field') || str_contains($e->getMessage(), 'tag_paths') || str_contains($e->getMessage(), 'tag_kinds'))) {
+        if ($this->flagFacetsEnabled && (str_contains($e->getMessage(), 'facet field') || str_contains($e->getMessage(), 'tag_paths') || str_contains($e->getMessage(), 'tag_kinds') || str_contains($e->getMessage(), 'library_id'))) {
             $this->logger->warning('The books index is outdated, run biblioverse:typesense:populate: {message}', ['message' => $e->getMessage()]);
             $this->flagFacetsEnabled = false;
 
@@ -343,6 +347,7 @@ class SearchHelper
         }
 
         $groups = [];
+        $this->addLibraryGroup($groups, $criteria, $byField['library_id'] ?? []);
         foreach (array_keys(SearchCriteria::FACETS) as $field) {
             if ($field === 'tags') {
                 $this->addTagGroups($groups, $criteria, $byField['tag_paths'] ?? $byField['tags'] ?? []);
@@ -378,6 +383,33 @@ class SearchHelper
         ]);
 
         return $groups;
+    }
+
+    /**
+     * The libraries by name, when the reader has several. Once one is chosen, the others stay listed, to change or add one.
+     *
+     * @param list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool, indent?: int}>}> $groups
+     * @param array<int|string, int> $counts by id
+     */
+    private function addLibraryGroup(array &$groups, SearchCriteria $criteria, array $counts): void
+    {
+        $user = $this->security->getUser();
+        $libraries = $this->libraries->visibleTo($user instanceof User ? $user : null);
+        $filtered = isset($criteria->filters['library']);
+        if (count($libraries) < 2 && !$filtered) {
+            return;
+        }
+        $rows = [];
+        foreach ($libraries as $library) {
+            $value = (string) $library->getId();
+            $count = $counts[$value] ?? 0;
+            if ($count > 0 || $filtered) {
+                $rows[] = ['value' => $value, 'label' => $library->getName(), 'translate' => false, 'count' => $count, 'active' => $criteria->hasFilter('library', $value)];
+            }
+        }
+        if ($rows !== []) {
+            $groups[] = ['field' => 'library', 'label' => SearchCriteria::fieldLabelKey('library'), 'counts' => $rows];
+        }
     }
 
     /**

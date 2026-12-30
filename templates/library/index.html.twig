@@ -1,0 +1,62 @@
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ 'library.title'|trans }}{% endblock %}
+
+{% block actions %}
+    <twig:Button as="a" size="sm" href="{{ path('app_library_new') }}"><twig:ux:icon name="lucide:plus" />{{ 'library.new'|trans }}</twig:Button>
+{% endblock %}
+
+{% block body %}
+    <p class="max-w-3xl text-sm text-muted-foreground">{{ 'library.intro'|trans }}</p>
+    <div class="grid gap-4 lg:grid-cols-2">
+        {% for library in libraries %}
+            {% set count = counts[library.id] ?? 0 %}
+            {# Not in the components: they have no "loop" #}
+            {% set paths = examples[loop.index0] %}
+            <twig:Card data-library="{{ library.id }}">
+                <twig:Card:Header>
+                    <twig:Card:Title class="flex flex-wrap items-center gap-2">
+                        <twig:ux:icon name="{{ library.remote ? 'lucide:cloud' : 'lucide:hard-drive' }}" class="size-4 text-muted-foreground" />
+                        <a href="{{ path('app_library_edit', {id: library.id}) }}" class="hover:underline">{{ library.name }}</a>
+                        {% if library.defaultLibrary %}<twig:Badge>{{ 'library.default'|trans }}</twig:Badge>{% endif %}
+                        {% if not library.relocation %}<twig:Badge variant="outline">{{ 'library.read-only'|trans }}</twig:Badge>{% endif %}
+                    </twig:Card:Title>
+                    <twig:Card:Description>
+                        {% if count > 0 %}<a href="{{ path('app_allbooks', {filters: {library: [library.id]}}) }}" class="hover:underline">{{ 'library.books'|trans({count: count}) }}</a>{% else %}{{ 'library.books'|trans({count: 0}) }}{% endif %}
+                    </twig:Card:Description>
+                </twig:Card:Header>
+                <twig:Card:Content class="flex flex-col gap-3 text-sm">
+                    <code class="w-fit break-all rounded bg-muted px-1.5 py-0.5 text-xs">
+                        {%- if library.remote %}s3://{{ library.bucket }}/{{ library.path }}{% if library.endpoint %} ({{ library.endpoint }}){% endif %}{% else %}{{ library.builtIn ? booksDirectory : library.path }}{% endif -%}
+                    </code>
+                    <div class="flex flex-col gap-0.5">
+                        <span class="text-xs text-muted-foreground">{{ 'library.examples'|trans }}</span>
+                        {% for example in paths %}<code class="break-all text-xs">{{ example }}</code>{% endfor %}
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <twig:Button as="a" variant="outline" size="sm" href="{{ path('app_library_edit', {id: library.id}) }}"><twig:ux:icon name="lucide:pencil" />{{ 'generic.edit'|trans }}</twig:Button>
+                        {% if not library.defaultLibrary %}
+                            {% if library in targets %}
+                                <form method="post" action="{{ path('app_library_default', {id: library.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('library' ~ library.id) }}">
+                                    <twig:Button type="submit" variant="ghost" size="sm" data-library-make-default>{{ 'library.make-default'|trans }}</twig:Button>
+                                </form>
+                            {% endif %}
+                            {% if count == 0 %}
+                                <form method="post" action="{{ path('app_library_delete', {id: library.id}) }}" onsubmit="return confirm('{{ 'library.delete-confirm'|trans|e('js') }}')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('library' ~ library.id) }}">
+                                    <twig:Button type="submit" variant="ghost" size="sm" class="text-destructive hover:bg-destructive/10 hover:text-destructive" data-library-delete><twig:ux:icon name="lucide:trash-2" />{{ 'generic.delete'|trans }}</twig:Button>
+                                </form>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </twig:Card:Content>
+            </twig:Card>
+        {% endfor %}
+    </div>
+    <div class="flex max-w-3xl flex-col gap-1.5 text-sm text-muted-foreground">
+        <p>{{ 'library.commands'|trans }}</p>
+        <code class="w-fit rounded bg-muted px-1.5 py-0.5 text-xs">bin/console books:scan --library="…"</code>
+        <code class="w-fit rounded bg-muted px-1.5 py-0.5 text-xs">bin/console books:move "…" "…" --extension=cbz</code>
+    </div>
+{% endblock %}
