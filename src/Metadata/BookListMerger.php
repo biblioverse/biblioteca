@@ -108,9 +108,13 @@ class BookListMerger
         $taken = [];
         $moved = [];
         foreach ($this->missingBooks->findAll() as $missing) {
-            if ($key($missing->getSerie()) === $key($into)) {
+            $serie = $missing->getSerie();
+            if ($serie === null) {
+                continue;
+            }
+            if ($key($serie) === $key($into)) {
                 $taken[(string) $missing->getSerieIndex()] = true;
-            } elseif (in_array($key($missing->getSerie()), $from, true)) {
+            } elseif (in_array($key($serie), $from, true)) {
                 $moved[] = $missing;
             }
         }

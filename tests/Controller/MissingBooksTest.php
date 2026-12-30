@@ -14,6 +14,7 @@ use App\Mcp\Tool\ListMissingBooksTool;
 use App\Mcp\Tool\RemoveMissingBooksTool;
 use App\Metadata\BookListMerger;
 use App\Metadata\Series\IndexerLinks;
+use App\Metadata\StandaloneMissingBooks;
 use App\Repository\MissingBookRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,7 +26,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 /**
- * The volumes to find: recorded by the MCP tools, shown to the librarians until the library has them.
+ * The books to find: recorded by the MCP tools, shown to the librarians until the library has them.
  * The test series "Missing Test" has volumes 1 and 4.
  */
 class MissingBooksTest extends WebTestCase
@@ -100,6 +101,56 @@ class MissingBooksTest extends WebTestCase
         $this->expectException(ToolCallException::class);
         $this->expectExceptionMessageIsOrContains('No series');
         $this->add([['serieIndex' => 2, 'title' => 'Second']], 'Never heard of');
+    }
+
+    public function testStandaloneBooks(): void
+    {
+        $this->book(self::SERIE, 7.0, 'L\'Épée : une histoire');
+        $this->em()->flush();
+
+        $result = $this->add([
+            ['title' => 'Alone', 'authors' => ['Doe, Jane'], 'year' => 1999, 'note' => 'Hardcover'],
+            ['title' => 'Volume 1', 'authors' => ['Somebody Else']],
+            ['title' => 'L’épée: une Histoire', 'authors' => ['TESTER, Missing']],
+            ['title' => 'No author'],
+            ['title' => 'Numbered', 'authors' => ['Jane Doe'], 'serieIndex' => 2],
+        ], '');
+        self::assertIsArray($result['recorded']);
+        self::assertSame(['Alone', 'Volume 1'], array_column($result['recorded'], 'title'), 'The same title by another author is another book');
+        self::assertSame([null, null], array_column($result['recorded'], 'serie'));
+        self::assertIsArray($result['refused']);
+        self::assertSame(['L’épée: une Histoire', 'No author', 'Numbered'], array_column($result['refused'], 'title'));
+        self::assertStringContainsString('the library has this book', json_encode($result['refused'], JSON_THROW_ON_ERROR));
+
+        // Again: corrects the entry
+        $this->add([['title' => 'ALONE', 'authors' => ['Jane Doe'], 'year' => 2001]], '');
+        $this->add([['serieIndex' => 2, 'title' => 'Second']]);
+        $list = ($this->service(ListMissingBooksTool::class))();
+        self::assertSame(3, $list['missing_book_count']);
+        self::assertIsArray($list['missing_books']);
+        self::assertSame(['ALONE', 'Volume 1', 'Second'], array_column($list['missing_books'], 'title'));
+        self::assertSame([2001, null, null], array_column($list['missing_books'], 'year'));
+        self::assertSame(['Hardcover', null, null], array_column($list['missing_books'], 'note'));
+        self::assertSame(1, ($this->service(ListMissingBooksTool::class))(self::SERIE)['missing_book_count']);
+
+        // Series merges leave them alone
+        $this->service(BookListMerger::class)->mergeSeries(['Whatever'], self::SERIE);
+
+        $this->login(UserFixture::USER_USERNAME);
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/missing-books');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-missing-books-summary]', '3 books to find: 1 to complete 1 series, 2 standalone.');
+        self::assertCount(2, $crawler->filter('[data-missing-standalone] [data-missing-book]'));
+        self::assertSelectorTextContains('[data-missing-standalone] details', 'Hardcover');
+        $this->client->request(Request::METHOD_GET, '/series/'.self::SERIE);
+        self::assertResponseIsSuccessful();
+        $this->client->request(Request::METHOD_GET, '/librarian/series');
+        self::assertResponseIsSuccessful();
+
+        // Added to the library: no longer missing
+        $this->book('Another series', 1.0, 'Alone', 'Jane Doe');
+        $this->em()->flush();
+        self::assertSame(['Volume 1'], array_map(static fn (MissingBook $m): string => $m->getTitle(), $this->service(StandaloneMissingBooks::class)->findOpen()));
     }
 
     public function testListGapsAndRemove(): void
@@ -249,9 +300,12 @@ class MissingBooksTest extends WebTestCase
 
     public function testSearchAddressWithAPlaceholder(): void
     {
-        $links = IndexerLinks::forBook(new MissingBook('L’Épée', 2.5, 'Tome 2.5'), ['Prowlarr' => 'https://example.org/search?query={query}&categories=7000']);
+        $links = IndexerLinks::forBook(new MissingBook('Tome 2.5', 'L’Épée', 2.5), ['Prowlarr' => 'https://example.org/search?query={query}&categories=7000']);
 
         self::assertSame(['Prowlarr' => ['number' => 'https://example.org/search?query=L%27%C3%89p%C3%A9e%202.5&categories=7000']], $links);
+
+        $standalone = IndexerLinks::forBook(new MissingBook('1984')->setAuthors(['George Orwell']), ['Jackett' => 'http://nas/#search={query}']);
+        self::assertSame(['Jackett' => ['title' => 'http://nas/#search=1984%20George%20Orwell']], $standalone);
     }
 
     /**
@@ -261,7 +315,7 @@ class MissingBooksTest extends WebTestCase
      */
     private function add(array $books, string $serie = self::SERIE): array
     {
-        return ($this->service(AddMissingBooksTool::class))($serie, $books);
+        return ($this->service(AddMissingBooksTool::class))($books, $serie);
     }
 
     /**
@@ -300,11 +354,11 @@ class MissingBooksTest extends WebTestCase
         $this->client->loginUser($this->user($username));
     }
 
-    private function book(string $serie, float $index): void
+    private function book(string $serie, float $index, ?string $title = null, string $author = 'Missing Tester'): void
     {
         $book = new Book();
-        $book->setTitle('Volume '.$index);
-        $book->setAuthors(['Missing Tester']);
+        $book->setTitle($title ?? 'Volume '.$index);
+        $book->setAuthors([$author]);
         $book->setSerie($serie);
         $book->setSerieIndex($index);
         $book->setExtension('epub');

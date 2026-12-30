@@ -74,17 +74,19 @@ final readonly class IndexerLinks
     }
 
     /**
-     * Searches by title and author, and by series and number: files are named either way.
+     * Searches by title and author, and by series and number: files are named either way. A standalone book only has the
+     * first one.
      *
      * @param array<string, string> $services see services()
      *
-     * @return array<string, array{title?: string, number: string}> name of the service => links
+     * @return array<string, array{title?: string, number?: string}> name of the service => links
      */
     public static function forBook(MissingBook $missing, array $services): array
     {
-        $queries = ['number' => self::clean($missing->getSerie().' '.$missing->getSerieIndex())];
+        $standalone = $missing->getSerie() === null;
+        $queries = $standalone ? [] : ['number' => self::clean($missing->getSerie().' '.$missing->getSerieIndex())];
         // "T05" alone finds anything
-        if (!Book::isVolumeOnlyTitle($missing->getTitle())) {
+        if ($standalone || !Book::isVolumeOnlyTitle($missing->getTitle())) {
             $queries = ['title' => self::clean($missing->getTitle().' '.($missing->getAuthors()[0] ?? ''))] + $queries;
         }
 

@@ -60,7 +60,7 @@ final readonly class SeriesHealth
 
         $known = [];
         foreach ($this->missingBooks->findOpen() as $missing) {
-            $known[mb_strtolower($missing->getSerie())][] = $missing->getSerieIndex();
+            $known[mb_strtolower((string) $missing->getSerie())][] = (float) $missing->getSerieIndex();
         }
 
         $series = [];

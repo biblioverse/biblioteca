@@ -9,9 +9,9 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A volume the library does not have, to find to complete a series. It is not a Book: it has no file, and must not be
- * synced, searched nor counted. It stays when the volume is added, and is only listed while no book has its number
- * (MissingBookRepository::findOpen()).
+ * A book the library does not have, to find: a volume completing a series, or a standalone book (no series nor number).
+ * It is not a Book: it has no file, and must not be synced, searched nor counted. It stays when the book is added, and is
+ * only listed while the library does not have it (MissingBookRepository::findOpen(), StandaloneMissingBooks::findOpen()).
  */
 #[ORM\Entity(repositoryClass: MissingBookRepository::class)]
 #[ORM\UniqueConstraint(name: 'UNIQ_MISSING_BOOK_VOLUME', columns: ['serie', 'serie_index'])]
@@ -22,12 +22,12 @@ class MissingBook
     #[ORM\Column]
     private ?int $id = null;
 
-    /** Written as in the books of the series */
-    #[ORM\Column(length: 255)]
-    private string $serie;
+    /** Written as in the books of the series; null for a standalone book */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $serie;
 
-    #[ORM\Column]
-    private float $serieIndex;
+    #[ORM\Column(nullable: true)]
+    private ?float $serieIndex;
 
     #[ORM\Column(length: 255)]
     private string $title;
@@ -53,7 +53,7 @@ class MissingBook
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $created;
 
-    public function __construct(string $serie, float $serieIndex, string $title)
+    public function __construct(string $title, ?string $serie = null, ?float $serieIndex = null)
     {
         $this->serie = $serie;
         $this->serieIndex = $serieIndex;
@@ -66,7 +66,7 @@ class MissingBook
         return $this->id;
     }
 
-    public function getSerie(): string
+    public function getSerie(): ?string
     {
         return $this->serie;
     }
@@ -78,7 +78,7 @@ class MissingBook
         return $this;
     }
 
-    public function getSerieIndex(): float
+    public function getSerieIndex(): ?float
     {
         return $this->serieIndex;
     }
