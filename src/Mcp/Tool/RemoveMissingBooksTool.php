@@ -29,7 +29,7 @@ class RemoveMissingBooksTool
      */
     #[McpTool(
         name: 'remove_missing_books',
-        description: 'Remove volumes recorded with add_missing_books by mistake: they do not exist, or the user does not want them. No need to remove those added to the library since, they are no longer listed. Books of the library are never touched. Administrators only.',
+        description: 'Remove books recorded with add_missing_books by mistake: they do not exist, or the user does not want them. No need to remove those added to the library since, they are no longer listed. Books of the library are never touched. Administrators only.',
     )]
     public function __invoke(
         #[Schema(description: 'Ids given by list_missing_books (not book ids)', items: ['type' => 'integer'], minItems: 1, maxItems: 100)]

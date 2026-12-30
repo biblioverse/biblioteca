@@ -1,0 +1,42 @@
+{# A book to find on one line of the list, its ISBN and note unfolded on demand: missing (MissingBook), searches (service => links) #}
+{% set line %}
+    <span class="font-medium">{{ missing.title }}</span>
+    {% set details = [missing.authors|join(', '), missing.publisher, missing.year]|filter(detail => detail is not empty) %}
+    {% if details is not empty %}<span class="ms-1.5 text-xs text-muted-foreground">{{ details|join(' · ') }}</span>{% endif %}
+{% endset %}
+<li class="flex items-start gap-2 text-sm leading-5" data-missing-book="{{ missing.id }}">
+    {% if missing.serieIndex is not null %}
+        <span class="w-8 shrink-0 py-0.5 text-end tabular-nums text-muted-foreground">{{ missing.serieIndex }}</span>
+    {% endif %}
+    {% if missing.isbn or missing.note %}
+        <details class="group/line min-w-0 flex-1 py-0.5">
+            <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                {{ line }}
+                <twig:ux:icon name="lucide:chevron-down" class="inline size-3 text-muted-foreground transition-transform group-open/line:rotate-180" />
+            </summary>
+            <div class="pb-1 text-xs text-muted-foreground">
+                {% if missing.isbn %}<p>ISBN {{ missing.isbn }}</p>{% endif %}
+                {% if missing.note %}<p class="break-words whitespace-pre-line">{{ missing.note }}</p>{% endif %}
+            </div>
+        </details>
+    {% else %}
+        <div class="min-w-0 flex-1 py-0.5">{{ line }}</div>
+    {% endif %}
+    <div class="flex shrink-0 flex-col items-end sm:flex-row sm:gap-3">
+        {% for service, links in searches %}
+            <span class="flex items-center gap-1 py-0.5 text-xs leading-5 text-muted-foreground" data-missing-book-search="{{ service }}">
+                <twig:ux:icon name="lucide:search" class="size-3" />{{ service }}
+                {% for by, url in links %}
+                    {% set label = (by == 'title' ? 'indexers.by-title' : 'indexers.by-number')|trans %}
+                    <a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="text-foreground underline-offset-2 hover:underline" title="{{ service }}: {{ label }}" data-search-by="{{ by }}">{{ by == 'title' ? label : 'indexers.by-number-short'|trans }}</a>{{ not loop.last ? '·' }}
+                {% endfor %}
+            </span>
+        {% endfor %}
+    </div>
+    <form method="post" action="{{ path('app_missing_books_remove', {id: missing.id}) }}" data-controller="confirm" data-confirm-message-value="{{ 'missing-books.remove-confirm'|trans({title: missing.title}) }}" data-action="submit->confirm#ask">
+        <input type="hidden" name="_token" value="{{ csrf_token('missing_books') }}">
+        <twig:Button type="submit" variant="ghost" size="icon-xs" class="text-muted-foreground" title="{{ 'missing-books.remove'|trans }}" aria-label="{{ 'missing-books.remove'|trans }}" data-missing-book-remove>
+            <twig:ux:icon name="lucide:trash-2" />
+        </twig:Button>
+    </form>
+</li>

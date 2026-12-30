@@ -23,13 +23,15 @@ class MissingBookRepository extends ServiceEntityRepository
     }
 
     /**
-     * The volumes still to find: those whose number no book of the series has, whoever may see that book.
+     * The volumes still to find: those whose number no book of the series has, whoever may see that book. The books that
+     * are not in a series are in StandaloneMissingBooks::findOpen().
      *
      * @return list<MissingBook> by series, then number
      */
     public function findOpen(?string $serie = null): array
     {
         $query = $this->createQueryBuilder('missing')
+            ->where('missing.serie IS NOT NULL')
             ->orderBy('missing.serie')->addOrderBy('missing.serieIndex');
         // From the books to the few missing ones, through their unique index: a NOT EXISTS reads every book for each of
         // them (seconds on a large library)
@@ -38,7 +40,7 @@ class MissingBookRepository extends ServiceEntityRepository
             ->from(Book::class, 'book')
             ->innerJoin(MissingBook::class, 'missing', Join::WITH, 'missing.serie = book.serie AND missing.serieIndex = book.serieIndex');
         if ($serie !== null) {
-            $query->where('missing.serie = :serie')->setParameter('serie', $serie);
+            $query->andWhere('missing.serie = :serie')->setParameter('serie', $serie);
             $owned->where('missing.serie = :serie')->setParameter('serie', $serie);
         }
 
@@ -53,12 +55,22 @@ class MissingBookRepository extends ServiceEntityRepository
     }
 
     /**
+     * The recorded books that are not in a series, also those the library has since.
+     *
+     * @return list<MissingBook> by title
+     */
+    public function findStandalone(): array
+    {
+        return $this->findBy(['serie' => null], ['title' => 'ASC', 'id' => 'ASC']);
+    }
+
+    /**
      * The numbers of the volumes still to find.
      *
      * @return list<float>
      */
     public function openNumbers(string $serie): array
     {
-        return array_map(static fn (MissingBook $missing): float => $missing->getSerieIndex(), $this->findOpen($serie));
+        return array_map(static fn (MissingBook $missing): float => (float) $missing->getSerieIndex(), $this->findOpen($serie));
     }
 }

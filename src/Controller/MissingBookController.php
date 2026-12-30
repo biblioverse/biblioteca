@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\MissingBook;
 use App\Metadata\Series\IndexerLinks;
+use App\Metadata\StandaloneMissingBooks;
 use App\Repository\BookRepository;
 use App\Repository\MissingBookRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -16,28 +17,31 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The volumes to find to complete the series, recorded by the MCP clients (add_missing_books).
+ * The books to find (volumes completing the series, standalone books), recorded by the MCP clients (add_missing_books).
  */
 #[Route('/librarian/missing-books')]
 #[IsGranted('ROLE_ADMIN')]
 class MissingBookController extends AbstractController
 {
     #[Route('', name: 'app_missing_books', methods: ['GET'])]
-    public function index(MissingBookRepository $missingBooks, BookRepository $bookRepository, IndexerLinks $indexerLinks): Response
+    public function index(MissingBookRepository $missingBooks, StandaloneMissingBooks $standaloneBooks, BookRepository $bookRepository, IndexerLinks $indexerLinks): Response
     {
         $services = $indexerLinks->services();
         $series = [];
+        $volumes = $missingBooks->findOpen();
+        foreach ($volumes as $missing) {
+            $series[(string) $missing->getSerie()][] = $missing;
+        }
+        $standalone = $standaloneBooks->findOpen();
         $links = [];
-        $count = 0;
-        foreach ($missingBooks->findOpen() as $missing) {
-            $series[$missing->getSerie()][] = $missing;
+        foreach ([...$standalone, ...$volumes] as $missing) {
             $links[(int) $missing->getId()] = IndexerLinks::forBook($missing, $services);
-            ++$count;
         }
 
         return $this->render('serie/missing.html.twig', [
             'series' => $series,
-            'count' => $count,
+            'standalone' => $standalone,
+            'count' => count($links),
             'links' => $links,
             'hasIndexers' => $services !== [],
             // A series renamed book by book has no page any more

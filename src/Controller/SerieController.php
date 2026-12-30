@@ -78,7 +78,7 @@ class SerieController extends AbstractController
         $missing = [];
         $later = [];
         foreach ($this->isGranted('ROLE_ADMIN') ? $this->missingBooks->findOpen($name) : [] as $missingBook) {
-            $index = $missingBook->getSerieIndex();
+            $index = (float) $missingBook->getSerieIndex();
             if (floor($index) === $index && $index <= $serieMax) {
                 $missing[(int) $index] = $missingBook;
             } else {
@@ -102,7 +102,7 @@ class SerieController extends AbstractController
             'inProgressBooks' => $stats['inProgressBooks'],
             'missing' => $missing,
             'laterMissing' => $later,
-            'health' => $this->seriesHealth->forBooks($books, array_map(static fn (MissingBook $missingBook): float => $missingBook->getSerieIndex(), [...array_values($missing), ...$later])),
+            'health' => $this->seriesHealth->forBooks($books, array_map(static fn (MissingBook $missingBook): float => (float) $missingBook->getSerieIndex(), [...array_values($missing), ...$later])),
         ]);
     }
 }

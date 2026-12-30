@@ -1,19 +1,19 @@
-{# The volumes to find, by series. series: name => list of MissingBook, known: lower case names of the series with books,
-   links: id => searches in Prowlarr and Jackett (IndexerLinks::forBook()) #}
+{# The books to find. standalone: list of MissingBook without series, series: name => list of MissingBook, known: lower case
+   names of the series with books, links: id => searches in Prowlarr and Jackett (IndexerLinks::forBook()) #}
 {% extends 'ui/base.html.twig' %}
 
 {% block title %}{{ 'missing-books.title'|trans }}{% endblock %}
 
 {% block body %}
     <p class="max-w-3xl text-sm text-muted-foreground" data-missing-books-summary>
-        {{ 'missing-books.summary'|trans({count: count, series: series|length}) }}
+        {{ 'missing-books.summary'|trans({count: count, series: series|length, volumes: count - standalone|length, standalone: standalone|length}) }}
         <a href="{{ path('app_series_cleanup') }}#issues" class="underline hover:text-foreground">{{ 'missing-books.gaps-link'|trans }}</a>
         {% if count > 0 and not hasIndexers %}
             · <a href="{{ path('app_instance_configuration_index') }}#indexers" class="underline hover:text-foreground" data-missing-books-setup>{{ 'indexers.setup'|trans }}</a>
         {% endif %}
     </p>
 
-    {% if series is empty %}
+    {% if count == 0 %}
         <twig:Empty class="flex-none border border-dashed" data-missing-books-empty>
             <twig:Empty:Header>
                 <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:book-dashed" /></twig:Empty:Media>
@@ -25,47 +25,35 @@
         </twig:Empty>
     {% endif %}
 
-    {% set token = csrf_token('missing_books') %}
-    <div class="grid items-start gap-4 xl:grid-cols-2">
-        {% for name, books in series %}
-            <twig:Card size="sm" data-missing-serie="{{ name }}">
-                <twig:Card:Header>
-                    <twig:Card:Title>
+    {% if count > 0 %}
+        {# One line per book, the name of the series beside its first volume #}
+        <twig:Card class="gap-0 divide-y py-0" data-missing-books>
+            {% if standalone is not empty %}
+                <section class="px-4 py-1.5 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:gap-x-4" data-missing-standalone>
+                    <h2 class="py-0.5 text-sm leading-5 font-medium">{{ 'missing-books.standalone'|trans }}</h2>
+                    <ul>
+                        {% for missing in standalone %}
+                            {{ include('serie/_missing_line.html.twig', {missing: missing, searches: links[missing.id]}) }}
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+            {% for name, books in series %}
+                <section class="px-4 py-1.5 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:gap-x-4" data-missing-serie="{{ name }}">
+                    <h2 class="truncate py-0.5 text-sm leading-5 font-medium" title="{{ name }}">
                         {% if name|lower in known %}
                             <a href="{{ path('app_serie_detail', {name: name}) }}" class="hover:underline">{{ name }}</a>
                         {% else %}
                             {{ name }}
                         {% endif %}
-                    </twig:Card:Title>
-                    <twig:Card:Description>{{ 'missing-books.to-find-count'|trans({count: books|length}) }}</twig:Card:Description>
-                </twig:Card:Header>
-                <twig:Card:Content>
-                    <ul class="divide-y">
+                    </h2>
+                    <ul>
                         {% for missing in books %}
-                            <li class="flex items-start gap-3 py-2.5" data-missing-book="{{ missing.id }}">
-                                <span class="w-8 shrink-0 text-end text-sm tabular-nums text-muted-foreground">{{ missing.serieIndex }}</span>
-                                <div class="min-w-0 flex-1">
-                                    {{ include('serie/_missing_book.html.twig', {missing: missing}) }}
-                                    {% for service, searches in links[missing.id] %}
-                                        <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" data-missing-book-search="{{ service }}">
-                                            <twig:ux:icon name="lucide:search" class="size-3" />{{ service }}
-                                            {% for by, url in searches %}
-                                                <twig:Badge as="a" variant="outline" href="{{ url }}" target="_blank" rel="noopener noreferrer" data-search-by="{{ by }}">{{ (by == 'title' ? 'indexers.by-title' : 'indexers.by-number')|trans }}</twig:Badge>
-                                            {% endfor %}
-                                        </p>
-                                    {% endfor %}
-                                </div>
-                                <form method="post" action="{{ path('app_missing_books_remove', {id: missing.id}) }}" data-controller="confirm" data-confirm-message-value="{{ 'missing-books.remove-confirm'|trans({title: missing.title}) }}" data-action="submit->confirm#ask">
-                                    <input type="hidden" name="_token" value="{{ token }}">
-                                    <twig:Button type="submit" variant="ghost" size="icon-sm" title="{{ 'missing-books.remove'|trans }}" aria-label="{{ 'missing-books.remove'|trans }}" data-missing-book-remove>
-                                        <twig:ux:icon name="lucide:trash-2" />
-                                    </twig:Button>
-                                </form>
-                            </li>
+                            {{ include('serie/_missing_line.html.twig', {missing: missing, searches: links[missing.id]}) }}
                         {% endfor %}
                     </ul>
-                </twig:Card:Content>
-            </twig:Card>
-        {% endfor %}
-    </div>
+                </section>
+            {% endfor %}
+        </twig:Card>
+    {% endif %}
 {% endblock %}

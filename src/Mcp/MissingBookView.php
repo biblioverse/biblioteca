@@ -7,12 +7,12 @@ namespace App\Mcp;
 use App\Entity\MissingBook;
 
 /**
- * How the volumes to find are shown to MCP clients.
+ * How the books to find are shown to MCP clients.
  */
 final class MissingBookView
 {
     /**
-     * @return array{id: ?int, serie: string, serie_index: float, title: string, authors: list<string>, isbn: ?string, publisher: ?string, year: ?int, note: ?string}
+     * @return array{id: ?int, serie: ?string, serie_index: ?float, title: string, authors: list<string>, isbn: ?string, publisher: ?string, year: ?int, note: ?string}
      */
     public static function of(MissingBook $missing): array
     {

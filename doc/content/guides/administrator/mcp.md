@@ -43,9 +43,9 @@ exposed over HTTPS.
 | `list_authors` | The authors of the library, sorted by name, with their number of books |
 | `list_series` | The series of the library, sorted by name, with their number of books |
 | `merge_series` | Replace the spellings of a series with one on every book (administrators) |
-| `list_missing_books` | The volumes to find to complete the series: those already recorded, and the numbers missing in each series that nobody identified yet (administrators) |
-| `add_missing_books` | Record volumes of a series that the library does not have, with their title, authors, ISBN…; see [Missing books](../library-cleanup/#missing-books). Up to 100 at once (administrators) |
-| `remove_missing_books` | Remove recorded volumes that do not exist or that you do not want (administrators) |
+| `list_missing_books` | The books to find, volumes of series and standalone books: those already recorded, and the numbers missing in each series that nobody identified yet (administrators) |
+| `add_missing_books` | Record books that the library does not have, volumes of a series or standalone books, with their title, authors, ISBN…; see [Missing books](../library-cleanup/#missing-books). Up to 100 at once (administrators) |
+| `remove_missing_books` | Remove recorded books that do not exist or that you do not want (administrators) |
 | `merge_authors` | Replace the spellings of an author with one on every book ("Tolkien", "J R R Tolkien" → "J.R.R. Tolkien"; administrators) |
 
 The client also gets ready-made prompts: `write_summaries`, `tag_books` (following the [kinds of tags](../tags/)), `organize_tags` (sort the existing tags into kinds and trees), `harmonize_tags`, `harmonize_authors`, `harmonize_series` and `find_missing_books` (compare your series with the published volumes and record those you lack). The `harmonize_*` prompts have the client propose its merges as a table, with the book counts of a dry run, and wait for your go before applying them.

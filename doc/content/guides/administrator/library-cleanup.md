@@ -43,14 +43,15 @@ Admins also see these problems on the [Series and Authors pages](../../user/expl
 
 ## Missing books
 
-**Missing books** is your list of volumes to find to complete your series: title, authors, publisher, year, ISBN and
-notes. An AI client fills it through [MCP](../mcp/): give it the prompt `find_missing_books`, or ask "which volumes of
+**Missing books** is your list of books to find, the volumes completing your series and standalone books: title, authors,
+publisher, year, ISBN and notes. An AI client fills it through [MCP](../mcp/): give it the prompt `find_missing_books`, or ask "which volumes of
 Discworld am I missing?". It can also record the volumes published after the last one you have, which Biblioteca cannot
-guess from the numbers.
+guess from the numbers. For a book that is not in a series, ask "add Piranesi by Susanna Clarke to my missing books".
 
-Administrators see these volumes at their place on the page of the series, marked **To find**. They are not books: they
+Administrators see the volumes at their place on the page of the series, marked **To find**. They are not books: they
 are not in the search, the statistics, OPDS nor on the Kobo. A volume leaves the list by itself once a book with the same
-series and number is in the library, and comes back if that book is deleted. Remove the ones you do not want from the
+series and number is in the library, a standalone book once a book with the same title and author is; they come back if
+that book is deleted. Remove the ones you do not want from the
 list.
 
 If you use [Prowlarr](https://prowlarr.com) or [Jackett](https://github.com/Jackett/Jackett), give their addresses on the
