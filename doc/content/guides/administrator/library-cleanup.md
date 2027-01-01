@@ -12,7 +12,7 @@ without summary. The **Librarian** menu gathers the tools to fix it.
 verified*, see [Verified books](../verified/)), without summary, without tags, or whose tags break the rules of their
 [kinds](../tags/). **Every book** lists the whole library, to edit any of it.
 
-![The books to check](/images/screenshots/not-verified.webp)
+![The books to check](/images/screenshots/books-to-check.webp)
 
 - Books are grouped by folder, series or author, or sorted by title or date. Click the name of a group to see only its books.
 - Find books by words of their title, authors, series, tags or path, without caring about accents.
@@ -58,6 +58,8 @@ guess from the numbers. For a book that is not in a series, ask "add Piranesi by
 The page has a tab for the series to complete, one line each with the missing numbers and how many volumes you have
 (unfold it to see the books), and one for the standalone books, by author. Search it, sort the series by name, almost
 complete, most missing or last recorded, and select books to remove several at once.
+
+![The missing books](/images/screenshots/missing-books.webp)
 
 Administrators see the volumes at their place on the page of the series, marked **To find**. They are not books: they
 are not in the search, the statistics, OPDS nor on the Kobo. A volume leaves the list by itself once a book with the same

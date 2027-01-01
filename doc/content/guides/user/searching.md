@@ -49,5 +49,5 @@ Books you have hidden are not shown, unless you enable "Show hidden books".
 
 ## Dynamic shelves
 
-On the results page, open "Bulk actions on this page" and use "Save to a dynamic shelf": the shelf will always contain
+On the results page, click "Save to a dynamic shelf" above the books and name it: the shelf will always contain
 the books matching the current search and filters. See [Shelves](../shelf/).
