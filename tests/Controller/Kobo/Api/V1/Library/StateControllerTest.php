@@ -99,6 +99,61 @@ class StateControllerTest extends KoboControllerTestCase
         }
     }
 
+    public function testFinishedDateIsTheOneOfTheDevice(): void
+    {
+        $this->getService(TestClock::class)->setTime(new \DateTimeImmutable('2026-03-10 12:00:00'));
+
+        // Finished offline, sent a week later
+        $this->putFinished('2026-03-03T21:15:00Z');
+        self::assertSame('2026-03-03', $this->getFinishedDate());
+
+        // The device sends the state again: the date does not move
+        $this->putFinished('2026-03-09T08:00:00Z');
+        self::assertSame('2026-03-03', $this->getFinishedDate());
+    }
+
+    #[DataProvider('unusableFinishedDates')]
+    public function testFinishedDateIsTodayWithoutUsableDate(?string $lastModified): void
+    {
+        $this->getService(TestClock::class)->setTime(new \DateTimeImmutable('2026-03-10 12:00:00'));
+
+        $this->putFinished($lastModified);
+        self::assertSame('2026-03-10', $this->getFinishedDate());
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function unusableFinishedDates(): iterable
+    {
+        yield 'no date' => [null];
+        yield 'in the future' => ['2031-01-01T00:00:00Z'];
+    }
+
+    private function putFinished(?string $lastModified): void
+    {
+        $statusInfo = ['Status' => ReadingStateStatusInfo::STATUS_FINISHED];
+        if ($lastModified !== null) {
+            $statusInfo['LastModified'] = $lastModified;
+        }
+        $json = json_encode(['ReadingStates' => [['EntitlementId' => BookFixture::UUID, 'StatusInfo' => $statusInfo]]], JSON_THROW_ON_ERROR);
+        static::getClient()?->request('PUT', sprintf('/kobo/%s/v1/library/%s/state', KoboFixture::ACCESS_KEY, BookFixture::UUID), [], [], [], $json);
+        self::assertResponseIsSuccessful();
+    }
+
+    private function getFinishedDate(): ?string
+    {
+        $this->getEntityManager()->clear();
+        $interaction = $this->getEntityManager()->getRepository(BookInteraction::class)->findOneBy([
+            'book' => BookFixture::ID,
+            'user' => $this->getKoboDevice()->getUser(),
+        ]);
+        self::assertNotNull($interaction);
+        self::assertSame(ReadStatus::Finished, $interaction->getReadStatus());
+
+        return $interaction->getFinishedDate()?->format('Y-m-d');
+    }
+
     protected function getBookById(int $id): ?Book
     {
         return $this->getEntityManager()->getRepository(Book::class)->findOneBy(['id' => $id]);
