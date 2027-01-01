@@ -10,6 +10,7 @@ use App\Service\BookFiles\PdfDocument;
 use App\Service\BookFiles\SafeEbook;
 use Doctrine\ORM\EntityManagerInterface;
 use Kiwilan\Ebook\Ebook;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 class BookProgressionService
@@ -19,6 +20,7 @@ class BookProgressionService
         private readonly LoggerInterface $logger,
         private readonly EntityManagerInterface $em,
         private readonly SeriesReadingListService $seriesReadingListService,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -39,9 +41,10 @@ class BookProgressionService
 
     /**
      * @param float|null $progress Percentage between 0 and 1
+     * @param \DateTimeImmutable|null $finishedAt When the book was finished, if it is now: today when unknown or in the future
      * @return $this
      */
-    public function setProgression(Book $book, User $user, ?float $progress): self
+    public function setProgression(Book $book, User $user, ?float $progress, ?\DateTimeImmutable $finishedAt = null): self
     {
         if ($progress === null) {
             $interaction = $book->getLastInteraction($user);
@@ -79,6 +82,7 @@ class BookProgressionService
         if ($progress >= 1.0) {
             if ($interaction->getReadStatus() !== ReadStatus::Finished) {
                 $this->seriesReadingListService->queueNextInSerie($book, $user);
+                $interaction->setFinishedDate($this->finishedDate($finishedAt));
             }
             $interaction->setReadStatus(ReadStatus::Finished);
         } else {
@@ -86,6 +90,17 @@ class BookProgressionService
         }
 
         return $this;
+    }
+
+    private function finishedDate(?\DateTimeImmutable $finishedAt): \DateTimeImmutable
+    {
+        $now = $this->clock->now();
+        if (!$finishedAt instanceof \DateTimeImmutable || $finishedAt > $now) {
+            return $now;
+        }
+
+        // Only the day is stored: it must be the one of the server's timezone
+        return $finishedAt->setTimezone($now->getTimezone());
     }
 
     public function flush(): self

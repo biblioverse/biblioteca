@@ -65,7 +65,8 @@ class StateController extends AbstractKoboController
         $state = $entity->readingStates[0];
         switch ($state->statusInfo?->status) {
             case ReadingStateStatusInfo::STATUS_FINISHED:
-                $this->bookProgressionService->setProgression($book, $koboDevice->getUser(), 1.0);
+                // The device may send it days later, when it is online again
+                $this->bookProgressionService->setProgression($book, $koboDevice->getUser(), 1.0, $state->statusInfo->lastModified);
                 break;
             case ReadingStateStatusInfo::STATUS_READY_TO_READ:
                 $this->bookProgressionService->setProgression($book, $koboDevice->getUser(), null);
