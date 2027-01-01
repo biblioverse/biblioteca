@@ -16,5 +16,5 @@ Static shelves can be [synced to your Kobo](../sync-kobo/).
 A dynamic shelf is a saved search: it always contains the books matching it, including the books added later. For
 example, the unread books of your favourite authors, or all the *Planetary Romance* books.
 
-Search and filter on the "All books" page until the results suit you, then open **Bulk actions on this page** and choose
-**Save to a dynamic shelf**.
+Search and filter on the "All books" page until the results suit you, then click
+**Save to a dynamic shelf** above them.

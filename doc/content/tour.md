@@ -27,8 +27,8 @@ reading status.
 
 ![The search palette](/images/screenshots/palette.webp)
 
-The full results page has the filters on the side: one per kind of tag (genre, place, audience), authors, series, your
-reading status and, for librarians, the books that need attention.
+The full results page has the filters on the side: one per kind of tag (genre, place, audience), authors, series and
+your reading status.
 
 ![The results page with its filters](/images/screenshots/search.webp)
 

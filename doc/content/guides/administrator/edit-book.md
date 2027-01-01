@@ -21,8 +21,8 @@ With several [libraries](../libraries/), **Paths** shows the library of the book
 
 ## Many books at once
 
-On the results page and on the books to verify, **Bulk actions on this page** edits the authors, series or tags of all
-the books shown. Filter first (for example *Needs attention → No tags*), then edit.
+Librarian → **Books to check** changes the tags, authors, series or publisher of the books you select, or of a whole list:
+see [Cleaning up the library](../library-cleanup/#changing-many-books-at-once).
 
 ## Library-wide changes
 

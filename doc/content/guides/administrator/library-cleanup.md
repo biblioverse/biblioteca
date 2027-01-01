@@ -6,17 +6,24 @@ weight: 5
 Metadata gets messy as a library grows: the same author written three ways, a series with a missing volume, books
 without summary. The **Librarian** menu gathers the tools to fix it.
 
-## Books to verify
+## Books to check
 
-New books are *not verified*. **To verify** lists them, with bulk editing of their authors, series and tags; check a
-book's metadata, fix it, then mark it as verified. See [Verified books](../verified/).
+**Books to check** lists the books that need work, with one view per kind of work: not verified (new books are *not
+verified*, see [Verified books](../verified/)), without summary, without tags, or whose tags break the rules of their
+[kinds](../tags/). **Every book** lists the whole library, to edit any of it.
 
-![The books to verify](/images/screenshots/not-verified.webp)
+![The books to check](/images/screenshots/books-to-check.webp)
 
-## Needs attention
+- Books are grouped by folder, series or author, or sorted by title or date. Click the name of a group to see only its books.
+- Find books by words of their title, authors, series, tags or path, without caring about accents.
+- **Verify** marks a book as verified without leaving the list, the pencil opens its form.
 
-In the search filters, **Needs attention** finds the books that are not verified, have no tags or no summary, or whose
-tags break the rules of their [kinds](../tags/). Combine it with other filters, then edit the books in bulk.
+### Changing many books at once
+
+Select books one by one, by group, by page, or a range with Shift+click. **Select the … books of the list** takes the
+books of the other pages too. Then mark them as verified, extract their covers, relocate their files, or change their
+tags (add, remove, replace), authors, series or publisher. Large selections are processed in batches: keep the page open
+until the progress bar is full.
 
 ## Authors
 
@@ -47,6 +54,12 @@ Admins also see these problems on the [Series and Authors pages](../../user/expl
 publisher, year, ISBN and notes. An AI client fills it through [MCP](../mcp/): give it the prompt `find_missing_books`, or ask "which volumes of
 Discworld am I missing?". It can also record the volumes published after the last one you have, which Biblioteca cannot
 guess from the numbers. For a book that is not in a series, ask "add Piranesi by Susanna Clarke to my missing books".
+
+The page has a tab for the series to complete, one line each with the missing numbers and how many volumes you have
+(unfold it to see the books), and one for the standalone books, by author. Search it, sort the series by name, almost
+complete, most missing or last recorded, and select books to remove several at once.
+
+![The missing books](/images/screenshots/missing-books.webp)
 
 Administrators see the volumes at their place on the page of the series, marked **To find**. They are not books: they
 are not in the search, the statistics, OPDS nor on the Kobo. A volume leaves the list by itself once a book with the same

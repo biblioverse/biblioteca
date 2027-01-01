@@ -1,0 +1,15 @@
+{# Pages of a librarian list: route, query (kept parameters), page, pages #}
+{% if pages > 1 %}
+    {% set shown = [1, page - 2, page - 1, page, page + 1, page + 2, pages]|filter(p => p >= 1 and p <= pages)|reduce((carry, p) => p in carry ? carry : carry|merge([p]), [])|sort %}
+    {% set item = 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm font-medium tabular-nums' %}
+    <nav class="flex flex-wrap items-center justify-center gap-1" aria-label="{{ 'generic.page'|trans }}" data-pages="{{ pages }}">
+        {% if page > 1 %}<a href="{{ path(route, query|merge({page: page - 1})) }}" class="{{ item }} hover:bg-muted" rel="prev" aria-label="{{ 'generic.previous'|trans }}"><twig:ux:icon name="lucide:chevron-left" class="size-4" /></a>{% endif %}
+        {% set previous = 0 %}
+        {% for p in shown %}
+            {% if p - previous > 1 %}<span class="text-muted-foreground">…</span>{% endif %}
+            <a href="{{ path(route, query|merge({page: p})) }}" class="{{ item }} {{ p == page ? 'border bg-background shadow-xs' : 'hover:bg-muted' }}" {{ p == page ? 'aria-current="page"' }}>{{ p }}</a>
+            {% set previous = p %}
+        {% endfor %}
+        {% if page < pages %}<a href="{{ path(route, query|merge({page: page + 1})) }}" class="{{ item }} hover:bg-muted" rel="next" aria-label="{{ 'generic.next'|trans }}"><twig:ux:icon name="lucide:chevron-right" class="size-4" /></a>{% endif %}
+    </nav>
+{% endif %}

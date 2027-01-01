@@ -1,0 +1,37 @@
+{# What to do with the selected books, at the bottom of the screen while some are. total, pages, canRelocate #}
+{% set edits = {add_tags: 'tags', remove_tags: 'tags', set_tags: 'tags', set_authors: 'authors', set_serie: 'serie', set_publisher: 'publisher'} %}
+<div class="sticky bottom-4 z-10 flex flex-col gap-3 rounded-xl border bg-popover p-3 text-sm shadow-lg" data-selection-target="bar" data-worklist-actions hidden>
+    <div class="flex flex-wrap items-center gap-2">
+        <span class="font-medium"><span data-worklist-target="count" class="tabular-nums">0</span> {{ 'selection.selected'|trans }}</span>
+        {% if pages > 1 %}
+            <twig:Button variant="link" size="xs" data-action="worklist#selectEverything" data-worklist-target="everything">{{ 'librarian-books.select-all'|trans({count: total}) }}</twig:Button>
+        {% endif %}
+        <twig:Button variant="link" size="xs" class="text-muted-foreground" data-action="selection#clear">{{ 'selection.clear'|trans }}</twig:Button>
+        <div class="flex flex-wrap gap-2 sm:ms-auto">
+            <twig:Button size="sm" data-action="worklist#apply" data-worklist-action-param="verify" data-worklist-target="button"><twig:ux:icon name="lucide:badge-check" />{{ 'librarian-books.action.verify'|trans }}</twig:Button>
+            <twig:Button variant="outline" size="sm" data-action="worklist#apply" data-worklist-action-param="covers" data-worklist-target="button"><twig:ux:icon name="lucide:file-image" />{{ 'librarian-books.action.covers'|trans }}</twig:Button>
+            {% if canRelocate %}
+                <twig:Button variant="outline" size="sm" data-action="worklist#apply" data-worklist-action-param="relocate" data-worklist-target="button"><twig:ux:icon name="lucide:folder-sync" />{{ 'librarian-books.action.relocate'|trans }}</twig:Button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 border-t pt-3">
+        <twig:NativeSelect size="sm" aria-label="{{ 'librarian-books.edit'|trans }}" data-worklist-target="edit" data-action="worklist#editChanged">
+            {% for name, field in edits %}<option value="{{ name }}" data-field="{{ field }}">{{ ('librarian-books.action.' ~ name)|trans }}</option>{% endfor %}
+        </twig:NativeSelect>
+        {% for field in ['tags', 'authors', 'serie', 'publisher'] %}
+            <div class="min-w-56 flex-1" data-worklist-target="field" data-field="{{ field }}" {{ field != 'tags' ? 'hidden' }}>
+                <select {{ field in ['tags', 'authors'] ? 'multiple' }} aria-label="{{ ('book.' ~ field)|trans }}"
+                    {{ stimulus_controller('symfony/ux-autocomplete/autocomplete', {url: path('app_autocomplete_group', {type: field})}) }}>
+                    {% if field not in ['tags', 'authors'] %}<option value=""></option>{% endif %}
+                </select>
+            </div>
+        {% endfor %}
+        <twig:Button variant="secondary" size="sm" data-action="worklist#applyEdit" data-worklist-target="button">{{ 'librarian-books.apply'|trans }}</twig:Button>
+    </div>
+    <div data-worklist-target="progress" hidden class="flex items-center gap-3">
+        <div class="h-2 flex-1 overflow-hidden rounded-full bg-muted"><div data-worklist-target="progressBar" class="h-full w-0 rounded-full bg-primary transition-all"></div></div>
+        <span data-worklist-target="status" class="tabular-nums text-muted-foreground"></span>
+    </div>
+    <ul data-worklist-target="errors" class="max-h-40 overflow-y-auto text-destructive empty:hidden"></ul>
+</div>

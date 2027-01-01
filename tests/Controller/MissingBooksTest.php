@@ -137,9 +137,12 @@ class MissingBooksTest extends WebTestCase
         $this->service(BookListMerger::class)->mergeSeries(['Whatever'], self::SERIE);
 
         $this->login(UserFixture::USER_USERNAME);
-        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/missing-books');
+        $this->client->request(Request::METHOD_GET, '/librarian/missing-books');
+        self::assertSelectorExists('[data-missing-books="series"] [data-missing-serie]');
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/missing-books?tab=standalone');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-missing-books-summary]', '3 books to find: 1 to complete 1 series, 2 standalone.');
+        self::assertSame(['Jane Doe', 'Somebody Else'], $crawler->filter('[data-missing-author]')->extract(['data-missing-author']));
         self::assertCount(2, $crawler->filter('[data-missing-standalone] [data-missing-book]'));
         self::assertSelectorTextContains('[data-missing-standalone] details', 'Hardcover');
         $this->client->request(Request::METHOD_GET, '/series/'.self::SERIE);
@@ -254,7 +257,7 @@ class MissingBooksTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-missing-serie] a[href="/series/'.rawurlencode(self::SERIE).'"]'));
 
         $this->client->submit($crawler->filter('[data-missing-book-remove]')->first()->form());
-        self::assertResponseRedirects('/librarian/missing-books');
+        self::assertResponseRedirects('/librarian/missing-books?tab=series');
         self::assertSame([2.5, 5.0], $this->numbers());
 
         $id = $this->open()[0]->getId();
@@ -267,6 +270,44 @@ class MissingBooksTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-series-missing-book]');
         self::assertSelectorTextContains('[data-series-summary]', '2 of 4 volumes');
+    }
+
+    public function testListOfManyMissingBooks(): void
+    {
+        $this->book('Another Missing', 2.0);
+        $this->em()->flush();
+        $this->add(array_map(static fn (int $number): array => ['serieIndex' => $number, 'title' => 'Title '.$number, 'authors' => ['Jane Doe']], [2, 3, 5, 6, 7, 9]));
+        $this->add([['serieIndex' => 1, 'title' => 'Première']], 'Another Missing');
+        $this->add([['title' => 'B', 'authors' => ['Jane Doe']], ['title' => 'A', 'authors' => ['Doe, Jane']], ['title' => 'C', 'authors' => ['Abel']]], '');
+        $this->login(UserFixture::USER_USERNAME);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/missing-books?sort=most');
+        self::assertSame([self::SERIE, 'Another Missing'], $crawler->filter('[data-missing-serie]')->extract(['data-missing-serie']));
+        self::assertSelectorTextSame('[data-missing-numbers]', '2, 3, 5–7, 9');
+        self::assertSelectorTextSame('[data-missing-owned]', '2 / 8');
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/missing-books');
+        self::assertSame(['Another Missing', self::SERIE], $crawler->filter('[data-missing-serie]')->extract(['data-missing-serie']));
+
+        // Searched without accents, in the books too
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/missing-books?q=premiere');
+        self::assertSame(['Another Missing'], $crawler->filter('[data-missing-serie]')->extract(['data-missing-serie']));
+        $this->client->request(Request::METHOD_GET, '/librarian/missing-books?q=nothing+like+that');
+        self::assertSelectorExists('[data-missing-none]');
+
+        // An author written in two ways is listed once
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/missing-books?tab=standalone');
+        self::assertCount(2, $crawler->filter('[data-missing-author]'));
+        self::assertSame('Abel', $crawler->filter('[data-missing-author]')->first()->attr('data-missing-author'));
+
+        // The selected books are removed, and the list stays as it was
+        $ids = array_map(static fn (MissingBook $missing): int => (int) $missing->getId(), array_slice($this->open(), 0, 4));
+        $crawler = $this->client->request(Request::METHOD_GET, '/librarian/missing-books?sort=most');
+        $form = $crawler->filter('[data-missing-remove-selected]')->form();
+        $this->client->request(Request::METHOD_POST, $form->getUri(), ['_token' => 'wrong', 'ids' => $ids]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request(Request::METHOD_POST, $form->getUri(), ['_token' => $form->getPhpValues()['_token'], 'ids' => $ids]);
+        self::assertResponseRedirects('/librarian/missing-books?tab=series&sort=most');
+        self::assertSame([7.0, 9.0], $this->numbers());
     }
 
     public function testSearchLinks(): void

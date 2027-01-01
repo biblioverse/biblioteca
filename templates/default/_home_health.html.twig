@@ -26,7 +26,7 @@
             <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {% for issue, count in issues %}
                     <li>
-                        <a href="{{ path('app_allbooks', {filters: {attention: [issue]}}) }}" class="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted" data-home-health-issue="{{ issue }}">
+                        <a href="{{ path('app_librarian_books', {view: issue}) }}" class="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted" data-home-health-issue="{{ issue }}">
                             <twig:ux:icon name="{{ icons[issue] }}" class="size-4 shrink-0 text-muted-foreground" />
                             <span class="min-w-0 flex-1 truncate">{{ ('search.flag.' ~ issue|replace({'_': '-'}))|trans }}</span>
                             <span class="font-medium tabular-nums">{{ count|format_number }}</span>

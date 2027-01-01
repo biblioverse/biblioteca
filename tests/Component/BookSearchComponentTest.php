@@ -64,16 +64,15 @@ class BookSearchComponentTest extends KernelTestCase
         self::assertStringContainsString('data-search-state-state-value="{&quot;query&quot;:&quot;homer&quot;', $testComponent->render()->toString());
     }
 
-    public function testBulkEditionIsForAdministrators(): void
+    public function testSearchesAreSavedAsShelvesByEveryone(): void
     {
-        $html = $this->createComponent()->render()->toString();
-        self::assertStringContainsString('InlineEditMultiple', $html);
-        self::assertStringContainsString('data-live-action-param="save"', $html);
-
-        // Readers still save their search as a shelf
-        $html = $this->createComponent(UserFixture::CHILD_USERNAME)->render()->toString();
-        self::assertStringNotContainsString('InlineEditMultiple', $html);
-        self::assertStringContainsString('data-live-action-param="save"', $html);
+        foreach ([UserFixture::USER_USERNAME, UserFixture::CHILD_USERNAME] as $username) {
+            $html = $this->createComponent($username)->render()->toString();
+            self::assertStringContainsString('data-save-shelf', $html);
+            self::assertStringContainsString('data-live-action-param="save"', $html);
+            // The librarians work on their own page
+            self::assertStringNotContainsString('data-live-value-param="not_verified"', $html);
+        }
     }
 
     public function testFacetFilters(): void

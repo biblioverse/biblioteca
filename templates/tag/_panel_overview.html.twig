@@ -33,7 +33,7 @@
             {% for parent in parentsUsed|slice(0, 20) %}
                 <li class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-sm">
                     <a href="{{ path('app_tags', {tag: parent.name}) }}" class="hover:underline">{{ parent.name }}</a>
-                    <a href="{{ path('app_allbooks', {filters: {tags: [parent.name], attention: ['tags_parent']}}) }}" class="text-xs tabular-nums text-amber-700 hover:underline dark:text-amber-400">{{ 'tags.used-directly'|trans({count: parent.books}) }}</a>
+                    <a href="{{ path('app_librarian_books', {view: 'tags_parent', tag: parent.name}) }}" class="text-xs tabular-nums text-amber-700 hover:underline dark:text-amber-400">{{ 'tags.used-directly'|trans({count: parent.books}) }}</a>
                 </li>
             {% endfor %}
         </ul>

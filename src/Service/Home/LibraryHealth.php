@@ -9,8 +9,8 @@ use App\Service\Search\SearchHelper;
 use Psr\Log\LoggerInterface;
 
 /**
- * For the librarians' card of the home page: how many books need work, counted like the "needs attention" search
- * filters the card links to.
+ * For the librarians' card of the home page: how many books need work, by kind of work, as the
+ * views of the page the card links to (LibrarianBookController). Counted in the search index, faster than that page.
  */
 class LibraryHealth
 {
@@ -21,7 +21,7 @@ class LibraryHealth
     }
 
     /**
-     * @return array{books: int, issues: array<string, int>}|null books per "needs attention" value (SearchCriteria::FACETS), null when the index cannot tell
+     * @return array{books: int, issues: array<string, int>}|null books per view of the page (BookWorklist::VIEWS), null when the index cannot tell
      */
     public function summary(): ?array
     {

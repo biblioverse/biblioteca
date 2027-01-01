@@ -36,7 +36,7 @@
         <twig:ux:icon name="lucide:triangle-alert" />
         <twig:Alert:Title>{{ 'tags.parent-used-warning'|trans({count: tag.direct}) }}</twig:Alert:Title>
         <twig:Alert:Description>
-            <a href="{{ path('app_allbooks', {filters: {tags: [tag.name], attention: ['tags_parent']}}) }}" class="underline">{{ 'tags.see-books'|trans }}</a>
+            <a href="{{ path('app_librarian_books', {view: 'tags_parent', tag: tag.name}) }}" class="underline">{{ 'tags.see-books'|trans }}</a>
         </twig:Alert:Description>
     </twig:Alert>
 {% endif %}
