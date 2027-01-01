@@ -31,3 +31,14 @@ Once the configuration file is edited, unmount your kobo device and click on the
 Read your books on the Kobo device and sync it again to update your progress on Biblioteca.
 
 {{% /steps %}}
+
+## Which books are synced
+
+- **EPUB** books.
+- **Comics** (CBZ, CBR, CB7, CBT): Kobo devices only sync EPUB files, so each comic is converted to an EPUB with one image
+  per page when the device downloads it. Your file does not change. Images keep their size and quality, except WebP ones,
+  which the devices do not know: they become JPEG, and the download takes longer to start. Mangas marked as read from right
+  to left in their `ComicInfo.xml` file keep that direction.
+
+PDF and MOBI books are not synced. Comics are often large: check the free space of the device before you add a whole series
+to a synced shelf.
