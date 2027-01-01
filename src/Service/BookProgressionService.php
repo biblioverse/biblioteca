@@ -31,8 +31,11 @@ class BookProgressionService
     {
         // Read from book entity (null > 0 is falsy)
         $readPages = $book->getLastInteraction($user)?->getReadPages();
+        if ($readPages === null) {
+            return null; // Do not read the file (or download it from a remote library) for nothing
+        }
         $nbPages = $this->processPageNumber($book);
-        if ($nbPages === null || $nbPages === 0 || $readPages === null) {
+        if ($nbPages === null || $nbPages === 0) {
             return null;
         }
 

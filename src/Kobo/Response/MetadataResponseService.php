@@ -4,6 +4,7 @@ namespace App\Kobo\Response;
 
 use App\Entity\Book;
 use App\Entity\KoboDevice;
+use App\Kobo\Comic\ComicEpubConverter;
 use App\Kobo\DownloadHelper;
 use App\Kobo\Kepubify\KepubifyConversionFailed;
 use App\Kobo\Kepubify\KepubifyEnabler;
@@ -32,8 +33,8 @@ class MetadataResponseService
         $platform = reset($platforms);
         $platform = $platform === false ? 'Generic' : $platform;
 
-        // If format conversion is enabled, we convert the book to KEPUB and return it
-        if ($this->kepubifyEnabler->isEnabled()) {
+        // If format conversion is enabled, we convert the book to KEPUB and return it. Comics do not need kepubify for that
+        if ($this->kepubifyEnabler->isEnabled() || ComicEpubConverter::supports($book)) {
             try {
                 $downloadInfo = $this->downloadHelper->getDownloadInfo($book, $koboDevice, self::KEPUB_EXTENSION);
 

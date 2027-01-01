@@ -42,7 +42,7 @@ When adding endpoints, place them under the right prefix: Kobo controllers live 
 
 ### Kobo integration
 
-The `src/Kobo/` tree is a fairly self-contained subsystem: `Proxy/` relays requests to the real Kobo cloud (toggled by `KOBO_PROXY_ENABLED` / `KOBO_PROXY_USE_EVERYWHERE` env vars), `Request/`/`Response/`/`Serializer/` model the Kobo API contracts, `SyncToken/` and `UpstreamSyncMerger` handle sync state, `Kepubify/` wraps the external `kepubify` binary (path from `KEPUBIFY_BIN`), and `ImageProcessor/` handles cover transforms. `KoboProxyListener` is registered as a high-priority kernel.request listener — it can short-circuit the normal router for proxied Kobo endpoints.
+The `src/Kobo/` tree is a fairly self-contained subsystem: `Proxy/` relays requests to the real Kobo cloud (toggled by `KOBO_PROXY_ENABLED` / `KOBO_PROXY_USE_EVERYWHERE` env vars), `Request/`/`Response/`/`Serializer/` model the Kobo API contracts, `SyncToken/` and `UpstreamSyncMerger` handle sync state, `Kepubify/` wraps the external `kepubify` binary (path from `KEPUBIFY_BIN`), `Comic/ComicEpubConverter` turns comics (CBZ, CBR, CB7, CBT) into a fixed-layout EPUB on download (announced as KEPUB, never run through kepubify), and `ImageProcessor/` handles cover transforms. `KoboProxyListener` is registered as a high-priority kernel.request listener — it can short-circuit the normal router for proxied Kobo endpoints.
 
 ### MCP server (AI integration)
 

@@ -5,6 +5,8 @@ namespace App\Kobo;
 use App\Entity\Book;
 use App\Entity\KoboDevice;
 use App\Exception\BookFileNotFound;
+use App\Kobo\Comic\ComicConversionFailed;
+use App\Kobo\Comic\ComicEpubConverter;
 use App\Kobo\ImageProcessor\CoverTransformer;
 use App\Kobo\Kepubify\KepubifyConversionFailed;
 use App\Kobo\Kepubify\KepubifyMessage;
@@ -29,6 +31,7 @@ class DownloadHelper
         protected LoggerInterface $logger,
         protected MessageBusInterface $messageBus,
         private readonly EpubMetadataService $epubMetadataService,
+        private readonly ComicEpubConverter $comicEpubConverter,
     ) {
     }
 
@@ -89,12 +92,20 @@ class DownloadHelper
      */
     public function getResponse(Book $book, string $format): Response
     {
-        $bookPath = $this->fileSystemManager->getBookFile($book)->getPathname();
+        $bookFile = $this->fileSystemManager->getBookFile($book);
+        $bookPath = $bookFile->getPathname();
 
         $message = null;
         $deleteAfterSend = false;
 
-        if ($format === MetadataResponseService::KEPUB_FORMAT || strtoupper($format) === MetadataResponseService::KEPUB_EXTENSION) {
+        if (ComicEpubConverter::supports($book) && strtolower($format) !== strtolower($book->getExtension())) {
+            try {
+                $fileToStream = $this->comicEpubConverter->convert($book, $bookFile);
+            } catch (ComicConversionFailed $e) {
+                throw new NotFoundHttpException('Book conversion failed', $e);
+            }
+            $deleteAfterSend = true;
+        } elseif ($format === MetadataResponseService::KEPUB_FORMAT || strtoupper($format) === MetadataResponseService::KEPUB_EXTENSION) {
             try {
                 $embeddedPath = $this->epubMetadataService->embedMetadata($book, $bookPath);
                 $message = $this->runKepubify($embeddedPath);
@@ -164,7 +175,8 @@ class DownloadHelper
 
         $url = $this->getUrlForKoboDevice($book, $koboDevice, $extension);
 
-        if (strtoupper($extension) !== MetadataResponseService::KEPUB_FORMAT) {
+        // A comic is converted when it is downloaded: its images keep their size, and so does the file, more or less
+        if (strtoupper($extension) !== MetadataResponseService::KEPUB_FORMAT || ComicEpubConverter::supports($book)) {
             return new BookDownloadInfo($size, $url);
         }
         // A sync lists many books: do not download them all from a remote library only to know their converted size

@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Enum\ReadingList;
 use App\Enum\ReadStatus;
 use App\EventListener\BookGroupsCache;
+use App\Kobo\Comic\ComicEpubConverter;
 use App\Kobo\SyncToken\SyncTokenInterface;
 use App\Security\BookAccess;
 use App\Service\ShelfManager;
@@ -491,9 +492,9 @@ class BookRepository extends ServiceEntityRepository
             ->leftJoin('book.koboSyncedBooks', 'koboSyncedBooks', 'WITH', 'koboSyncedBooks.koboDevice = :koboDeviceId')
             ->leftJoin('book.shelves', 'shelves')
             ->leftJoin('shelves.koboDevices', 'koboDeviceShelf')
-            ->where('book.extension = :extension')
+            ->where('book.extension IN (:extensions)')
             ->setParameter('koboDeviceId', $koboDevice->getId())
-            ->setParameter('extension', 'epub') // Pdf is not supported by kobo sync
+            ->setParameter('extensions', ['epub', ...ComicEpubConverter::EXTENSIONS]) // Comics are converted, Pdf is not supported by kobo sync
             ->groupBy('book.id');
         // Only the books the device's owner may see
         $this->bookAccess->restrict($qb, 'book', $koboDevice->getUser());

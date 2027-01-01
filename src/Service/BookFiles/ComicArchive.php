@@ -4,10 +4,13 @@ namespace App\Service\BookFiles;
 
 use Archive7z\Archive7z;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\Process\Process;
 
 /**
  * The images of a comic book archive (CBZ/CBR, whatever the extension says): ZIP archives are read by PHP itself, RAR
- * ones through unrar and the others through 7-Zip. Entries are read one by one, without extracting the archive.
+ * ones through unrar and the others through 7-Zip. Entries are read one by one, without extracting the archive, unless
+ * all of them are needed (extractAll()).
  */
 final readonly class ComicArchive
 {
@@ -56,12 +59,32 @@ final readonly class ComicArchive
             default => array_map(static fn ($entry): string => $entry->getPath(), (new Archive7z($this->path))->getEntries()),
         };
 
-        $images = array_values(array_filter($entries, static fn (string $entry): bool => in_array(strtolower(pathinfo($entry, PATHINFO_EXTENSION)), self::IMAGE_EXTENSIONS, true)
-            && !str_contains($entry, '__MACOSX/')));
-        // "page2" before "page10"
-        natcasesort($images);
+        return self::inReadingOrder($entries);
+    }
 
-        return array_values($images);
+    /**
+     * Extracts the whole archive at once: reading the entries of a solid archive one by one decompresses it each time.
+     *
+     * @return list<string> paths of the extracted images, in reading order
+     */
+    public function extractAll(string $directory): array
+    {
+        match ($this->format) {
+            self::ZIP => $this->extractZip($directory),
+            // The pages that can be read are kept when others are damaged. "-p-": do not ask for a password
+            self::RAR => (new Process(['unrar', 'x', '-inul', '-o+', '-y', '-p-', $this->path, rtrim($directory, '/').'/'], timeout: null))->run(),
+            default => (new Archive7z($this->path, timeout: null))->setOutputDirectory($directory)->extract(),
+        };
+
+        $files = [];
+        foreach ((new Finder())->files()->ignoreDotFiles(false)->ignoreVCS(false)->ignoreUnreadableDirs()->in($directory) as $file) {
+            // A link could lead to any file of the server
+            if (!$file->isLink()) {
+                $files[] = $file->getRelativePathname();
+            }
+        }
+
+        return array_map(static fn (string $entry): string => $directory.'/'.$entry, self::inReadingOrder($files));
     }
 
     /**
@@ -90,6 +113,37 @@ final readonly class ComicArchive
         (new Filesystem())->dumpFile($target, $content);
 
         return true;
+    }
+
+    /**
+     * @param array<string> $entries
+     *
+     * @return list<string> the images among these entries
+     */
+    private static function inReadingOrder(array $entries): array
+    {
+        $images = array_filter($entries, static fn (string $entry): bool => in_array(strtolower(pathinfo($entry, PATHINFO_EXTENSION)), self::IMAGE_EXTENSIONS, true)
+            && !str_contains($entry, '__MACOSX/'));
+        // "page2" before "page10"
+        natcasesort($images);
+
+        return array_values($images);
+    }
+
+    private function extractZip(string $directory): void
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($this->path, \ZipArchive::RDONLY) !== true) {
+            return;
+        }
+        // One by one: extracting them together stops at the first damaged one
+        for ($i = 0; $i < $zip->numFiles; ++$i) {
+            $name = $zip->getNameIndex($i);
+            if (is_string($name)) {
+                @$zip->extractTo($directory, $name);
+            }
+        }
+        $zip->close();
     }
 
     /**
