@@ -17,11 +17,13 @@
             <div class="relative w-40 shrink-0 self-center sm:self-auto lg:w-52">
                 <img src="{{ image }}" alt="{{ (book.imageFilename is not null ? 'book.picture-for-book' : 'book.no-picture-for')|trans }} {{ book.displayTitle }}"
                      class="aspect-[2/3] w-full rounded-lg object-cover shadow-xl ring-1 ring-foreground/10">
-                {% if not book.verified and canEdit %}
+                {% if canEdit %}
                     {% set coverDialog = 'cover-' ~ book.id %}
-                    <twig:Button variant="outline" size="sm" class="mt-3 w-full bg-background/70 backdrop-blur" command="show-modal" commandfor="dialog-{{ coverDialog }}" data-change-cover>
-                        <twig:ux:icon name="lucide:image-plus" />{{ 'book.cover.change'|trans }}
-                    </twig:Button>
+                    {% if not book.verified %}
+                        <twig:Button variant="outline" size="sm" class="mt-3 w-full bg-background/70 backdrop-blur" command="show-modal" commandfor="dialog-{{ coverDialog }}" data-change-cover>
+                            <twig:ux:icon name="lucide:image-plus" />{{ 'book.cover.change'|trans }}
+                        </twig:Button>
+                    {% endif %}
                     <twig:Dialog id="{{ coverDialog }}">
                         <twig:Dialog:Content class="sm:max-w-md">
                             <twig:Dialog:Header>
@@ -205,33 +207,6 @@
                 </twig:Card:Content>
             </twig:Card>
 
-            {% if canEdit %}
-                <twig:Card>
-                    <twig:Card:Header><twig:Card:Title>{{ 'menu.librarian'|trans }}</twig:Card:Title></twig:Card:Header>
-                    <twig:Card:Content class="flex flex-col gap-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            {{ component('BookEdit', {book: book}) }}
-                            {{ component('InlineEditVerified', {book: book}) }}
-                        </div>
-                        {{ component('FileMetadataCompare', {book: book}) }}
-
-                        {% if is_granted('ROLE_ADMIN') %}
-                            <details class="group/delete">
-                                <summary class="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive">
-                                    <twig:ux:icon name="lucide:trash-2" class="size-3.5" />{{ "book.delete-book"|trans }}
-                                </summary>
-                                <div class="mt-2 flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-                                    <p class="text-xs text-destructive">{{ "book.this-action-is-irreversible"|trans }}</p>
-                                    {{ form_start(form) }}
-                                        {{ form_widget(form.delete, {attr: {class: 'inline-flex h-8 items-center rounded-lg bg-destructive px-3 text-sm font-medium text-white hover:bg-destructive/90'}}) }}
-                                    {{ form_end(form) }}
-                                </div>
-                            </details>
-                        {% endif %}
-                    </twig:Card:Content>
-                </twig:Card>
-            {% endif %}
-
             {% if book.tags or book.publisher or book.language or book.publishDate or (canEdit and tag_issues(book.tags) is not empty) %}
                 <twig:Card>
                     <twig:Card:Content>
@@ -267,6 +242,36 @@
                         {% endif %}
                         {% if canEdit %}
                             <div class="mt-3" data-book-tag-issues>{{ include('ui/_tag_issues.html.twig', {issues: tag_issues(book.tags)}) }}</div>
+                        {% endif %}
+                    </twig:Card:Content>
+                </twig:Card>
+            {% endif %}
+
+            {% if canEdit %}
+                <twig:Card>
+                    <twig:Card:Header><twig:Card:Title>{{ 'menu.librarian'|trans }}</twig:Card:Title></twig:Card:Header>
+                    <twig:Card:Content class="flex flex-col gap-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            {{ component('BookEdit', {book: book}) }}
+                            {{ component('InlineEditVerified', {book: book}) }}
+                        </div>
+                        <twig:Button variant="outline" size="sm" class="w-fit" command="show-modal" commandfor="dialog-{{ coverDialog }}" data-librarian-change-cover>
+                            <twig:ux:icon name="lucide:image-plus" />{{ 'book.cover.change'|trans }}
+                        </twig:Button>
+                        {{ component('FileMetadataCompare', {book: book}) }}
+
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <details class="group/delete">
+                                <summary class="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive">
+                                    <twig:ux:icon name="lucide:trash-2" class="size-3.5" />{{ "book.delete-book"|trans }}
+                                </summary>
+                                <div class="mt-2 flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                                    <p class="text-xs text-destructive">{{ "book.this-action-is-irreversible"|trans }}</p>
+                                    {{ form_start(form) }}
+                                        {{ form_widget(form.delete, {attr: {class: 'inline-flex h-8 items-center rounded-lg bg-destructive px-3 text-sm font-medium text-white hover:bg-destructive/90'}}) }}
+                                    {{ form_end(form) }}
+                                </div>
+                            </details>
                         {% endif %}
                     </twig:Card:Content>
                 </twig:Card>
