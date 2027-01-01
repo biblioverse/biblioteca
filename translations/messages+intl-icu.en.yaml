@@ -337,11 +337,11 @@ menu.editshelves: Manage shelves
 menu.home: Home
 menu.instanceconfig: Instance configuration
 menu.kobodevices: Kobo devices
+menu.librarian-books: 'Books to check'
 menu.librarian: Librarian
 menu.logout: Log out
 menu.missing-books: 'Missing books'
 menu.myreading: My reading
-menu.notverified: To verify
 menu.profile: Profile
 menu.publishers: Publishers
 menu.readinglist: Reading list
@@ -355,22 +355,28 @@ menu.tags: Tags
 menu.timeline: Your timeline
 menu.useradmin: Users
 missing-books.empty: 'No missing book recorded. Ask an AI client to find the volumes your series lack (prompt find_missing_books), or to record any book you look for: they are listed here.'
+missing-books.find: 'Series, title, author, ISBN…'
 missing-books.gaps-link: 'Series with missing numbers'
+missing-books.none.series: 'No series to complete.'
+missing-books.none.standalone: 'No standalone book to find.'
+missing-books.owned: '{owned} of {total} volumes in the library'
 missing-books.remove: 'Remove from the list'
 missing-books.remove-confirm: 'Remove “{title}” from the books to find?'
+missing-books.remove-selected-confirm: 'Remove the selected books from the books to find?'
+missing-books.removed-selected: '{count, plural, =0 {No book removed.} one {# book removed from the books to find.} other {# books removed from the books to find.}}'
 missing-books.removed: '“{title}” is no longer in the books to find.'
+missing-books.sort.author: 'Author'
+missing-books.sort.closest: 'Almost complete'
+missing-books.sort.most: 'Most missing'
+missing-books.sort.name: 'Name'
+missing-books.sort.recent: 'Last recorded'
+missing-books.sort.title: 'Title'
 missing-books.summary: "{count, plural, =0 {No book to find} one {# book to find} other {# books to find}}{standalone, plural, =0 {{series, plural, =0 {} other { to complete # series}}} other {{series, plural, =0 {: } other {: {volumes} to complete # series, }}# standalone}}. A book leaves this list once it is in the library: same series and number, or same title and author for a standalone book."
-missing-books.standalone: 'Standalone books'
+missing-books.tab.series: 'Series to complete'
+missing-books.tab.standalone: 'Standalone books'
 missing-books.title: 'Missing books'
+missing-books.to-find-count: '{count, number} to find'
 missing-books.to-find: 'To find'
-notverified.all-books-have-been-verified: All books have been verified!
-notverified.all-books: Check your books' metadata
-notverified.batch-edit-all-books-in-the-list: Batch edit all books in the list
-notverified.books: Books to be verified
-notverified.extract-all-covers: Extract all covers
-notverified.mark-all-as-validated: Mark all as verified
-notverified.only-the-first-100-books-are-displayed: Only the first 100 books are displayed
-notverified.relocate-all-books: Relocate all books
 opds.access-settings: OPDS access settings
 opds.catalog: OPDS catalog
 profile.customize: Customize
@@ -462,7 +468,6 @@ search.records: records
 search.save-to-shelf: Save to a dynamic shelf
 search.search-for: What do you want to read?
 search.sort-results: Sort results
-search.bulk-actions: "Bulk actions on this page"
 search.clear-filters: "Clear all filters"
 search.facet.extension: "Format"
 search.filters: "Filters"
@@ -708,6 +713,39 @@ kobo.config.manual-help: "In the [OneStoreServices] section, set api_endpoint (a
 kobo.config.manual-token: "Replace TOKEN with the access key of your device."
 kobo.config.invalid-token: "The form expired, please try again."
 kobo.config.not-a-kobo-config: "This is not a Kobo configuration file: upload .kobo/Kobo/Kobo eReader.conf from your Kobo."
+librarian-books.action.add_tags: 'Add tags'
+librarian-books.action.covers: 'Extract covers'
+librarian-books.action.relocate: 'Relocate'
+librarian-books.action.remove_tags: 'Remove tags'
+librarian-books.action.set_authors: 'Replace the authors'
+librarian-books.action.set_publisher: 'Set the publisher'
+librarian-books.action.set_serie: 'Set the series'
+librarian-books.action.set_tags: 'Replace the tags'
+librarian-books.action.verify: 'Mark as verified'
+librarian-books.all: 'Every book'
+librarian-books.apply: 'Apply'
+librarian-books.confirm: '%action% — books: %count%. Continue?'
+librarian-books.count: '{count, plural, one {# book} other {# books}}'
+librarian-books.done: '{count, plural, =0 {No book to change.} one {# book done.} other {# books done.}}'
+librarian-books.edit: 'Change'
+librarian-books.every-library: 'Every library'
+librarian-books.find: 'Title, author, series, tag, path…'
+librarian-books.no-cover: 'No cover'
+librarian-books.no-value: 'Choose a value first.'
+librarian-books.not-relocatable: 'The files of this book cannot be moved.'
+librarian-books.nothing: 'Nothing to do here!'
+librarian-books.only: 'Only show these books'
+librarian-books.select-all: 'Select the {count, number} books of the list'
+librarian-books.sort.added: 'Last added'
+librarian-books.sort.author: 'Author'
+librarian-books.sort.path: 'Folder'
+librarian-books.sort.serie: 'Series'
+librarian-books.sort.title: 'Title'
+librarian-books.title: 'Books to check'
+librarian-books.verify: 'Verify'
+librarian-books.without.author: 'No author'
+librarian-books.without.folder: 'No folder'
+librarian-books.without.serie: 'No series'
 library.book-added: "“{title}” added to “{library}”"
 library.book-moved: "Book moved to “{library}”"
 library.books: "{count, plural, =0 {No books} one {# book} other {# books}}"
@@ -767,5 +805,11 @@ library.weak-secret: "APP_SECRET is still the example value published with Bibli
 menu.libraries: "Libraries"
 relocation.unreachable: "The library “{library}” cannot be read, its books are not listed."
 search.facet.library: "Library"
+search.save-shelf: 'Save'
+search.shelf-name: 'Name of the shelf'
+selection.clear: 'Clear the selection'
+selection.group: 'Select “{name}”'
+selection.page: 'Select the page'
+selection.selected: 'selected'
 user.form.allowedlibraries: "Allowed libraries"
 user.form.allowedlibraries-help: "None: every library. Otherwise the user only sees the books of these libraries, everywhere (search, Kobo, OPDS, AI tools)."

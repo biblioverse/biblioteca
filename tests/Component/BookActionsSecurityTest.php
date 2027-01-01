@@ -16,7 +16,6 @@ use App\Twig\Components\BookEdit;
 use App\Twig\Components\FieldGuesser;
 use App\Twig\Components\InlineEditGroup;
 use App\Twig\Components\InlineEditInteraction;
-use App\Twig\Components\InlineEditMultiple;
 use App\Twig\Components\InlineEditVerified;
 use App\Twig\Components\UploadBookPicture;
 use Doctrine\ORM\EntityManagerInterface;
@@ -122,7 +121,6 @@ class BookActionsSecurityTest extends KernelTestCase
         $child = $this->user(UserFixture::CHILD_USERNAME);
         $book = $this->firstBook();
         $before = [$book->getTitle(), $book->getAuthors(), $book->getSerie(), $book->getSerieIndex(), $book->getTags()];
-        $multiple = ['books' => [$book], 'field' => 'authors', 'fieldValue' => ['Changed']];
         // The form of the component needs a session for its CSRF token
         $request = new Request();
         $request->setSession(new Session(new MockArraySessionStorage()));
@@ -131,7 +129,6 @@ class BookActionsSecurityTest extends KernelTestCase
 
         $calls = [
             fn () => $this->live(BookEdit::class, $child, $book)->call('save'),
-            fn () => $this->mount(InlineEditMultiple::class, $child, $multiple)->call('save'),
             fn () => $this->mount(InlineEditGroup::class, $child, $group)->call('save'),
             fn () => $this->mount(InlineEditGroup::class, $child, $group)->call('remove'),
             fn () => $this->live(FieldGuesser::class, $child, $book)->call('accept'),
@@ -144,22 +141,6 @@ class BookActionsSecurityTest extends KernelTestCase
 
         $book = $this->reloadBook($book);
         self::assertSame($before, [$book->getTitle(), $book->getAuthors(), $book->getSerie(), $book->getSerieIndex(), $book->getTags()]);
-    }
-
-    public function testAdministratorsEditManyBooks(): void
-    {
-        $admin = $this->user(UserFixture::USER_USERNAME);
-        $book = $this->firstBook();
-        $serie = $book->getSerie();
-
-        $component = $this->mount(InlineEditMultiple::class, $admin, ['books' => [$book], 'field' => 'serie', 'fieldValue' => ['Changed serie']])->call('save');
-        self::assertSame(Response::HTTP_OK, $component->response()->getStatusCode());
-        $book = $this->reloadBook($book);
-        self::assertSame('Changed serie', $book->getSerie());
-
-        // Back to the fixture state
-        $book->setSerie($serie);
-        $this->em()->flush();
     }
 
     /**

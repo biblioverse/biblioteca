@@ -67,7 +67,7 @@ class SearchHelper
     }
 
     /**
-     * Fields faceted for the "status", "needs attention" and library filters.
+     * Fields faceted for the "status" and library filters, and the counts of the books needing work (LibraryHealth).
      */
     private const array FLAG_FACET_FIELDS = ['read', 'favorite', 'verified', 'tags_empty', 'summary_empty', 'tag_marks', 'library_id'];
 
@@ -327,7 +327,8 @@ class SearchHelper
 
     /**
      * Facet counts in display order, flagged with the values currently selected.
-     * "label" is a translation key when "translate" is true.
+     * "label" is a translation key when "translate" is true. What needs work is not offered: the librarians have their own
+     * page for it (LibrarianBookController); the "attention" filter of a shelf or an old link still applies.
      *
      * @return list<array{field: string, label: string, counts: list<array{value: string, label: string, translate: bool, count: int, active: bool, indent?: int}>}>
      */
@@ -372,15 +373,6 @@ class SearchHelper
                 'favorite' => $byField['favorite'][(string) $userId] ?? 0,
             ]);
         }
-        $this->addGroup($groups, $criteria, 'attention', [
-            'not_verified' => $byField['verified']['false'] ?? 0,
-            'missing_tags' => $byField['tags_empty']['true'] ?? 0,
-            'tags_parent' => $byField['tag_marks']['parent'] ?? 0,
-            'tags_missing' => $byField['tag_marks']['missing'] ?? 0,
-            'tags_several' => $byField['tag_marks']['several'] ?? 0,
-            'tags_unsorted' => $byField['tag_marks']['unsorted'] ?? 0,
-            'missing_summary' => $byField['summary_empty']['true'] ?? 0,
-        ]);
 
         return $groups;
     }

@@ -252,23 +252,6 @@ class BookRepository extends ServiceEntityRepository
         return $result;
     }
 
-    /**
-     * @param list<string> $names
-     *
-     * @return list<string> lower case names of those with at least one book
-     */
-    public function findExistingSeries(array $names): array
-    {
-        /** @var list<string> $series */
-        $series = $this->createQueryBuilder('book')
-            ->select('DISTINCT book.serie')
-            ->where('book.serie IN (:names)')->setParameter('names', $names)
-            ->getQuery()
-            ->getSingleColumnResult();
-
-        return array_map(mb_strtolower(...), $series);
-    }
-
     public function getFirstUnreadBook(string $serie): Book
     {
         $books = $this->findBySerie($serie);

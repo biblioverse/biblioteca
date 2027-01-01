@@ -76,7 +76,7 @@ final class MenuBuilder
                 ->setExtra('header', true)
                 ->setExtra('icon', 'pencil-square');
             $librarian->addChild('menu.addbooks', ['route' => 'app_book_consume', ...$this->defaultAttr])->setExtra('icon', 'cloud-arrow-up-fill');
-            $librarian->addChild('menu.notverified', ['route' => 'app_notverified', ...$this->defaultAttr])->setExtra('icon', 'patch-question-fill');
+            $librarian->addChild('menu.librarian-books', ['route' => 'app_librarian_books', ...$this->defaultAttr])->setExtra('icon', 'patch-question-fill');
             $librarian->addChild('menu.author-cleanup', ['route' => 'app_author_cleanup', ...$this->defaultAttr])->setExtra('icon', 'person-gear');
             $series = $librarian->addChild('menu.series-cleanup', ['route' => 'app_series_cleanup', ...$this->defaultAttr])->setExtra('icon', 'collection-gear');
             $series->addChild('series-editor', ['route' => 'app_series_editor'])->setDisplay(false);

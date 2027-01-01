@@ -1,12 +1,13 @@
-{# The books to find. standalone: list of MissingBook without series, series: name => list of MissingBook, known: lower case
-   names of the series with books, links: id => searches in Prowlarr and Jackett (IndexerLinks::forBook()) #}
+{# The books to find (MissingBookList::find()): a tab for the series to complete, each folded on one line, and one for the
+   standalone books by author. links: searches in Prowlarr and Jackett (IndexerLinks::forBook()); query: kept by the links #}
 {% extends 'ui/base.html.twig' %}
 
 {% block title %}{{ 'missing-books.title'|trans }}{% endblock %}
 
 {% block body %}
+    {% set count = counts.volumes + counts.standalone %}
     <p class="max-w-3xl text-sm text-muted-foreground" data-missing-books-summary>
-        {{ 'missing-books.summary'|trans({count: count, series: series|length, volumes: count - standalone|length, standalone: standalone|length}) }}
+        {{ 'missing-books.summary'|trans({count: count, series: counts.series, volumes: counts.volumes, standalone: counts.standalone}) }}
         <a href="{{ path('app_series_cleanup') }}#issues" class="underline hover:text-foreground">{{ 'missing-books.gaps-link'|trans }}</a>
         {% if count > 0 and not hasIndexers %}
             · <a href="{{ path('app_instance_configuration_index') }}#indexers" class="underline hover:text-foreground" data-missing-books-setup>{{ 'indexers.setup'|trans }}</a>
@@ -23,37 +24,95 @@
                 </twig:Empty:Description>
             </twig:Empty:Header>
         </twig:Empty>
-    {% endif %}
+    {% else %}
+        {% set pill = 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium' %}
+        {% set pillOn = 'bg-background text-foreground shadow-sm' %}
+        {% set pillOff = 'text-muted-foreground hover:text-foreground' %}
+        <div class="flex flex-col gap-4" data-controller="selection" data-missing-books="{{ tab }}">
+            <div class="flex flex-wrap items-center gap-3">
+                <nav class="inline-flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1 text-sm" aria-label="{{ 'missing-books.title'|trans }}">
+                    {% for name in ['series', 'standalone'] %}
+                        <a href="{{ path('app_missing_books', {tab: name, q: search ?: null}) }}" class="{{ pill }} {{ name == tab ? pillOn : pillOff }}" {{ name == tab ? 'aria-current="page"' }} data-missing-tab="{{ name }}">
+                            {{ ('missing-books.tab.' ~ name)|trans }}<span class="text-xs tabular-nums opacity-60">{{ counts[name]|format_number }}</span>
+                        </a>
+                    {% endfor %}
+                </nav>
+                <form method="get" action="{{ path('app_missing_books') }}" class="w-full sm:w-60" data-missing-search>
+                    {% for name, value in query|filter((value, name) => name != 'q') %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                    <twig:Input type="search" name="q" value="{{ search }}" placeholder="{{ 'missing-books.find'|trans }}" aria-label="{{ 'missing-books.find'|trans }}" />
+                </form>
+                <nav class="inline-flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1 text-sm lg:ms-auto" aria-label="{{ 'groups.sort'|trans }}" data-missing-sorts>
+                    {% for name in constant('App\\Metadata\\MissingBookList::SORTS')[tab] %}
+                        <a href="{{ path('app_missing_books', query|merge({sort: name})) }}" class="{{ pill }} {{ name == sort ? pillOn : pillOff }}" {{ name == sort ? 'aria-current="true"' }}>{{ ('missing-books.sort.' ~ name)|trans }}</a>
+                    {% endfor %}
+                </nav>
+            </div>
 
-    {% if count > 0 %}
-        {# One line per book, the name of the series beside its first volume #}
-        <twig:Card class="gap-0 divide-y py-0" data-missing-books>
-            {% if standalone is not empty %}
-                <section class="px-4 py-1.5 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:gap-x-4" data-missing-standalone>
-                    <h2 class="py-0.5 text-sm leading-5 font-medium">{{ 'missing-books.standalone'|trans }}</h2>
-                    <ul>
-                        {% for missing in standalone %}
-                            {{ include('serie/_missing_line.html.twig', {missing: missing, searches: links[missing.id]}) }}
-                        {% endfor %}
-                    </ul>
-                </section>
+            {% if found == 0 %}
+                <twig:Empty class="flex-none border border-dashed" data-missing-none>
+                    <twig:Empty:Header><twig:Empty:Description>{{ (search != '' ? 'search.no-results' : 'missing-books.none.' ~ tab)|trans }}</twig:Empty:Description></twig:Empty:Header>
+                </twig:Empty>
+            {% elseif tab == 'series' %}
+                {# Unfolded when there is little to read: a few series, or those of a search #}
+                {% set unfolded = series|length <= 5 %}
+                <div class="divide-y overflow-hidden rounded-xl border bg-card">
+                    {% for serie in series %}
+                        <details class="group/serie" data-selection-group data-missing-serie="{{ serie.name }}" {{ unfolded ? 'open' }}>
+                            <summary class="flex cursor-pointer list-none items-center gap-3 px-3 py-2 text-sm hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
+                                <input type="checkbox" class="size-4 shrink-0 accent-primary" data-selection-target="group" data-action="selection#toggleGroup" aria-label="{{ 'selection.group'|trans({name: serie.name}) }}">
+                                <twig:ux:icon name="lucide:chevron-right" class="size-4 shrink-0 text-muted-foreground transition-transform group-open/serie:rotate-90" />
+                                <span class="grid min-w-0 flex-1 gap-x-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                                    <span class="truncate">
+                                        {% if serie.known %}
+                                            <a href="{{ path('app_serie_detail', {name: serie.name}) }}" class="font-medium hover:underline">{{ serie.name }}</a>
+                                        {% else %}
+                                            <span class="font-medium">{{ serie.name }}</span>
+                                        {% endif %}
+                                        {% if serie.authors is not empty %}<span class="ms-1.5 text-xs text-muted-foreground">{{ serie.authors|join(', ') }}</span>{% endif %}
+                                    </span>
+                                    <span class="truncate text-muted-foreground tabular-nums" title="{{ serie.numbers }}" data-missing-numbers>{{ serie.numbers }}</span>
+                                </span>
+                                {% set total = serie.owned + serie.books|length %}
+                                <span class="hidden w-40 shrink-0 items-center gap-2 text-xs text-muted-foreground sm:flex" title="{{ 'missing-books.owned'|trans({owned: serie.owned, total: total}) }}">
+                                    <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span class="block h-full rounded-full bg-primary" style="width: {{ (serie.owned / total * 100)|round }}%"></span></span>
+                                    <span class="tabular-nums" data-missing-owned>{{ serie.owned }} / {{ total }}</span>
+                                </span>
+                                <twig:Badge variant="secondary" class="w-22 tabular-nums">{{ 'missing-books.to-find-count'|trans({count: serie.books|length}) }}</twig:Badge>
+                            </summary>
+                            <ul class="border-t bg-muted/20 px-3 py-1.5">
+                                {% for missing in serie.books %}{{ include('serie/_missing_line.html.twig', {searches: links[missing.id]}) }}{% endfor %}
+                            </ul>
+                        </details>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="divide-y overflow-hidden rounded-xl border bg-card" data-missing-standalone>
+                    {% for section in sections %}
+                        <section class="px-3 py-1.5 {{ sort == 'author' ? 'md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-4' }}" data-selection-group>
+                            {% if sort == 'author' %}
+                                <h2 class="flex items-start gap-3 py-0.5 text-sm leading-5 font-medium" data-missing-author="{{ section.author }}">
+                                    <input type="checkbox" class="mt-0.5 size-4 shrink-0 accent-primary" data-selection-target="group" data-action="selection#toggleGroup" aria-label="{{ 'selection.group'|trans({name: section.author ?: '—'}) }}">
+                                    <span class="min-w-0 truncate" title="{{ section.author }}">{{ section.author ?: 'librarian-books.without.author'|trans }}</span>
+                                </h2>
+                            {% endif %}
+                            <ul>
+                                {% for missing in section.books %}{{ include('serie/_missing_line.html.twig', {searches: links[missing.id], withAuthors: sort != 'author' or missing.authors|length > 1}) }}{% endfor %}
+                            </ul>
+                        </section>
+                    {% endfor %}
+                </div>
             {% endif %}
-            {% for name, books in series %}
-                <section class="px-4 py-1.5 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:gap-x-4" data-missing-serie="{{ name }}">
-                    <h2 class="truncate py-0.5 text-sm leading-5 font-medium" title="{{ name }}">
-                        {% if name|lower in known %}
-                            <a href="{{ path('app_serie_detail', {name: name}) }}" class="hover:underline">{{ name }}</a>
-                        {% else %}
-                            {{ name }}
-                        {% endif %}
-                    </h2>
-                    <ul>
-                        {% for missing in books %}
-                            {{ include('serie/_missing_line.html.twig', {missing: missing, searches: links[missing.id]}) }}
-                        {% endfor %}
-                    </ul>
-                </section>
-            {% endfor %}
-        </twig:Card>
+
+            {{ include('librarian/_pages.html.twig', {route: 'app_missing_books'}) }}
+
+            <form id="missing-selected" method="post" action="{{ path('app_missing_books_remove_selected', query|merge({page: page})) }}" hidden data-selection-target="bar"
+                  data-controller="confirm" data-confirm-message-value="{{ 'missing-books.remove-selected-confirm'|trans }}" data-action="submit->confirm#ask"
+                  class="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-xl border bg-popover p-3 text-sm shadow-lg">
+                <input type="hidden" name="_token" value="{{ csrf_token('missing_books') }}">
+                <span class="font-medium"><span class="tabular-nums" data-selection-target="count">0</span> {{ 'selection.selected'|trans }}</span>
+                <twig:Button variant="link" size="xs" class="text-muted-foreground" data-action="selection#clear">{{ 'selection.clear'|trans }}</twig:Button>
+                <twig:Button type="submit" variant="destructive" size="sm" class="ms-auto" data-missing-remove-selected><twig:ux:icon name="lucide:trash-2" />{{ 'missing-books.remove'|trans }}</twig:Button>
+            </form>
+        </div>
     {% endif %}
 {% endblock %}

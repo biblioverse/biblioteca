@@ -110,6 +110,18 @@
             {% endfor %}
         </div>
 
+        {% if books|length > 0 %}
+            <details class="group/shelf relative" data-save-shelf>
+                <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg border bg-background px-2.5 text-sm font-medium hover:bg-muted group-open/shelf:bg-muted [&::-webkit-details-marker]:hidden">
+                    <twig:ux:icon name="lucide:library-big" class="size-4" />{{ "search.save-to-shelf"|trans }}
+                </summary>
+                <div class="absolute end-0 z-20 mt-1 flex w-72 max-w-[80vw] gap-2 rounded-lg border bg-popover p-2 shadow-md">
+                    <twig:Input data-model="shelfname" placeholder="{{ 'search.shelf-name'|trans }}" aria-label="{{ 'search.shelf-name'|trans }}" />
+                    <twig:Button data-action="live#action" data-live-action-param="save" :disabled="shelfname == ''">{{ "search.save-shelf"|trans }}</twig:Button>
+                </div>
+            </details>
+        {% endif %}
+
         {# Filters toggle on small screens (state kept across re-renders) #}
         <input type="checkbox" id="search-facets-toggle" class="sr-only" data-live-ignore>
         <label for="search-facets-toggle" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border bg-background px-2.5 text-sm font-medium hover:bg-muted lg:hidden">
@@ -187,29 +199,4 @@
             {% endif %}
         </div>
     </div>
-
-    {% if books|length > 0 %}
-        <details class="group/bulk rounded-xl border bg-card">
-            <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium">
-                <twig:ux:icon name="lucide:chevron-right" class="size-4 transition-transform group-open/bulk:rotate-90" />
-                {{ "search.bulk-actions"|trans }}
-                <span class="text-xs font-normal text-muted-foreground">({{ books|length }})</span>
-            </summary>
-            <div class="flex flex-col gap-4 border-t p-4">
-                <div class="flex max-w-md gap-2">
-                    <twig:Input data-model="shelfname" placeholder="Shelf" aria-label="{{ "search.save-to-shelf"|trans }}" />
-                    <twig:Button variant="outline" data-action="live#action" data-live-action-param="save" :disabled="shelfname == ''">
-                        <twig:ux:icon name="lucide:library-big" />{{ "search.save-to-shelf"|trans }}
-                    </twig:Button>
-                </div>
-                {% if is_granted('ROLE_ADMIN') %}
-                    <div class="flex flex-wrap gap-2">
-                        {{ component('InlineEditMultiple', {books: books, field:'authors', fieldValue:[]}) }}
-                        {{ component('InlineEditMultiple', {books: books, field:'serie', fieldValue:[]}) }}
-                        {{ component('InlineEditMultiple', {books: books, field:'tags', fieldValue:[]}) }}
-                    </div>
-                {% endif %}
-            </div>
-        </details>
-    {% endif %}
 </div>

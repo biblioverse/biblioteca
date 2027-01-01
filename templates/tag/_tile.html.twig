@@ -15,7 +15,7 @@
             {% endif %}
         </div>
         {% if librarian|default(false) and tile.subtagsOnly and tile.direct > 0 %}
-            <a href="{{ path('app_allbooks', {filters: {tags: [tile.name], attention: ['tags_parent']}}) }}" class="inline-flex items-center gap-1 text-xs text-amber-700 hover:underline dark:text-amber-400" data-tag-used-directly>
+            <a href="{{ path('app_librarian_books', {view: 'tags_parent', tag: tile.name}) }}" class="inline-flex items-center gap-1 text-xs text-amber-700 hover:underline dark:text-amber-400" data-tag-used-directly>
                 <twig:ux:icon name="lucide:triangle-alert" class="size-3.5" />{{ 'tags.used-directly'|trans({count: tile.direct}) }}
             </a>
         {% endif %}

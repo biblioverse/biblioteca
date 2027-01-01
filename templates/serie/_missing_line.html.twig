@@ -1,10 +1,12 @@
-{# A book to find on one line of the list, its ISBN and note unfolded on demand: missing (MissingBook), searches (service => links) #}
+{# A book to find on one line of the list, its ISBN and note unfolded on demand: missing (MissingBook), searches (service => links),
+   withAuthors (default true), query and page (the list to come back to) #}
 {% set line %}
     <span class="font-medium">{{ missing.title }}</span>
-    {% set details = [missing.authors|join(', '), missing.publisher, missing.year]|filter(detail => detail is not empty) %}
+    {% set details = [withAuthors is not defined or withAuthors ? missing.authors|join(', ') : '', missing.publisher, missing.year]|filter(detail => detail is not empty) %}
     {% if details is not empty %}<span class="ms-1.5 text-xs text-muted-foreground">{{ details|join(' · ') }}</span>{% endif %}
 {% endset %}
 <li class="flex items-start gap-2 text-sm leading-5" data-missing-book="{{ missing.id }}">
+    <input type="checkbox" name="ids[]" value="{{ missing.id }}" form="missing-selected" class="mt-1 size-4 shrink-0 accent-primary" data-selection-target="item" data-action="click->selection#toggle" aria-label="{{ missing.title }}">
     {% if missing.serieIndex is not null %}
         <span class="w-8 shrink-0 py-0.5 text-end tabular-nums text-muted-foreground">{{ missing.serieIndex }}</span>
     {% endif %}
@@ -33,7 +35,7 @@
             </span>
         {% endfor %}
     </div>
-    <form method="post" action="{{ path('app_missing_books_remove', {id: missing.id}) }}" data-controller="confirm" data-confirm-message-value="{{ 'missing-books.remove-confirm'|trans({title: missing.title}) }}" data-action="submit->confirm#ask">
+    <form method="post" action="{{ path('app_missing_books_remove', query|merge({id: missing.id, page: page})) }}" data-controller="confirm" data-confirm-message-value="{{ 'missing-books.remove-confirm'|trans({title: missing.title}) }}" data-action="submit->confirm#ask">
         <input type="hidden" name="_token" value="{{ csrf_token('missing_books') }}">
         <twig:Button type="submit" variant="ghost" size="icon-xs" class="text-muted-foreground" title="{{ 'missing-books.remove'|trans }}" aria-label="{{ 'missing-books.remove'|trans }}" data-missing-book-remove>
             <twig:ux:icon name="lucide:trash-2" />

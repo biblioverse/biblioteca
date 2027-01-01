@@ -321,11 +321,11 @@ menu.editshelves: 'Gérer les étagères'
 menu.home: Accueil
 menu.instanceconfig: "Configuration de l'application"
 menu.kobodevices: 'Appareils Kobo'
+menu.librarian-books: 'Livres à vérifier'
 menu.librarian: Bibliothécaire
 menu.logout: Déconnexion
 menu.missing-books: 'Livres manquants'
 menu.myreading: Mes lectures
-menu.notverified: 'À vérifier'
 menu.profile: Profil
 menu.publishers: Editeurs
 menu.readinglist: 'Liste de lecture'
@@ -339,22 +339,28 @@ menu.tags: Tags
 menu.timeline: 'Historique de lectures'
 menu.useradmin: Utilisateurs
 missing-books.empty: 'Aucun livre manquant enregistré. Demandez à un client IA de trouver les tomes qui manquent à vos séries (prompt find_missing_books), ou d’enregistrer n’importe quel livre que vous cherchez : ils sont listés ici.'
+missing-books.find: 'Série, titre, auteur, ISBN…'
 missing-books.gaps-link: 'Séries avec des numéros manquants'
+missing-books.none.series: 'Aucune série à compléter.'
+missing-books.none.standalone: 'Aucun livre isolé à trouver.'
+missing-books.owned: '{owned} tomes sur {total} dans la bibliothèque'
 missing-books.remove: 'Retirer de la liste'
 missing-books.remove-confirm: 'Retirer « {title} » des livres à trouver ?'
+missing-books.remove-selected-confirm: 'Retirer les livres sélectionnés des livres à trouver ?'
+missing-books.removed-selected: '{count, plural, =0 {Aucun livre retiré.} one {# livre retiré des livres à trouver.} other {# livres retirés des livres à trouver.}}'
 missing-books.removed: '« {title} » n’est plus dans les livres à trouver.'
+missing-books.sort.author: 'Auteur'
+missing-books.sort.closest: 'Presque complètes'
+missing-books.sort.most: 'Plus de manquants'
+missing-books.sort.name: 'Nom'
+missing-books.sort.recent: 'Derniers enregistrés'
+missing-books.sort.title: 'Titre'
 missing-books.summary: "{count, plural, =0 {Aucun livre à trouver} one {# livre à trouver} other {# livres à trouver}}{standalone, plural, =0 {{series, plural, =0 {} one { pour compléter # série} other { pour compléter # séries}}} other {{series, plural, =0 { : } one { : {volumes} pour compléter # série, } other { : {volumes} pour compléter # séries, }}{standalone, plural, one {# isolé} other {# isolés}}}}. Un livre quitte cette liste dès qu’il est dans la bibliothèque : même série et même numéro, ou même titre et même auteur pour un livre isolé."
-missing-books.standalone: 'Livres isolés'
+missing-books.tab.series: 'Séries à compléter'
+missing-books.tab.standalone: 'Livres isolés'
 missing-books.title: 'Livres manquants'
+missing-books.to-find-count: '{count, number} à trouver'
 missing-books.to-find: 'À trouver'
-notverified.all-books-have-been-verified: 'Tous les livres ont été vérifiés!'
-notverified.all-books: 'Vérifiez les données des livres'
-notverified.batch-edit-all-books-in-the-list: 'Editer tous les livres de la liste'
-notverified.books: 'Livres à vérifier'
-notverified.extract-all-covers: 'Extraire toutes les couvertures'
-notverified.mark-all-as-validated: 'Tout marquer comme vérifié'
-notverified.only-the-first-100-books-are-displayed: 'Seuls les 100 premiers livres sont listés'
-notverified.relocate-all-books: 'Repositionner tous les livres'
 opds.access-settings: 'Accès OPDS'
 opds.catalog: 'Catalogue OPDS'
 profile.customize: 'Personnaliser'
@@ -446,7 +452,6 @@ search.records: enregistrements
 search.save-to-shelf: 'Enregistrer dans une étagère dynamique'
 search.search-for: 'Que voulez-vous lire?'
 search.sort-results: 'Ordonner les résultats'
-search.bulk-actions: "Actions groupées sur cette page"
 search.clear-filters: "Effacer tous les filtres"
 search.facet.extension: "Format"
 search.filters: "Filtres"
@@ -692,6 +697,39 @@ kobo.config.manual-help: "Dans la section [OneStoreServices], définissez api_en
 kobo.config.manual-token: "Remplacez TOKEN par la clé d'accès de votre appareil."
 kobo.config.invalid-token: "Le formulaire a expiré, veuillez réessayer."
 kobo.config.not-a-kobo-config: "Ce n'est pas un fichier de configuration Kobo : envoyez .kobo/Kobo/Kobo eReader.conf depuis votre Kobo."
+librarian-books.action.add_tags: 'Ajouter des tags'
+librarian-books.action.covers: 'Extraire les couvertures'
+librarian-books.action.relocate: 'Repositionner'
+librarian-books.action.remove_tags: 'Retirer des tags'
+librarian-books.action.set_authors: 'Remplacer les auteurs'
+librarian-books.action.set_publisher: 'Définir l’éditeur'
+librarian-books.action.set_serie: 'Définir la série'
+librarian-books.action.set_tags: 'Remplacer les tags'
+librarian-books.action.verify: 'Marquer comme vérifié'
+librarian-books.all: 'Tous les livres'
+librarian-books.apply: 'Appliquer'
+librarian-books.confirm: '%action% — livres : %count%. Continuer ?'
+librarian-books.count: '{count, plural, =0 {0 livre} one {# livre} other {# livres}}'
+librarian-books.done: '{count, plural, =0 {Aucun livre à modifier.} one {# livre traité.} other {# livres traités.}}'
+librarian-books.edit: 'Modifier'
+librarian-books.every-library: 'Toutes les bibliothèques'
+librarian-books.find: 'Titre, auteur, série, tag, chemin…'
+librarian-books.no-cover: 'Pas de couverture'
+librarian-books.no-value: 'Choisissez d’abord une valeur.'
+librarian-books.not-relocatable: 'Les fichiers de ce livre ne peuvent pas être déplacés.'
+librarian-books.nothing: 'Rien à faire ici !'
+librarian-books.only: 'N’afficher que ces livres'
+librarian-books.select-all: 'Sélectionner les {count, number} livres de la liste'
+librarian-books.sort.added: 'Derniers ajouts'
+librarian-books.sort.author: 'Auteur'
+librarian-books.sort.path: 'Dossier'
+librarian-books.sort.serie: 'Série'
+librarian-books.sort.title: 'Titre'
+librarian-books.title: 'Livres à vérifier'
+librarian-books.verify: 'Vérifier'
+librarian-books.without.author: 'Sans auteur'
+librarian-books.without.folder: 'Sans dossier'
+librarian-books.without.serie: 'Sans série'
 library.book-added: "« {title} » ajouté à « {library} »"
 library.book-moved: "Livre déplacé vers « {library} »"
 library.books: "{count, plural, =0 {Aucun livre} one {# livre} other {# livres}}"
@@ -751,5 +789,11 @@ library.weak-secret: "APP_SECRET a encore la valeur d’exemple publiée avec Bi
 menu.libraries: "Bibliothèques"
 relocation.unreachable: "La bibliothèque « {library} » ne peut pas être lue, ses livres ne sont pas listés."
 search.facet.library: "Bibliothèque"
+search.save-shelf: 'Enregistrer'
+search.shelf-name: 'Nom de l’étagère'
+selection.clear: 'Tout désélectionner'
+selection.group: 'Sélectionner « {name} »'
+selection.page: 'Sélectionner la page'
+selection.selected: 'sélectionné(s)'
 user.form.allowedlibraries: "Bibliothèques autorisées"
 user.form.allowedlibraries-help: "Aucune : toutes les bibliothèques. Sinon l’utilisateur ne voit que les livres de ces bibliothèques, partout (recherche, Kobo, OPDS, outils IA)."

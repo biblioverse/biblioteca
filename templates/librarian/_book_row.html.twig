@@ -1,0 +1,37 @@
+{# A book of the list: book, view, sort #}
+<li class="flex items-start gap-3 px-3 py-2.5 transition-colors hover:bg-muted/30 has-checked:bg-primary/5 data-done:opacity-50" data-worklist-book="{{ book.id }}">
+    <input type="checkbox" value="{{ book.id }}" class="mt-1 size-4 shrink-0 accent-primary" data-selection-target="item" data-action="click->selection#toggle" aria-label="{{ book.displayTitle }}">
+    {% if book.imageFilename is not null %}
+        <img class="aspect-[2/3] w-10 shrink-0 rounded object-cover shadow-sm ring-1 ring-foreground/10" src="{{ asset('covers/'~book.imagePath~book.imageFilename)|imagine_filter('thumb') }}" alt="" loading="lazy">
+    {% else %}
+        <span class="flex aspect-[2/3] w-10 shrink-0 items-center justify-center rounded border border-dashed text-muted-foreground" title="{{ 'librarian-books.no-cover'|trans }}"><twig:ux:icon name="lucide:file-image" class="size-4" /></span>
+    {% endif %}
+    <div class="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+        <div>
+            <a class="font-medium hover:underline" href="{{ path('app_book', {book: book.id, slug: book.slug}) }}">{{ book.displayTitle }}</a>
+            {% if book.verified and view != 'not_verified' %}<twig:ux:icon name="lucide:badge-check" class="inline size-3.5 text-primary" />{% endif %}
+        </div>
+        <span class="text-xs text-muted-foreground">
+            {{ book.authors|join(', ') }}
+            {%- if book.serie is not empty %} · {{ book.serie }}{{ book.serieIndex is not null ? ' #' ~ book.serieIndex }}{% endif %}
+            {%- if book.tags is not empty %} · {{ book.tags|join(', ') }}{% endif %}
+        </span>
+        <code class="break-all text-xs text-muted-foreground/80">{{ sort == 'path' ? book.bookFilename : book.filePath }}</code>
+        {{ component('FieldGuesser', {book: book}) }}
+        {% if view starts with 'tags_' %}
+            {{ include('ui/_tag_issues.html.twig', {issues: tag_issues(book.tags ?? [])|filter(issue => 'tags_' ~ issue.type == view)}) }}
+        {% endif %}
+    </div>
+    <div class="flex shrink-0 items-center gap-1">
+        <twig:Button variant="ghost" size="icon-sm" data-action="worklist#edit" data-worklist-url-param="{{ path('app_librarian_books_edit', {id: book.id}) }}" title="{{ 'book.edition'|trans }}" aria-label="{{ 'book.edition'|trans }}">
+            <twig:ux:icon name="lucide:pencil" />
+        </twig:Button>
+        {% if not book.verified %}
+            <twig:Button variant="outline" size="sm" class="group/verify aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed="false" data-action="worklist#verify" data-worklist-id-param="{{ book.id }}" data-worklist-verify title="{{ 'librarian-books.action.verify'|trans }}">
+                <twig:ux:icon name="lucide:badge-check" />
+                <span class="group-aria-pressed/verify:hidden max-sm:sr-only">{{ 'librarian-books.verify'|trans }}</span>
+                <span class="hidden group-aria-pressed/verify:inline max-sm:sr-only">{{ 'book.verified'|trans }}</span>
+            </twig:Button>
+        {% endif %}
+    </div>
+</li>

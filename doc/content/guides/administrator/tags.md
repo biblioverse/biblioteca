@@ -39,7 +39,7 @@ Put precise tags under a broader one: *Urban Fantasy* and *High Fantasy* under *
 
 - Searching a parent finds the books of all its sub-tags.
 - A tag with sub-tags is a **parent**. In a kind of *sub-tags only*, books should get one of its sub-tags instead:
-  books still using such a parent are flagged *needs attention* in the search, on the book page and in the edit
+  books still using such a parent are listed in the [books to check](../library-cleanup/#books-to-check), and flagged on the book page and in the edit
   dialog, and the overview lists those parents.
 - The tag autocomplete on books only suggests the tags books should get, with their path and kind.
 

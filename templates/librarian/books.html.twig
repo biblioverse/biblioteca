@@ -1,0 +1,104 @@
+{# The books to work on (LibrarianBookController): a view per kind of work, and changes on the selected books.
+   sections: consecutive books of the same folder, series or author ({name, total, books}); query: the filters, kept by the links #}
+{% extends 'ui/base.html.twig' %}
+
+{% block title %}{{ 'librarian-books.title'|trans }}{% endblock %}
+
+{% block body %}
+    {% set icons = {
+        not_verified: 'lucide:badge-check', missing_summary: 'lucide:text', missing_tags: 'lucide:tag', tags_parent: 'lucide:git-branch',
+        tags_missing: 'lucide:circle-alert', tags_several: 'lucide:copy', tags_unsorted: 'lucide:folder-tree', all: 'lucide:library',
+    } %}
+    {% set active = {folder: filters.folder, serie: filters.serie, author: filters.author, tag: filters.tag, q: filters.q}|filter(value => value != '') %}
+    <div class="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside class="flex flex-col gap-3 rounded-xl border bg-card p-2 lg:sticky lg:top-18">
+            <form method="get" action="{{ path('app_librarian_books') }}" class="flex flex-col gap-2" data-worklist-filters>
+                {% for name, value in query|filter((value, name) => name not in ['q', 'library']) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                <twig:Input type="search" name="q" value="{{ filters.q }}" placeholder="{{ 'librarian-books.find'|trans }}" aria-label="{{ 'librarian-books.find'|trans }}" />
+                {% if libraries is not empty %}
+                    <twig:NativeSelect name="library" class="w-full" aria-label="{{ 'search.facet.library'|trans }}" onchange="this.form.requestSubmit()">
+                        <option value="">{{ 'librarian-books.every-library'|trans }}</option>
+                        {% for library in libraries %}<option value="{{ library.id }}" {{ filters.library and filters.library.id == library.id ? 'selected' }}>{{ library.name }}</option>{% endfor %}
+                    </twig:NativeSelect>
+                {% endif %}
+            </form>
+            <nav class="flex flex-col" aria-label="{{ 'librarian-books.title'|trans }}">
+                {% for name, count in counts %}
+                    {# The kinds of work with nothing to do are left out, not the ones it started with #}
+                    {% if count > 0 or name == view or name in ['not_verified', 'all'] %}
+                        <a href="{{ path('app_librarian_books', query|merge({view: name})) }}" {{ name == view ? 'aria-current="page"' }} data-worklist-view="{{ name }}"
+                           class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm {{ name == view ? 'bg-accent font-medium' : 'hover:bg-accent/60' }} {{ name == 'all' ? 'mt-1 border-t' }}">
+                            <twig:ux:icon name="{{ icons[name] }}" class="size-4 shrink-0 text-muted-foreground" />
+                            <span class="min-w-0 flex-1 truncate">{{ (name == 'all' ? 'librarian-books.all' : ('search.flag.' ~ name|replace({'_': '-'})))|trans }}</span>
+                            <span class="text-xs tabular-nums text-muted-foreground">{{ count|format_number }}</span>
+                        </a>
+                    {% endif %}
+                {% endfor %}
+            </nav>
+        </aside>
+
+        <section class="flex min-w-0 flex-col gap-4" data-controller="selection worklist"
+                 data-action="selection:change->worklist#selectionChanged"
+                 data-worklist-url-value="{{ path('app_librarian_books_apply') }}"
+                 data-worklist-ids-url-value="{{ path('app_librarian_books_ids', query) }}"
+                 data-worklist-token-value="{{ csrf_token('librarian_books') }}"
+                 data-worklist-total-value="{{ total }}"
+                 data-worklist-batch-value="{{ constant('App\\Controller\\LibrarianBookController::BATCH') }}"
+                 data-worklist-file-batch-value="{{ constant('App\\Controller\\LibrarianBookController::FILE_BATCH') }}"
+                 data-worklist-confirm-value="{{ 'librarian-books.confirm'|trans }}"
+                 data-worklist-no-value-value="{{ 'librarian-books.no-value'|trans }}">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-lg font-semibold tracking-tight" data-worklist-count>{{ 'librarian-books.count'|trans({count: total}) }}</h2>
+                {% for name, value in active %}
+                    <twig:Badge as="a" variant="secondary" href="{{ path('app_librarian_books', query|filter((v, k) => k != name)) }}" title="{{ 'groups.remove-filter'|trans }}" class="max-w-80" data-worklist-filter="{{ name }}">
+                        <span class="truncate">{{ value }}</span><twig:ux:icon name="lucide:x" />
+                    </twig:Badge>
+                {% endfor %}
+                <nav class="ms-auto inline-flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1 text-sm" aria-label="{{ 'groups.sort'|trans }}" data-worklist-sorts>
+                    {% for name in constant('App\\Metadata\\BookWorklist::SORTS')|keys %}
+                        <a href="{{ path('app_librarian_books', query|merge({sort: name})) }}" {{ name == sort ? 'aria-current="true"' }} class="rounded-md px-2.5 py-1 font-medium {{ name == sort ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground' }}">{{ ('librarian-books.sort.' ~ name)|trans }}</a>
+                    {% endfor %}
+                </nav>
+            </div>
+
+            {% if total == 0 %}
+                <twig:Empty class="flex-none border border-dashed py-16" data-worklist-empty>
+                    <twig:Empty:Header>
+                        <twig:Empty:Media variant="icon"><twig:ux:icon name="lucide:badge-check" /></twig:Empty:Media>
+                        <twig:Empty:Title>{{ (active is empty ? 'librarian-books.nothing' : 'search.no-results')|trans }}</twig:Empty:Title>
+                    </twig:Empty:Header>
+                </twig:Empty>
+            {% else %}
+                <div class="overflow-hidden rounded-xl border bg-card" data-worklist>
+                    <label class="flex cursor-pointer items-center gap-3 border-b bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                        <input type="checkbox" class="size-4 accent-primary" data-selection-target="all" data-action="selection#toggleAll">{{ 'selection.page'|trans }}
+                    </label>
+                    {% for section in sections %}
+                        <section data-selection-group class="not-first:border-t">
+                            {% if groupedBy %}
+                                {% set name = section.name %}
+                                <header class="flex items-center gap-3 border-b bg-muted/30 px-3 py-2 text-sm" data-worklist-section="{{ name }}">
+                                    <input type="checkbox" class="size-4 shrink-0 accent-primary" data-selection-target="group" data-action="selection#toggleGroup" aria-label="{{ 'selection.group'|trans({name: name ?: '—'}) }}">
+                                    {% if groupedBy == 'folder' %}<twig:ux:icon name="lucide:folder" class="size-4 shrink-0 text-muted-foreground" />{% endif %}
+                                    {% if name != '' %}
+                                        <a href="{{ path('app_librarian_books', query|merge({(groupedBy): name})) }}" class="min-w-0 font-medium break-words hover:underline" title="{{ 'librarian-books.only'|trans }}">{{ name }}</a>
+                                    {% else %}
+                                        <span class="text-muted-foreground">{{ ('librarian-books.without.' ~ groupedBy)|trans }}</span>
+                                    {% endif %}
+                                    <span class="ms-auto shrink-0 text-xs tabular-nums text-muted-foreground">{{ 'librarian-books.count'|trans({count: section.total}) }}</span>
+                                </header>
+                            {% endif %}
+                            <ul class="divide-y">
+                                {% for book in section.books %}{{ include('librarian/_book_row.html.twig') }}{% endfor %}
+                            </ul>
+                        </section>
+                    {% endfor %}
+                </div>
+
+                {{ include('librarian/_pages.html.twig', {route: 'app_librarian_books'}) }}
+                {{ include('librarian/_book_actions.html.twig') }}
+            {% endif %}
+            <div data-worklist-target="dialog" class="[&_[data-slot=dialog-trigger]]:hidden"></div>
+        </section>
+    </div>
+{% endblock %}

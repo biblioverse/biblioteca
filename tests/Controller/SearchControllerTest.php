@@ -85,7 +85,7 @@ class SearchControllerTest extends WebTestCase
         self::assertIsArray($all['facets']);
         $fields = array_column($all['facets'], 'field');
         self::assertContains('status', $fields);
-        self::assertContains('attention', $fields);
+        self::assertNotContains('attention', $fields, 'Offered on the page of the librarians');
     }
 
     public function testFiltersAndPagination(): void

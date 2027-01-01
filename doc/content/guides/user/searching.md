@@ -25,7 +25,7 @@ Your search and filters are kept while you browse and when you reload the page, 
 ## The results page
 
 The "All books" page shows the results as a grid with the filters on the side (behind the "Filters" button on small
-screens), sorting, the number of books per page and bulk editing.
+screens), sorting, the number of books per page, and a button saving the search as a dynamic shelf.
 
 ![The results page](/images/screenshots/search.webp)
 
@@ -35,8 +35,6 @@ screens), sorting, the number of books per page and bulk editing.
   narrow the search (*Adventure* and *Paris*), tags of the same kind widen it (*Romance* or *Mystery*).
 - **Authors** and **series**.
 - **Unread / Read / Favorites**, next to the sort menu, filter on your own reading.
-- **Needs attention** (librarians): books not verified yet, without tags or summary, using a parent tag instead of a
-  sub-tag, missing a required kind of tag, with several tags of a kind that allows only one, or with tags not sorted yet.
 
 Publisher and file format are not filters on the side, but the links on a book page (its publisher, for example) open
 the results filtered on them.
